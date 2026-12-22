@@ -180,7 +180,8 @@ def has_block(msg, kind):
 
 
 def _read_session(path):
-    info = {"last": None, "cwd": "", "title": "", "label": "", "path": "", "ended": False,
+    info = {"last": None, "cwd": "", "home": "",  # cwd: where it is now, home: the folder it was opened in (names the project)
+            "title": "", "label": "", "path": "", "ended": False,
             "asking": False, "pending": None,
             "edits": {},  # files edited: full path -> last edit time
             "tokens": 0, "model": "", "entrypoint": "", "mode": ""}  # context in use = input tokens of the latest turn
@@ -204,6 +205,7 @@ def _read_session(path):
                 info["last"] = ts
             if d.get("cwd"):
                 info["cwd"] = d["cwd"]
+                info["home"] = info["home"] or d["cwd"]
             info["entrypoint"] = info["entrypoint"] or d.get("entrypoint") or ""
             info["mode"] = info["mode"] or d.get("permissionMode") or ""
             if d.get("type") == "system" and d.get("subtype") == "compact_boundary":
@@ -480,8 +482,8 @@ def collect(now):
         job = {**info, "key": f.stem, "name": (me and me["name"]) or info["title"] or f.stem[:8],
                "app": me["app"] if me else "", "age": age, "state": state, "overnight": overnight,
                "waiting_for": waiting_for if state == "waiting" else None,
-               "project": project_of(info["cwd"]), "subs": len(subs),
-               "background": background_of(info["cwd"], info["entrypoint"], info["mode"])}
+               "project": project_of(info["home"]), "subs": len(subs),
+               "background": background_of(info["home"], info["entrypoint"], info["mode"])}
         job["stuck"] = stuck_of({**job, "subs": subs}, now)
         job.update(context_info(info), model=info["model"])
         for s in subs:
@@ -541,8 +543,7 @@ def read_day(path, since, until=None):
             for k in ("customTitle", "aiTitle", "agentName"):
                 if d.get(k):
                     titles[k] = d[k]
-            if d.get("cwd"):
-                cwd = d["cwd"]
+            cwd = cwd or d.get("cwd") or ""  # the folder it was opened in: a later cd elsewhere does not move the job
             entry = entry or d.get("entrypoint") or ""
             mode = mode or d.get("permissionMode") or ""
             ts = parse_ts(d.get("timestamp"))
