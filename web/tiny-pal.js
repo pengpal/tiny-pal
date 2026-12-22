@@ -7,6 +7,11 @@ const BEAM = { work: "#00E5FF", done: "#FFE45C", wait: "#FF7A3D", sleep: "#7C86C
 const LAMP = { work: "#39FF9E", done: "#FFE45C", wait: "#FF7A3D", sleep: "#7C86C4" };
 const NS = "http://www.w3.org/2000/svg";
 
+// where tiny-pal has been tried: written once here, shown by the guide and the ask box
+// (README.md and INSTALL.md say it in their own words and are updated by hand)
+const TESTED_WITH = "ลองแล้วกับ Claude Code ใน terminal ใน T3 Code และในแท็บ Code ของแอป Claude (Desktop) บนเครื่อง Mac · extension ใน IDE แอปอื่นอย่าง Orca และเครื่อง Windows ยังไม่มีใครลอง · claude.ai/code รันบนคลาวด์ จึงมองไม่เห็นเลย";
+document.querySelectorAll("[data-fill='tested']").forEach(el => { el.textContent = TESTED_WITH; });
+
 // window edge: neon outline with heavier HUD corners, follows the cut corners
 document.querySelectorAll(".win").forEach(win => {
   const edge = document.createElement("div");
