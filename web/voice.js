@@ -2,7 +2,7 @@
 // load after tiny-pal.js; built with Web Audio only, nothing leaves the machine
 (() => {
   const KEY = "companion.voice";
-  const DEFAULTS = { on: true, volume: 0.6, narrate: false, morning: false, tap: true, quiet: false, quietFrom: "00:00", quietTo: "07:00", popup: false };
+  const DEFAULTS = { on: true, volume: 0.6, narrate: false, morning: false, rest: true, tap: true, quiet: false, quietFrom: "00:00", quietTo: "07:00", popup: false };
   let cfg = { ...DEFAULTS };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
@@ -166,6 +166,7 @@
       events.slice(0, 2).forEach(([t, m]) => speak(live, t, m, { signal: true }));
       return;
     }
+    if (rest(live)) return;
     if (cfg.narrate && v.sessions[0]?.st === "working" && Date.now() - lastNarrate > 8000) {
       const lead = v.sessions[0];
       if (lead.task && lead.task !== narrated) {
@@ -185,6 +186,19 @@
     const open = v.sessions.length, waits = v.sessions.filter(s => s.st === "waiting").length;
     const text = open ? `อรุณสวัสดิ์ เปิดอยู่ ${open} งาน${waits ? ` รอตอบ ${waits} งาน` : ""}` : "อรุณสวัสดิ์ วันนี้ยังไม่มีงาน";
     setTimeout(() => speak(live, text, waits ? "wait" : "done"), 600);
+  }
+
+  // once a day, after TIRED_HOURS of AI work by the clock: suggest a break.
+  // Marked as said only when the voice can speak (sound on, not quiet hours, audio started by a tap),
+  // so it waits for that instead of being lost for the day.
+  function rest(live) {
+    if (!cfg.rest || !cfg.on || quietNow() || !ready() || !today) return false;
+    const h = (today.wall || 0) / 3600;
+    if (h < TIRED_HOURS) return false;
+    const day = new Date().toDateString();
+    try { if (localStorage.getItem(KEY + ".rest") === day) return false; localStorage.setItem(KEY + ".rest", day); } catch {}
+    speak(live, `วันนี้ AI ทำงานมา ${Math.floor(h)} ชั่วโมงแล้ว พักสายตา ยืดเส้นยืดสายหน่อยไหม`, "sleep", { signal: true });
+    return true;
   }
 
   // ---- tab title counts what needs a person; a popup when this page is not in view ----
@@ -325,6 +339,7 @@
         <p>พูดเองตอน รอตอบ รอกดอนุญาต เสร็จ ติดอยู่นาน และ</p>
         <label><input type="checkbox" data-k="narrate"> พากย์ทุกครั้งที่งานเปลี่ยน</label>
         <label><input type="checkbox" data-k="morning"> สรุปตอนเช้า</label>
+        <label><input type="checkbox" data-k="rest"> ชวนพักเมื่อ AI ทำงานเกิน 8 ชั่วโมงในวันเดียว</label>
         <label><input type="checkbox" data-k="tap"> กดที่ตัวละครแล้วพูด</label>
         <label><input type="checkbox" data-k="popup"> ป๊อปอัปตอนรอตอบหรือติดอยู่นาน (เมื่อไม่ได้ดูหน้านี้)</label>
         <label><input type="checkbox" data-k="quiet"> เงียบช่วง</label>
