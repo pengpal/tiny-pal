@@ -290,8 +290,11 @@ async function loadToday() {
     return `<span class="tl-name"><b title="${esc(p.place)}">${esc(p.place)}</b><small>${fmt(p.active)}</small></span><div class="tl-track">${bars}<span class="now" style="left:${nowPct}%"></span></div>`;
   }).join("");
   const more = places.length > shown.length ? `<span class="tl-name"><small>และอีก ${places.length - shown.length} โปรเจค</small></span><span></span>` : "";
+  // tools' own sessions (claude-mem observer and the like): one quiet line, not counted above
+  const bg = (d.background || []).map(b => `${esc(b.background === "headless" ? "สคริปต์" : b.background)} ${b.sessions} งาน ${fmt(b.active)}`).join(" · ");
+  const bgRow = bg ? `<span class="tl-name"><small title="งานที่เครื่องมือรันเอง ไม่ได้นับรวมด้านบน">เบื้องหลัง: ${bg}</small></span><span></span>` : "";
   const axis = `<span></span><div class="tl-axis">${[0, 3, 6, 9, 12, 15, 18, 21, 24].map(h => `<span style="left:${h / 24 * 100}%">${String(h).padStart(2, "0")}:00</span>`).join("")}</div>`;
-  $("timeline").innerHTML = rows ? rows + more + axis : '<p class="empty">วันนี้ยังไม่มีงาน</p>';
+  $("timeline").innerHTML = rows ? rows + more + bgRow + axis : '<p class="empty">วันนี้ยังไม่มีงาน</p>';
 }
 loadToday(); setInterval(loadToday, 30000);
 </script>

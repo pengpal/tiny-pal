@@ -53,7 +53,10 @@ def status_json():
             "compact_at": j["compact_at"],    # tokens where Claude Code auto-compacts
             "compact_pct": j["compact_pct"],  # percent of the way to auto-compact
             "context_full": j["compact_pct"] >= warn,  # warn against the compact point: that is when context is cut
-        } for j in jobs],
+        } for j in jobs if not j["background"]],
+        # sessions a tool started on its own (claude-mem observer, scripts in dontAsk): no orb, no alerts
+        "background": [{"key": j["key"], "name": j["name"], "source": j["background"], "state": j["state"]}
+                       for j in jobs if j["background"]],
         "closed": closed,
         "conflicts": [{"file": c["file"], "path": c["path"], "ago": round((now - c["last"]).total_seconds()),
                        "keys": c["keys"], "names": c["names"]} for c in clashes],
@@ -68,6 +71,7 @@ def today_json():
     return {
         "active": round(t["active"]), "tools": t["tools"],
         "places": [{**p, "active": round(p["active"])} for p in t["places"]],
+        "background": [{**b, "active": round(b["active"])} for b in t["background"]],  # not in active/tools above
         "sessions": [{"key": r["key"], "name": r["title"] or r["key"][:8], "place": r["place"],
                       "active": round(r["active"]), "tools": r["tools"], "from": hm(r["first"]), "to": hm(r["last"]),
                       "spans": [[hm(a), hm(b)] for a, b in r["spans"]]}  # stretches of work, gaps over 5 min split them

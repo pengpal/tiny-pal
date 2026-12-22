@@ -40,6 +40,7 @@ DEFAULT_CONFIG = {
     "close_commands": ["end-session"],  # commands or skills that close a job: it leaves the list until you type again
     "context_window": 200000,           # window of models without a native 1M window
     "context_warn": 80,                 # percent of context used that counts as nearly full
+    "background_dirs": ["~/.claude-mem"],  # sessions run from inside these folders are tools' own work, not yours
 }
 
 
@@ -59,6 +60,7 @@ def load_config():
 CONFIG = load_config()
 WORKSPACE = Path(CONFIG["workspace"]).expanduser() if CONFIG["workspace"] else None
 CLOSE_COMMANDS = tuple(str(c).lstrip("/") for c in CONFIG["close_commands"] if str(c).strip("/ "))
+BACKGROUND_DIRS = [Path(d).expanduser() for d in CONFIG.get("background_dirs") or []]
 CLOSE_TAGS = tuple(f"<command-name>/{c}</command-name>" for c in CLOSE_COMMANDS)
 
 CORE_TOOLS = ("Bash", "Read", "Edit", "Write", "WebSearch", "WebFetch", "Skill",
@@ -98,6 +100,20 @@ def parse_ts(s):
         return datetime.fromisoformat(s.replace("Z", "+00:00"))
     except (ValueError, AttributeError):
         return None
+
+
+def background_of(cwd, entrypoint, mode):
+    """who started a session nobody typed into, or "" for your own sessions.
+    1. cwd inside a background_dirs folder: named after that folder (~/.claude-mem -> claude-mem)
+    2. started by a script (entrypoint sdk-*) in dontAsk mode: nobody is there to approve a tool call
+    Two log fields only: a script that runs in another mode still counts as yours"""
+    p = Path(cwd) if cwd else None
+    for d in BACKGROUND_DIRS:
+        if p and (p == d or d in p.parents):
+            return d.name.lstrip(".")
+    if (entrypoint or "").startswith("sdk") and mode == "dontAsk":
+        return "headless"
+    return ""
 
 
 def project_of(cwd):
@@ -158,7 +174,7 @@ def _read_session(path):
     info = {"last": None, "cwd": "", "title": "", "label": "", "path": "", "ended": False,
             "asking": False, "pending": None,
             "edits": {},  # files edited: full path -> last edit time
-            "tokens": 0, "model": ""}  # context in use = input tokens of the latest turn
+            "tokens": 0, "model": "", "entrypoint": "", "mode": ""}  # context in use = input tokens of the latest turn
     pending = {}  # tool calls with no result yet: id -> (name, time)
     titles = {}
     try:
@@ -179,6 +195,8 @@ def _read_session(path):
                 info["last"] = ts
             if d.get("cwd"):
                 info["cwd"] = d["cwd"]
+            info["entrypoint"] = info["entrypoint"] or d.get("entrypoint") or ""
+            info["mode"] = info["mode"] or d.get("permissionMode") or ""
             if d.get("type") == "system" and d.get("subtype") == "compact_boundary":
                 info["tokens"] = (d.get("compactMetadata") or {}).get("postTokens") or 0  # conversation was compacted
             msg = d.get("message")
@@ -437,7 +455,8 @@ def collect(now):
         job = {**info, "key": f.stem, "name": (me and me["name"]) or info["title"] or f.stem[:8],
                "app": me["app"] if me else "", "age": age, "state": state, "overnight": overnight,
                "waiting_for": waiting_for if state == "waiting" else None,
-               "project": project_of(info["cwd"]), "subs": len(subs)}
+               "project": project_of(info["cwd"]), "subs": len(subs),
+               "background": background_of(info["cwd"], info["entrypoint"], info["mode"])}
         job["stuck"] = stuck_of({**job, "subs": subs}, now)
         job.update(context_info(info))
         for s in subs:
@@ -478,7 +497,7 @@ def read_day(path, since):
     hit = _day_cache.get(path)
     if hit and hit[0] == stamp:
         return hit[1]
-    times, tools, cwd, titles = [], 0, "", {}
+    times, tools, cwd, titles, entry, mode = [], 0, "", {}, "", ""
     try:
         fh = open(path, encoding="utf-8", errors="replace")
     except OSError:
@@ -494,6 +513,8 @@ def read_day(path, since):
                     titles[key] = d[key]
             if d.get("cwd"):
                 cwd = d["cwd"]
+            entry = entry or d.get("entrypoint") or ""
+            mode = mode or d.get("permissionMode") or ""
             ts = parse_ts(d.get("timestamp"))
             if not ts or ts < since or d.get("type") not in ("user", "assistant"):
                 continue
@@ -512,7 +533,7 @@ def read_day(path, since):
             else:
                 spans.append([t, t])
         out = {"title": titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or "",
-               "cwd": cwd, "first": times[0], "last": times[-1], "active": active, "tools": tools, "spans": spans}
+               "cwd": cwd, "background": background_of(cwd, entry, mode), "first": times[0], "last": times[-1], "active": active, "tools": tools, "spans": spans}
     _day_cache[path] = (stamp, out)
     return out
 
@@ -535,14 +556,21 @@ def today_summary(now):
         rows.append({**day, "key": f.stem, "place": project_of(day["cwd"]),
                      "tools": day["tools"] + sum(s["tools"] for s in subs if s)})
     rows.sort(key=lambda r: -r["active"])
-    places = {}
-    for r in rows:
-        pl = places.setdefault(r["place"], {"place": r["place"], "sessions": 0, "active": 0, "tools": 0})
-        pl["sessions"] += 1
-        pl["active"] += r["active"]
-        pl["tools"] += r["tools"]
-    return {"sessions": rows, "places": sorted(places.values(), key=lambda p: -p["active"]),
-            "active": sum(r["active"] for r in rows), "tools": sum(r["tools"] for r in rows)}
+    mine = [r for r in rows if not r["background"]]
+
+    def group(rs, key):
+        out = {}
+        for r in rs:
+            g = out.setdefault(r[key], {key: r[key], "sessions": 0, "active": 0, "tools": 0})
+            g["sessions"] += 1
+            g["active"] += r["active"]
+            g["tools"] += r["tools"]
+        return sorted(out.values(), key=lambda g: -g["active"])
+
+    # background sessions (tools' own work) stay out of your totals and places, listed apart by who ran them
+    return {"sessions": mine, "places": group(mine, "place"),
+            "background": group([r for r in rows if r["background"]], "background"),
+            "active": sum(r["active"] for r in mine), "tools": sum(r["tools"] for r in mine)}
 
 
 if __name__ == "__main__":

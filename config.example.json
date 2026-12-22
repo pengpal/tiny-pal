@@ -1,6 +1,11 @@
 {
   "workspace": "~/Projects",
-  "close_commands": ["end-session"],
+  "close_commands": [
+    "end-session"
+  ],
   "context_window": 200000,
-  "context_warn": 80
+  "context_warn": 80,
+  "background_dirs": [
+    "~/.claude-mem"
+  ]
 }
