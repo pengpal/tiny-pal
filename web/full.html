@@ -72,6 +72,8 @@
   .jobs li .task { grid-column: 2 / 4; font-size: 12.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .jobs li .task em { font-style: normal; color: var(--text); opacity: .85; }
   .jobs li:hover b { color: var(--cyan); }
+  .jobs li.on { box-shadow: inset 2px 0 0 #fff; margin-left: -8px; padding-left: 8px; }
+  .jobs li.on b { color: #fff; }
   .jobs .rest-head { display: block; cursor: default; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--dim); }
   .jobs li.rest { gap: 0 10px; }
   .jobs li.rest b { font-weight: 400; font-size: 13px; color: var(--dim); }
@@ -299,7 +301,14 @@ window.onLive = (_people, detail) => {
   const clashRow = c => `<div class="ask"><span title="${esc(c.path)}">แก้ ${esc(c.file)} ชนกัน<small>${esc(c.names.join(" กับ "))}</small></span><button type="button" data-key="${esc(c.keys[0])}">ไปดู</button></div>`;
   const fullRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>ความจำใกล้เต็ม ใช้ไป ${p.atp}% สั่ง /compact ได้</small></span><button type="button" data-key="${esc(p.key)}">ไปดู</button></div>`;
   $("alertBody").innerHTML = n ? waits.map(p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${sayOf(p)}</small></span><button type="button" data-key="${esc(p.key)}">${goLabel(p)}</button></div>`).join("") + clash.map(clashRow).join("") + full.map(fullRow).join("") + '<div class="msg" id="alertMsg"></div>' : "";
+  markJobRow();
 };
+// the row of the job whose card is open stays lit, so the card, its orb and its row read as one
+function markJobRow() {
+  const key = $("live").querySelector(":scope > .card.pop")?.dataset.key || "";
+  $("jobs").querySelectorAll("li[data-key]").forEach(li => li.classList.toggle("on", !!key && li.dataset.key === key));
+}
+new MutationObserver(markJobRow).observe($("live"), { childList: true });
 
 // tapping a row in the list opens the same card as tapping its orb
 $("jobs").addEventListener("click", e => {

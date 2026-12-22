@@ -250,13 +250,22 @@ function paintSide(win, sessions) {
       if (s) openCard(win, win === live ? liveDetail.get(s.key) || s : s);
     });
     win.append(side);
+    // the row of the job whose card is open stays lit, so the card, its orb and its row read as one
+    new MutationObserver(() => markOpenRow(win)).observe(win, { childList: true });
   }
   const rank = o => ORDER.indexOf(o.st);
-  const busy = sessions.filter(o => o.st !== "sleeping").sort((a, b) => rank(a) - rank(b)), rest = sessions.length - busy.length, MAX = 5;
-  const row = o => `<li class="${o.st === "waiting" ? "w" : ""}" data-key="${esc(o.key)}" title="${esc(o.name)}">${mark(o.st)}<b>${esc(o.name)}</b><span class="t">${o.st === "waiting" ? sayOf(o) : o.task ? taskHTML(o.task) : SAY[o.st]}</span></li>`;
-  side.innerHTML = `<h3>งานที่เปิดอยู่<span>${sessions.length} งาน</span></h3>`
-    + (busy.length ? `<ul>${busy.slice(0, MAX).map(row).join("")}</ul>${busy.length > MAX ? `<div class="more">อีก ${busy.length - MAX} งาน</div>` : ""}` : '<div class="more none">ไม่มีงานที่ทำอยู่</div>')
-    + (rest ? `<div class="rest">${mark("sleeping")} พัก ${rest} งาน</div>` : "");
+  const busy = sessions.filter(o => o.st !== "sleeping").sort((a, b) => rank(a) - rank(b)), resting = sessions.filter(o => o.st === "sleeping"), MAX = 5;
+  const row = o => `<li class="${o.st === "waiting" ? "w" : o.st === "sleeping" ? "r" : ""}" data-key="${esc(o.key)}" title="${esc(o.name)}">${mark(o.st)}<b>${esc(o.name)}</b><span class="t">${o.st === "waiting" ? sayOf(o) : o.st === "sleeping" ? "พัก" : o.task ? taskHTML(o.task) : SAY[o.st]}</span></li>`;
+  // nothing busy: list the resting jobs instead of leaving the panel empty
+  const shown = busy.length ? busy : resting;
+  side.innerHTML = `<h3>${busy.length ? "งานที่เปิดอยู่" : "พักอยู่ทั้งหมด"}<span>${sessions.length} งาน</span></h3>`
+    + (shown.length ? `<ul>${shown.slice(0, MAX).map(row).join("")}</ul>${shown.length > MAX ? `<div class="more">อีก ${shown.length - MAX} งาน</div>` : ""}` : '<div class="more none">ไม่มีงานเปิดอยู่</div>')
+    + (busy.length && resting.length ? `<div class="rest">${mark("sleeping")} พัก ${resting.length} งาน</div>` : "");
+  markOpenRow(win);
+}
+function markOpenRow(win) {
+  const key = win.querySelector(":scope > .card.pop")?.dataset.key || "";
+  win.querySelectorAll(".jobs-side li[data-key]").forEach(li => li.classList.toggle("on", !!key && li.dataset.key === key));
 }
 
 function setup(win, wi) {
