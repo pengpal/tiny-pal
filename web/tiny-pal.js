@@ -387,6 +387,8 @@ async function pollPace() {
   try {
     const d = await (await fetch("/api/today", { cache: "no-store" })).json();
     today = d;
+    const moodLine = document.getElementById("mood"); // today's numbers just came in: give the mood line its real reason now, not on the next poll
+    if (moodLine && liveDetail.size) { const m = moodOf([...liveDetail.values()], window.tinyPalConflicts || []); window.tinyPalMood = m; moodLine.innerHTML = `<b>อารมณ์วันนี้: ${esc(m.name)}</b> ${esc(m.why)}`; }
     const now = Date.now();
     toolSamples.push([now, d.tools]);
     while (toolSamples.length > 2 && now - toolSamples[1][0] >= 60000) toolSamples.shift();

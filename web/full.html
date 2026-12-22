@@ -31,7 +31,10 @@
   .top .clock .t { font-size: 24px; font-weight: 700; color: #fff; text-shadow: 0 0 12px rgba(0, 229, 255, .6); }
   .top .clock .d { font-size: 13px; color: var(--dim); font-family: "Anuphan", sans-serif; }
   .top .voice-btn { color: var(--cyan); }
-  .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .col > .panel { flex-shrink: 0; }
+  /* a short screen: the lists keep at least a few lines and the column scrolls, instead of a panel shrinking to its title */
+  .col > .grow { flex: 1 1 0; min-height: 140px; }
   .left { grid-area: left; } .right { grid-area: right; }
 
   .panel {
@@ -131,6 +134,28 @@
   .tl-axis span:first-child { transform: none; } .tl-axis span:last-child { transform: translateX(-100%); }
 
   @media (prefers-reduced-motion: reduce) { .rings .r1, .rings .r2 { animation: none; } }
+  /* short screens (a laptop with the browser bar, a small window): tighter spacing, smaller ring, fewer timeline rows */
+  @media (min-width: 901px) and (max-height: 820px) {
+    .hud-page { padding: 8px 14px 10px; gap: 10px; grid-template-rows: 40px minmax(0, 1fr) auto; }
+    .col { gap: 10px; }
+    .panel { padding: 9px 12px; }
+    .panel h2 { margin-bottom: 6px; }
+    .today { grid-template-columns: 78px 1fr; gap: 10px; } .today svg { width: 78px; height: 78px; }
+    .stats { gap: 3px; }
+    .mood-line { margin-top: 6px; }
+    .today-note { display: none; }
+    .talk .ask-log { max-height: 90px; }
+    .tl { gap: 3px 14px; } .tl-track { height: 10px; }
+    .time { padding-bottom: 4px; }
+  }
+  @media (min-width: 901px) and (max-width: 1180px) {
+    .hud-page { grid-template-columns: minmax(210px, 250px) 1fr minmax(210px, 250px); }
+    .top { gap: 12px; } .top .status i { margin-left: 8px; }
+  }
+  @media (min-width: 901px) and (max-height: 640px) {
+    .top .brand span, .top .clock .d { display: none; }
+    .time h2 span { display: none; }
+  }
   @media (max-width: 900px) {
     body { overflow: auto; }
     .hud-page { height: auto; grid-template-columns: 1fr; grid-template-rows: auto; grid-template-areas: "top" "mid" "left" "right" "time"; }
@@ -146,6 +171,7 @@
     <span class="brand"><b>P.A.L.</b><span>ผู้ช่วยดู AI ในเครื่องนี้</span></span>
     <span class="status" id="status"></span>
     <span class="clock"><span class="t" id="clock">--:--</span><span class="d" id="date"></span></span>
+    <button type="button" class="float-btn" id="fsBtn" hidden>เต็มจอ</button>
     <span data-voice></span>
   </header>
 
@@ -286,7 +312,7 @@ async function loadToday() {
   // timeline: one row per project (most time first), its jobs as bars across 24 hours
   const open = new Set([...liveDetail.values()].filter(p => p.st !== "sleeping").map(p => p.key));
   const pct = hm => mins(hm) / 1440 * 100, nowPct = nowM / 1440 * 100;
-  const places = [...d.places].sort((a, b) => b.active - a.active), shown = places.slice(0, 5);
+  const places = [...d.places].sort((a, b) => b.active - a.active), shown = places.slice(0, innerHeight <= 820 && innerWidth > 900 ? 3 : 5);
   const rows = shown.map(p => {
     const jobs = d.sessions.filter(s => s.place === p.place);
     const bars = jobs.flatMap(s => (s.spans || [[s.from, s.to]]).map(([a, b]) => `<i class="${open.has(s.key) ? "on" : ""}" style="left:${pct(a)}%;width:${Math.max(.2, pct(b) - pct(a))}%" title="${esc(s.name)} ${a}–${b}"></i>`)).join("");
@@ -300,6 +326,18 @@ async function loadToday() {
   $("timeline").innerHTML = rows ? rows + more + bgRow + axis : '<p class="empty">วันนี้ยังไม่มีงาน</p>';
 }
 loadToday(); setInterval(loadToday, 30000);
+let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(loadToday, 300); }); // timeline rows follow the window height
+
+// full screen: hides the browser bar and the dock; Esc or the same button leaves
+const fsBtn = $("fsBtn");
+if (document.fullscreenEnabled) {
+  fsBtn.hidden = false;
+  fsBtn.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+  document.addEventListener("fullscreenchange", () => {
+    fsBtn.textContent = document.fullscreenElement ? "ออกจากเต็มจอ" : "เต็มจอ";
+    fsBtn.classList.toggle("on", !!document.fullscreenElement);
+  });
+}
 </script>
 </body>
 </html>
