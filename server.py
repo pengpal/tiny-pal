@@ -30,13 +30,7 @@ T3 = Path.home() / ".t3" / "userdata"
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 # T3 thread ids: a plain uuid, or newer ones such as thread:project:<uuid>:<uuid> and thread:subagent:<hex>
 THREAD_ID = re.compile(r"^[0-9a-zA-Z:_-]{8,200}$")
-# the Claude desktop app keeps one small file per Claude Code session it started (Electron userData)
-if sys.platform == "darwin":
-    DESKTOP = Path.home() / "Library" / "Application Support" / "Claude"
-elif sys.platform == "win32":
-    DESKTOP = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "Claude"
-else:
-    DESKTOP = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "Claude"
+DESKTOP = agent_log.DESKTOP
 DESKTOP_ID = re.compile(r"^local_[A-Za-z0-9-]{1,64}$")  # the form the app's claude:// handler accepts
 
 

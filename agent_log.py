@@ -1,7 +1,8 @@
 """tiny-pal: read Claude Code's logs and tell what every open session is doing.
 
 Read only. It looks at ~/.claude/projects/ (the logs), ~/.claude/sessions/ (which sessions are
-running) and, when T3 Code is installed, T3's own database. It never writes, moves or deletes
+running) and, when T3 Code or the Claude desktop app is installed, which of their sessions are still
+open. It never writes, moves or deletes
 anything there.
 
     python3 agent_log.py        print the open sessions once
@@ -19,6 +20,13 @@ PROJECTS = Path.home() / ".claude" / "projects"
 LIVE_DIR = Path.home() / ".claude" / "sessions"  # <pid>.json for every running session, written by Claude Code
 CLAUDE_SETTINGS = Path.home() / ".claude" / "settings.json"
 T3_DB = Path.home() / ".t3" / "userdata" / "statev2.sqlite"  # T3 Code's own database, if T3 is installed
+# the Claude desktop app keeps one small file per Claude Code session it started (Electron userData)
+if sys.platform == "darwin":
+    DESKTOP = Path.home() / "Library" / "Application Support" / "Claude"
+elif sys.platform == "win32":
+    DESKTOP = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "Claude"
+else:
+    DESKTOP = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "Claude"
 CONFIG_FILE = Path(__file__).with_name("config.json")
 
 WORKING_SEC = 2 * 60  # a log line within 2 minutes = working
@@ -333,6 +341,22 @@ def t3_open_sessions():
     return {r[0] for r in rows if r[0]}
 
 
+def desktop_open_sessions():
+    """Claude session ids of Claude desktop app sessions that are still open (not archived).
+    The app stops the Claude process of an idle session when memory runs low, and starts none for
+    open sessions after it restarts until one is opened; the session is still open and starts again
+    on the next message. Empty when the app is not installed or its files cannot be read."""
+    out = set()
+    for f in (DESKTOP / "claude-code-sessions").glob("*/*/local_*.json"):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict) and d.get("isArchived") is False and isinstance(d.get("cliSessionId"), str):
+            out.add(d["cliSessionId"])
+    return out
+
+
 def ago(sec):
     if sec < 60:
         return f"{int(sec)} วิ"
@@ -404,12 +428,12 @@ def collect(now):
     cutoff = min(now.timestamp() - LEAVE_SEC, midnight.timestamp())
     jobs, closed = [], []
     live = live_sessions()
-    t3_open = t3_open_sessions() if live is not None else set()
+    app_open = (t3_open_sessions() | desktop_open_sessions()) if live is not None else set()
     for f in PROJECTS.glob("*/*.jsonl"):
         if any(k in f.parent.name for k in SKIP_DIRS):
             continue
         me = live.get(f.stem) if live is not None else None
-        parked = live is not None and not me and f.stem in t3_open  # T3 stopped the process, the thread is still open
+        parked = live is not None and not me and f.stem in app_open  # the app stopped the process, the session is still open
         if live is not None and not me and not parked:
             continue  # the process has ended (or /clear gave it a new id)
         try:
