@@ -567,6 +567,22 @@ def clock_time(rows):
     return shape([e for r in rows for e in r["events"]])["active"]
 
 
+def tell_apart(rows):
+    """Two different folders can get names that differ only by case (a "notes" project in the workspace
+    and a "Notes" folder elsewhere). Rows outside the workspace then show their parent folder too,
+    "Notes (Vault)", so the timeline does not list what looks like one place twice."""
+    def inside(cwd):
+        return bool(WORKSPACE and cwd and Path(cwd).is_relative_to(WORKSPACE))
+    kinds = {}
+    for r in rows:
+        kinds.setdefault(r["place"].lower(), set()).add((inside(r["cwd"]), r["place"]))
+    for r in rows:
+        if len(kinds.get(r["place"].lower(), ())) > 1 and r["cwd"] and not inside(r["cwd"]):
+            parent = Path(r["cwd"]).parent.name
+            if parent:
+                r["place"] = f"{r['place']} ({parent})"
+
+
 def today_summary(now):
     since = now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
     found = []
@@ -595,6 +611,7 @@ def today_summary(now):
         rows.append({**day, **got, "events": events, "key": f.stem, "place": project_of(day["cwd"]),
                      "ends": [t for k, t in day["ends"] if k in own],
                      "tools": got["tools"] + sum(s["tools"] for s in subs if s)})
+    tell_apart(rows)
     rows.sort(key=lambda r: -r["active"])
     mine = [r for r in rows if not r["background"]]
 
