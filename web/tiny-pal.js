@@ -548,11 +548,9 @@ async function pollPace() {
 }
 
 async function poll() {
-  let city, pend;
+  let city;
   try {
-    const [r, p] = await Promise.all([fetch("/api/status", { cache: "no-store" }),
-      fetch("/pending", { cache: "no-store" }).then(r => r.json()).catch(() => ({}))]);
-    city = await r.json(); pend = p;
+    city = await (await fetch("/api/status", { cache: "no-store" })).json();
   } catch {
     const v = liveView([]);
     paintLive({ ...v, sig: "offline", html: v.html.replace(esc(palVoice().rest), "ต่อ server ไม่ได้ รัน python3 server.py ก่อน") });
@@ -560,8 +558,8 @@ async function poll() {
   }
   // the server answered: anything that fails from here is a drawing bug, not a lost server
   try {
-    // T3 threads: a pending request in T3 is the surest sign of what the session waits for
-    const people = (city.people || []).map(p => pend[p.key] ? { ...p, state: "waiting", waiting_for: pend[p.key] } : p);
+    // waiting and what for come from Claude Code's own session files, the same for every app
+    const people = city.people || [];
     // jobs closed with a close command (/end-session by default) leave the list; voice.js says so once
     // conflicts: open jobs that edited the same file within 30 minutes (server.py finds them)
     window.tinyPalConflicts = city.conflicts || [];
@@ -681,8 +679,12 @@ async function goTo(key, note) {
   try {
     const r = await (await fetch(`/open?key=${encodeURIComponent(key)}`, { method: "POST" })).json();
     if (r.opened) { note(r.app === "desktop" ? "เปิดในแอป Claude แล้ว" : "เปิด thread ใน T3 แล้ว"); return; }
-    await navigator.clipboard.writeText(r.resume);
-    note("หางานนี้ใน T3 หรือแอป Claude ไม่เจอ คัดลอกคำสั่ง resume ให้แล้ว");
+    // could not open it where it runs: say why, so a link that stopped working after an app update gets noticed
+    const app = { "t3-code": "T3", "claude-desktop": "แอป Claude" }[r.from];
+    const why = app ? `เปิดใน ${app} ไม่ได้ (ลิงก์ของแอปอาจเปลี่ยน แจ้งได้ที่ Issues)` : "งานนี้เปิดให้ตรงไม่ได้";
+    if (!r.resume) { note(why); return; }
+    try { await navigator.clipboard.writeText(r.resume); note(`${why} คัดลอกคำสั่ง resume ให้แทนแล้ว`); }
+    catch { note(`${why} ใช้คำสั่ง ${r.resume}`); }
   } catch { note("เปิดไม่ได้ ต้องเปิดหน้านี้ผ่าน server.py"); }
 }
 

@@ -66,8 +66,10 @@ y = a.diary_day(midnight - timedelta(days=1), now)
 assert y["sessions"] == 1 and y["tools"] == 5 and round(y["wall"] / 60) == 9, y
 assert y["spans"] and not y["carried"]
 # a question the AI asked waits 40 minutes for its answer; two jobs edit one file 10 minutes apart
+# a fixed hour of today, so the 51 minutes below never cross midnight however late the test runs
 root = Path(tempfile.mkdtemp()); a.PROJECTS = root
-base = now - timedelta(hours=2)
+noon = midnight.replace(hour=12)
+base = noon - timedelta(hours=2)
 ask = line(base, "assistant", 0, 600); ask["message"]["content"] = [{"type": "tool_use", "id": "q1", "name": "AskUserQuestion", "input": {}}]
 ans = line(base + timedelta(minutes=40), "user", 0, 601); ans["message"]["content"] = [{"type": "tool_result", "tool_use_id": "q1", "content": "ok"}]
 def edit_line(t, n):
@@ -75,6 +77,6 @@ def edit_line(t, n):
     return l
 write("ffffffff-0000-0000-0000-000000000007", [ask, ans, edit_line(base + timedelta(minutes=41), 602)])
 write("ffffffff-0000-0000-0000-000000000008", [edit_line(base + timedelta(minutes=51), 603)])
-w = a.waits_and_clashes(a.today_summary(now)["sessions"])
+w = a.waits_and_clashes(a.today_summary(noon)["sessions"])
 assert w["wait_max"] == 2400 and w["clashes"] == 1 and w["clash_file"] == "main.py", w
 print("ok")

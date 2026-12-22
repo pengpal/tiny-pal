@@ -360,25 +360,23 @@ def desktop_link(session_id):
     return None
 
 
-def pending_requests():
-    """{claude session id: "approval" | "question"} for T3 threads waiting on a person right now.
-    T3 keeps open requests in its own database: kind user_input is a question
-    (AskUserQuestion); any other kind asks the person to approve something."""
-    try:
-        db = sqlite3.connect(f"file:{T3 / 'statev2.sqlite'}?mode=ro", uri=True, timeout=2)
-        rows = db.execute(
-            "select json_extract(t.payload_json, '$.nativeThreadRef.nativeId'), r.kind"
-            " from orchestration_v2_projection_runtime_requests r"
-            " join orchestration_v2_projection_provider_threads t on t.thread_id = r.thread_id"
-            " where r.status = 'pending'").fetchall()
-        db.close()
-    except (OSError, sqlite3.Error):
-        return {}
-    out = {}
-    for sid, kind in rows:
-        if UUID.match(sid or "") and out.get(sid) != "approval":  # approval wins if a thread has both
-            out[sid] = "question" if kind == "user_input" else "approval"
-    return out
+def started_in(session_id):
+    """Which app runs this session, as Claude Code writes it ("t3-code", "claude-desktop", "cli", ...):
+    from the running session's file, else from the first lines of its log. "" when unknown."""
+    if not UUID.match(session_id or ""):
+        return ""
+    app = ((agent_log.live_sessions() or {}).get(session_id) or {}).get("app")
+    if app:
+        return app
+    for f in agent_log.PROJECTS.glob(f"*/{session_id}.jsonl"):
+        try:
+            with f.open(encoding="utf-8") as fh:
+                for _, line in zip(range(50), fh):
+                    if '"entrypoint"' in line:
+                        return json.loads(line).get("entrypoint") or ""
+        except (OSError, ValueError):
+            pass
+    return ""
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -410,8 +408,6 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Content-Type", "text/javascript; charset=utf-8")
             self.end_headers()
             return self.wfile.write(body)
-        if path == "/pending":
-            return self.send_json(pending_requests())
         if path == "/":
             self.send_response(302)
             self.send_header("Location", "/hologram.html")
@@ -438,7 +434,7 @@ class Handler(SimpleHTTPRequestHandler):
             link, app = desktop_link(key), "desktop"
         if link:
             open_link(link)
-        self.send_json({"opened": bool(link), "app": app if link else "",
+        self.send_json({"opened": bool(link), "app": app if link else "", "from": started_in(key),
                         "resume": f"claude --resume {key}" if UUID.match(key) else ""})
 
     def notify(self):

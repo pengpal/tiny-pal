@@ -16,10 +16,9 @@ const QA = (() => {
     let jobs = typeof liveDetail !== "undefined" && liveDetail.size ? [...liveDetail.values()] : null;
     let conflicts = window.tinyPalConflicts;
     if (!jobs) {
-      const [st, pend] = await Promise.all([getJSON("/api/status"), getJSON("/pending").catch(() => ({}))]);
+      const st = await getJSON("/api/status");
       jobs = (st.people || []).map(p => {
-        const state = pend[p.key] ? "waiting" : p.state;
-        return { key: p.key, name: p.name, st: state, wf: pend[p.key] || p.waiting_for || null, age: p.age, task: p.task || "",
+        return { key: p.key, name: p.name, st: p.state, wf: p.waiting_for || null, age: p.age, task: p.task || "",
           stuck: p.stuck || null, full: !!p.context_full, atp: p.compact_pct || 0, tok: p.tokens || 0, at: p.compact_at || 0,
           subs: p.subs || 0, model: p.model || "" };
       });
@@ -198,7 +197,7 @@ const QA = (() => {
     { cat: "pal", q: `${palName()} คืออะไร`, m: /ชื่ออะไร|ชื่อไร|เป็นใคร|คือใคร|แนะนำตัว|palคือ|p\.a\.l|whoareyou|yourname|ทำอะไรได้บ้าง/, pri: () => 0,
       a: () => [`${palIntro()} คอยดูว่า AI ในเครื่องนี้ทำอะไร งานไหนเสร็จ งานไหนรอตอบ เตือนตอนติดหรือชนกัน และสรุปให้ว่าวันนี้ทำไปเท่าไร`, "done"] },
     { cat: "pal", q: "ข้อมูลมาจากไหน", m: /ข้อมูลมาจาก|รู้ได้ไง|รู้ได้ยังไง|ดูจากไหน/, pri: () => 0,
-      a: () => ["อ่านจาก log ที่ Claude Code เขียนไว้ในเครื่อง (~/.claude/projects) แบบอ่านอย่างเดียว ไม่แก้และไม่ลบ ถ้าใช้ T3 Code ก็อ่านฐานข้อมูลของ T3 ด้วยเพื่อรู้ว่างานไหนรอตอบ", "done"] },
+      a: () => ["อ่านจาก log ที่ Claude Code เขียนไว้ในเครื่อง (~/.claude/projects) แบบอ่านอย่างเดียว ไม่แก้และไม่ลบ สถานะของทุกงานมาจากไฟล์ของ Claude Code อย่างเดียว ไม่ว่าจะเปิดจากแอปไหน ส่วนปุ่มไปตอบจะอ่านไฟล์ของ T3 หรือแอป Claude เพื่อเปิดงานให้ตรง", "done"] },
     { cat: "pal", q: "ส่งข้อมูลออกนอกเครื่องไหม", m: /ส่งข้อมูล|ออกนอกเครื่อง|ปลอดภัย|ความเป็นส่วนตัว|privacy/, pri: () => 0,
       a: () => ["ปกติไม่ส่ง หน้านี้เปิดได้แค่ในเครื่อง มีสองกรณีที่ออกนอกเครื่อง เช็กรุ่นใหม่บน GitHub ชั่วโมงละครั้งโดยไม่มีข้อมูลจาก log ติดไป และถ้าเปิดให้ Claude ตอบ คำถามที่พิมพ์กับสรุปงานจะส่งไปที่ Anthropic", "done"] },
     { cat: "pal", q: "เห็นงานจากที่ไหนบ้าง", m: /เห็นงานจาก|ที่ไหนบ้าง|รองรับ|ใช้กับอะไร/, pri: () => 0,
