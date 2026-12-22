@@ -31,7 +31,7 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 
 6. **Check that it works.** `curl -s http://127.0.0.1:8743/api/status` should return JSON. If not, show the last lines of `/tmp/tiny-pal.log`.
 
-7. **Open the guide** at http://pal.localhost:8743/guide.html in the person's browser. If `pal.localhost` doesn't open, use http://127.0.0.1:8743/guide.html.
+7. **Open the start page** at http://pal.localhost:8743/guide.html in the person's browser. The character introduces itself there, and the page shows how to use the two screens. If `pal.localhost` does not open, use http://127.0.0.1:8743/guide.html.
 
 ## Tell the person (a few lines, in their language)
 

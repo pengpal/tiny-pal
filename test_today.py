@@ -6,7 +6,8 @@ from pathlib import Path
 import agent_log as a
 
 root = Path(tempfile.mkdtemp()); a.PROJECTS = root; a.WORKSPACE = None; a.BACKGROUND_DIRS = []
-now = datetime.now(timezone.utc).replace(microsecond=0)
+# noon today, not the clock: "two hours ago" must still be today when this runs after midnight
+now = datetime.now().astimezone().replace(hour=12, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
 start = now - timedelta(minutes=30)
 
 

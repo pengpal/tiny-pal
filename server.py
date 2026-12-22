@@ -50,6 +50,7 @@ def status_json():
     warn = agent_log.CONFIG["context_warn"]
     return {
         "now": now.isoformat(),
+        "pal": pal_json(),
         "people": [{
             "key": j["key"],
             "name": j["name"],
@@ -143,6 +144,41 @@ def diary_json(want=DIARY_DAYS):
         if added:
             DIARY.write_text(json.dumps(kept, ensure_ascii=False))
         return {"days": days, "more": more}
+
+
+# ---------- the character this machine was given, its name, and whether it has introduced itself ----------
+# kept here, not in the browser: every browser and address (pal.localhost, 127.0.0.1) shows the same one
+PAL = Path(__file__).parent / "pal.json"  # not in git
+PAL_ID = re.compile(r"^[a-z]{1,20}$")
+pal_lock = threading.Lock()
+
+
+def pal_json():
+    try:
+        kept = json.loads(PAL.read_text(encoding="utf-8"))
+        return kept if isinstance(kept, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def pal_save(data):
+    """keep what the page sent; with "first", only fill in what is missing, so two pages
+    opened at the same time end up with the same character"""
+    new = {}
+    if PAL_ID.match(str(data.get("character", ""))):
+        new["character"] = data["character"]
+    if "name" in data:
+        new["name"] = pal_name(data["name"])
+    if data.get("met") is True:
+        new["met"] = True
+    with pal_lock:
+        kept = pal_json()
+        merged = {**new, **kept} if data.get("first") else {**kept, **new}
+        if merged != kept:
+            tmp = PAL.with_suffix(".tmp")
+            tmp.write_text(json.dumps(merged, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(PAL)
+        return merged
 
 
 API = {"/api/status": status_json, "/api/today": today_json, "/api/ask": ask_json, "/api/diary": diary_json}
@@ -368,6 +404,12 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(diary_json(int(n) if n.isdigit() else DIARY_DAYS))
         if path in API:
             return self.send_json(API[path]())
+        if path == "/pal.js":  # loaded before bodies.js, so the first drawing already has the right character
+            body = f"window.tinyPalSaved = {json.dumps(pal_json())};".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript; charset=utf-8")
+            self.end_headers()
+            return self.wfile.write(body)
         if path == "/pending":
             return self.send_json(pending_requests())
         if path == "/":
@@ -384,6 +426,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.ask()
         if url.path == "/update":
             return self.update()
+        if url.path == "/pal":
+            return self.pal()
         if url.path != "/open":
             return self.send_error(404)
         # open a session where it runs: POST /open?key=<session id>
@@ -411,6 +455,18 @@ class Handler(SimpleHTTPRequestHandler):
             script = ["-e", "on run argv", "-e", "display notification (item 2 of argv) with title (item 1 of argv)", "-e", "end run"]
             subprocess.run(["osascript", *script, title, body], check=False)
         self.send_json({"ok": True})
+
+    def pal(self):
+        # keep the character, its name or "met": POST /pal; same header guard as /notify
+        if self.headers.get("X-Companion") != "1":
+            return self.send_error(403)
+        try:
+            data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1024)) or b"{}")
+        except ValueError:
+            return self.send_error(400)
+        if not isinstance(data, dict):
+            return self.send_error(400)
+        self.send_json(pal_save(data))
 
     def update(self):
         # install the newer release and restart: POST /update {"tag"}; same header guard as /notify

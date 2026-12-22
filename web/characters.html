@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตัวละครทั้งห้า</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tiny-pal.css">
+<style>
+  main { max-width: 1000px; }
+  h2 { font-family: "Chakra Petch", "Anuphan", sans-serif; font-size: 20px; font-weight: 700; margin: 34px 0 4px; }
+  .note { color: var(--muted); max-width: 70ch; }
+  .c-row { margin-top: 22px; }
+  .c-row h3 { font-family: "Chakra Petch", "Anuphan", sans-serif; font-size: 22px; margin: 0; }
+  .c-row h3 small { font-family: "Anuphan", sans-serif; font-weight: 400; font-size: 14px; color: var(--muted); margin-left: 8px; }
+  .c-trait { margin: 2px 0 0; }
+  .c-says { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+  .c-says span::before { content: "“"; } .c-says span::after { content: "”"; }
+  .c-says b { font-weight: 600; color: var(--ink); margin-right: 4px; }
+  .c-states { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
+  /* each pose on its own small stage: dark glass, pedestal light, cut corners */
+  .c-pod { position: relative; aspect-ratio: 1; background: radial-gradient(circle at 50% 72%, #10305A 0, var(--glass) 70%);
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+  .c-pod svg { position: absolute; inset: 4% 6% 14%; width: 88%; height: 82%; }
+  .c-pod::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 9%; height: 8px; border-radius: 50%; background: var(--k, #00E5FF); opacity: .55; filter: blur(3px); }
+  .c-pod span { position: absolute; left: 10px; top: 8px; font-family: "Chakra Petch", "Anuphan", sans-serif; font-size: 12px; color: #DDF6FF; opacity: .8; }
+  .c-mine { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: center; margin-top: 10px; }
+  .c-mine b { font-family: "Chakra Petch", "Anuphan", sans-serif; font-size: 22px; display: block; }
+  .c-mine button { margin-top: 10px; font: inherit; padding: 6px 14px; border: 1px solid var(--ink); background: #fff; cursor: pointer; }
+  @media (max-width: 640px) {
+    .c-states { grid-template-columns: repeat(2, 1fr); }
+    .c-mine { grid-template-columns: 140px 1fr; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>ตัวละครทั้งห้า</h1>
+  <p class="lead">ของจากอวกาศห้าตัว เนื้อโฮโลแกรมกับสีตามสถานะเหมือนกัน แต่ละตัวมีนิสัยของตัวเอง รูปร่าง แขนขา ตา ท่าขยับ เสียง และคำพูดต่างกันตามนิสัย</p>
+
+  <h2>ตัวละครของเครื่องนี้</h2>
+  <p class="note">สุ่มครั้งเดียวตอนเปิดใช้ครั้งแรก แล้วอยู่ด้วยกันไปตลอด กดสุ่มใหม่เองได้ ชื่อที่ตั้งไว้ไม่หายเมื่อเปลี่ยนตัว ปุ่มเดียวกันนี้อยู่ในปุ่มตั้งค่าของจอลอยกับจอเต็มด้วย</p>
+  <div class="c-mine">
+    <div class="c-pod" id="mine"></div>
+    <div><b id="mine-name"></b><span class="note" id="mine-what"></span><br><button type="button" id="again">สุ่มใหม่</button></div>
+  </div>
+
+  <h2>ทุกตัว ทุกสถานะ</h2>
+  <div id="all"></div>
+
+  <p class="note" style="margin-top:32px"><a href="hologram.html">จอลอย</a> · <a href="full.html">จอเต็ม</a> · <a href="guide.html">หน้าอธิบาย</a></p>
+</main>
+<script src="/pal.js"></script>
+<script src="bodies.js"></script>
+<script src="tiny-pal.js"></script>
+<script>
+const B = window.tinyPalBodies;
+const STATES = [["work", "ทำงาน"], ["wait", "รอตอบ"], ["done", "เสร็จ"], ["sleep", "พัก"]];
+document.getElementById("all").innerHTML = B.CHARACTERS.map(c => `<section class="c-row">
+  <h3>${esc(c.name)}<small>${esc(c.kind)}</small></h3>
+  <p class="c-trait">${esc(c.trait)}</p>
+  <ul class="c-says">${c.says.map((t, i) => `<li><b>${["เสร็จ", "รอตอบ", "ว่าง"][i]}</b><span>${esc(t)}</span></li>`).join("")}</ul>
+  <div class="c-states">${STATES.map(([s, label]) => `<div class="c-pod" style="--k:${BEAM[s]}">${c.draw(s, c.id + s)}<span>${label}</span></div>`).join("")}</div>
+</section>`).join("");
+
+function showMine(c) {
+  document.getElementById("mine").innerHTML = c.draw("work", "mine");
+  document.getElementById("mine-name").textContent = `${c.name} (${c.kind})`;
+  document.getElementById("mine-what").textContent = c.trait;
+}
+showMine(B.mine());
+addEventListener("tinypal:character", () => showMine(B.mine()));
+document.getElementById("again").onclick = () => { B.pickAgain(); window.palRedraw(); };
+</script>
+</body>
+</html>

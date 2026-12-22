@@ -3,31 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>อ่านก่อนดูร่าง</title>
+<title>คู่มือ P.A.L.</title>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tiny-pal.css">
 <style>
-  main { max-width: 860px; }
-  h2 { font-family: "Chakra Petch", "Anuphan", sans-serif; font-size: 22px; font-weight: 700; margin: 44px 0 10px; }
+  /* the same look as the full screen: dark, faint grid, neon lines, cut corners */
+  :root { --page: #040814; --ink: #DDF8FF; --muted: #8FB6CB; --line: rgba(0, 229, 255, .28); --panel: rgba(6, 14, 34, .78); color-scheme: dark; }
+  body { background: linear-gradient(rgba(0, 229, 255, .05) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, rgba(0, 229, 255, .05) 1px, transparent 1px) 0 0 / 32px 32px, var(--page); }
+  main { max-width: 860px; padding-top: 24px; }
+  a { color: var(--cyan); }
+  /* first thing on the page: the live character, which introduces itself the first time */
+  .hero { height: min(62vh, 520px); min-height: 380px; margin: 0 0 22px; }
+  .hero .win, .hero .float-spot { height: 100%; }
+  .hero-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .hero-bar .brand { font: 700 20px "Chakra Petch", "Anuphan", sans-serif; color: var(--cyan); letter-spacing: .04em; }
+  .hero-bar > span:last-child { display: flex; gap: 4px; }
+  /* the two main pages, side by side and equal */
+  .screens { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .screen { padding: 14px 16px 16px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column;
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+  .screen h3 { margin: 10px 0 2px; font: 700 19px "Chakra Petch", "Anuphan", sans-serif; color: #fff; }
+  .screen p { margin: 0 0 6px; }
+  .screen ol { margin: 0 0 14px; padding-left: 20px; }
+  .screen .go { margin-top: auto; align-self: flex-start; padding: 6px 16px; background: var(--cyan); color: #04101A; font-weight: 700; text-decoration: none;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+  .screen .go:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+  .screen svg { width: 100%; height: 96px; }
+  @media (max-width: 640px) { .screens { grid-template-columns: 1fr; } }
+  h2 { font-family: "Chakra Petch", "Anuphan", sans-serif; font-size: 22px; font-weight: 700; margin: 44px 0 10px; color: var(--cyan); }
   h3 { font-size: 17px; font-weight: 600; margin: 22px 0 6px; }
   p, li { max-width: 70ch; }
   ul { padding-left: 20px; }
   li { margin: 4px 0; }
-  code { font-size: .92em; background: rgba(30, 35, 71, .07); padding: 1px 5px; border-radius: 3px; }
+  code { font-size: .92em; background: rgba(0, 229, 255, .1); padding: 1px 5px; border-radius: 3px; }
   pre { margin: 0 0 14px; }
   pre code { display: block; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
   .links { display: grid; gap: 10px; padding: 0; list-style: none; }
-  .links li { max-width: none; margin: 0; display: grid; grid-template-columns: 220px 1fr; gap: 4px 16px; padding: 10px 14px; background: #fff; border: 1px solid rgba(30, 35, 71, .12); }
-  .links a { font-weight: 600; color: var(--ink); }
+  .links li { max-width: none; margin: 0; display: grid; grid-template-columns: 220px 1fr; gap: 4px 16px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); }
+  .links a { font-weight: 600; }
   .links .pick { border-color: #FF7A3D; }
   .demo-all { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 20px 16px; margin: 14px 0 6px; }
   .demo-all figcaption { font-size: 14px; }
   .flow { display: grid; gap: 0; margin: 14px 0; font-size: 14.5px; }
-  .flow > div { background: #fff; border: 1px solid rgba(30, 35, 71, .14); padding: 10px 14px; }
+  .flow > div { background: var(--panel); border: 1px solid var(--line); padding: 10px 14px; }
   .flow > div b { display: block; }
-  .flow > span { justify-self: start; margin-left: 28px; color: var(--muted); font-size: 13px; padding: 4px 0 4px 14px; border-left: 2px solid rgba(30, 35, 71, .25); }
+  .flow > span { justify-self: start; margin-left: 28px; color: var(--muted); font-size: 13px; padding: 4px 0 4px 14px; border-left: 2px solid var(--line); }
   table { border-collapse: collapse; font-size: 14.5px; margin: 10px 0; }
-  th, td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid rgba(30, 35, 71, .12); vertical-align: top; }
+  th, td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-weight: 600; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
   @media (max-width: 640px) { .links li { grid-template-columns: 1fr; } }
@@ -35,21 +57,61 @@
 </head>
 <body>
 <main>
-  <h1>tiny-pal ผู้ช่วยข้างจอ</h1>
-  <p class="lead">ผู้ช่วยตัวนี้ชื่อ P.A.L. (Personal Agent Lookout) เป็นตัวละครตัวเดียวข้างจอ ใครติดตั้งก็ใช้ดู AI ในเครื่องของตัวเองได้ มันคอยบอกว่า Claude Code ทุก session ในเครื่องกำลังทำอะไร งานไหนรอตอบ งานไหนเพิ่งเสร็จ ข้อความในตัวละครจึงไม่ใส่ชื่อใคร ต้นแบบคือผู้ช่วยแบบ F.R.I.D.A.Y. ของ Iron Man ตอนนี้เป็นหน้าเว็บร่างที่เปิดได้แค่ในเครื่องที่รัน server</p>
+  <div class="hero-bar"><span class="brand" data-pal-name>P.A.L.</span><span><span data-voice></span></span></div>
+  <div class="hero"><div class="win s-sleep" id="live" data-state="sleep" data-layout="full" data-kmax="2.6" data-meet="stay"></div></div>
 
-  <h2>เปิดดูอะไรได้บ้าง</h2>
-  <ul class="links">
-    <li><a href="hologram.html">จอลอยข้างจอ</a><span>ตัวละครกับข้อมูลจริงจากเครื่องนี้ เต็มหน้าต่าง ย่อขยายหน้าต่างแล้วจัดหน้าตามขนาด กว้างไม่ถึง 300px เป็นจอเล็ก กว้าง 560px และสูง 300px ขึ้นไปเป็นจอใหญ่ มีรายการงานข้างตัว ปุ่มลอยบนจอพาตัวละครไปไว้บนสุดของทุกแอป (Chrome กับ Edge)</span></li>
-    <li><a href="qa.html">คำถามทั้งหมด</a><span>ทุกคำถามที่ P.A.L. ตอบเองในเครื่อง แบ่งตามหมวด กดเปิดแล้วได้คำตอบจากข้อมูลตอนนี้</span></li>
-    <li><a href="diary.html">ไดอารี่</a><span>ตัวละครเขียนวันละย่อหน้าว่า AI ทำอะไรไปบ้าง ย้อนหลังได้ 30 วัน ดูตัวอย่างด้วยข้อมูลปลอมที่ diary.html?demo</span></li>
-    <li><a href="full.html">จอเต็มแบบ HUD</a><span>เปิดเต็มจอ ข้อมูลจริงทั้งหน้า แนวเดียวกับหน้าจอของ JARVIS</span></li>
+  <h1>เริ่มใช้ P.A.L.</h1>
+  <p class="lead">P.A.L. (Personal Agent Lookout) คอยดู Claude Code ทุกงานในเครื่องนี้ แล้วบอกว่างานไหนกำลังทำอะไร งานไหนรอตอบ งานไหนเพิ่งเสร็จ ไม่ต้องสลับไปดูทีละหน้าต่าง ตัวข้างบนคือตัวจริงของเครื่องนี้ ข้อมูลงานไม่ออกจากเครื่อง ยกเว้นคำถามที่ให้ Claude ตอบ ซึ่งส่งคำถามกับสรุปงานไปที่ Anthropic</p>
+
+  <h2>มีสองจอให้ใช้</h2>
+  <p>ใช้จอไหนก็ได้ หรือเปิดคู่กัน ทั้งสองจอเห็นงานชุดเดียวกัน</p>
+  <div class="screens">
+    <section class="screen">
+      <svg viewBox="0 0 240 96" fill="none" stroke="#00E5FF" stroke-width="1.5" aria-hidden="true"><path d="M6 6h228v84H6z" opacity=".35"/><path d="M20 24h96M20 36h120M20 48h80M20 60h108M20 72h64" opacity=".25"/><path d="M164 30h56v46h-56z" fill="#0A1A36"/><circle cx="192" cy="52" r="9" fill="#00E5FF" stroke="none"/><path d="M180 66h24"/></svg>
+      <h3>จอลอย</h3>
+      <p>วางไว้มุมจอระหว่างทำงานอย่างอื่น</p>
+      <ol>
+        <li>เปิดจอลอย</li>
+        <li>กดปุ่มหน้าต่างซ้อนที่มุมขวาบน ตัวละครจะลอยอยู่บนสุดของทุกแอป (Chrome กับ Edge)</li>
+        <li>ลากไปวางมุมไหนก็ได้ ลากขอบเพื่อย่อขยาย</li>
+      </ol>
+      <a class="go" href="hologram.html">เปิดจอลอย</a>
+    </section>
+    <section class="screen">
+      <svg viewBox="0 0 240 96" fill="none" stroke="#00E5FF" stroke-width="1.5" aria-hidden="true"><path d="M6 6h228v84H6z"/><path d="M14 18h52v46H14zM174 18h52v46h-52zM14 72h212v11H14z" fill="#0A1A36" opacity=".8"/><circle cx="120" cy="38" r="12" fill="#00E5FF" stroke="none"/><path d="M102 58h36"/><path d="M22 77.5h50M84 77.5h70M166 77.5h30" stroke-width="3"/></svg>
+      <h3>จอเต็ม</h3>
+      <p>ดูทุกงานพร้อมกัน เหมาะกับจอที่สอง</p>
+      <ol>
+        <li>เปิดจอเต็ม</li>
+        <li>ซ้ายบนคือเรื่องที่ต้องไปดู กดปุ่มแล้วไปที่งานนั้น</li>
+        <li>แถบล่างบอกว่าวันนี้โปรเจคไหนทำตอนไหน</li>
+      </ol>
+      <a class="go" href="full.html">เปิดจอเต็ม</a>
+    </section>
+  </div>
+
+  <h2>ใช้ทุกวันยังไง</h2>
+  <ul>
+    <li>สั่งงาน Claude Code ตามปกติ งานจะขึ้นเป็นลูกแสงรอบตัวละครเอง กดลูกแสงเพื่อดูว่างานนั้นทำอะไรอยู่</li>
+    <li>ตัวละครเป็นสีส้มแปลว่ามีงานรอตอบ กด "ไปตอบ" เพื่อไปที่งานนั้น สีเหลืองแปลว่าเพิ่งเสร็จ</li>
+    <li>แตะหน้าเว็บหนึ่งครั้งหลังเปิด แล้วจะมีเสียงเตือนตอนงานเสร็จ รอตอบ หรือติดอยู่นาน</li>
+    <li>กดปุ่มคุยมุมขวาล่างเพื่อพิมพ์ถาม เช่น ใครรออยู่ ดู<a href="qa.html">คำถามทั้งหมด</a>ได้</li>
+    <li>เปลี่ยนตัวละคร ตั้งชื่อ ปรับความดัง อยู่ในปุ่มตั้งค่า</li>
   </ul>
-  <p>ถ้าเปิดแล้วหน้าตาไม่ตรงกับที่เขียนไว้ กด Cmd+Shift+R หนึ่งครั้ง</p>
 
-  <h2>ให้คนอื่นติดตั้ง</h2>
-  <p>ส่งประโยคนี้ให้คนที่อยากใช้ แล้วให้เขาวางใน Claude Code ของตัวเอง Claude จะเช็กเครื่อง ติดตั้ง เปิด server แล้วเปิดหน้านี้ให้ ประโยคเดิมใช้อัปเดตเป็นรุ่นใหม่ได้ด้วย</p>
-  <pre><code>Install tiny-pal on this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md</code></pre>
+  <p class="lead" style="margin-top:44px">ข้างล่างนี้เป็นรายละเอียด อ่านเมื่ออยากรู้</p>
+
+  <h2>ตัวละครห้าตัว</h2>
+  <p>ตัวละครมีห้าตัว เป็นของจากอวกาศเนื้อโฮโลแกรมแบบเดียวกัน แต่ละตัวมีนิสัยของตัวเอง ทั้งรูปร่าง ตา ท่าขยับ เสียงสูงต่ำ และคำพูด</p>
+  <ul>
+    <li>เนบบี้ หมอกเนบิวล่า ใจดี ขี้อ้อน</li>
+    <li>บลิป ยูเอฟโอ ขี้สงสัย ชอบสำรวจ</li>
+    <li>มุนมุน ดวงจันทร์ ง่วงตลอด ใจเย็น พูดช้า</li>
+    <li>โนวา ดาวน้อย ร่าเริง เป็นกองเชียร์</li>
+    <li>เปบเบิ้ล อุกกาบาต ขี้อาย พูดน้อย พึ่งพาได้</li>
+  </ul>
+  <p>เปิดครั้งแรก P.A.L. สุ่มให้หนึ่งตัว ตัวละครฉายขึ้นบนแท่นแล้วแนะนำตัว ใต้ตัวมีการ์ดให้กด อยู่ด้วยกัน สุ่มใหม่ หรือตั้งชื่อ กดแล้วการ์ดไม่ขึ้นอีก ถ้ามีงานรอตอบระหว่างนั้น จอลอยกับจอเต็มเก็บการ์ดไว้ก่อน แล้วขึ้นใหม่ตอนเปิดครั้งหน้า</p>
+  <p>ตัวละครกับชื่อเก็บในเครื่องนี้ เปิดเบราว์เซอร์ไหนก็ได้ตัวเดิม ปิดเครื่องแล้วเปิดใหม่ก็ยังเป็นตัวเดิม อยากได้ตัวอื่นกด "สุ่มตัวใหม่" ในปุ่มตั้งค่า ชื่อที่ตั้งเองไม่เปลี่ยนตามตัว ไม่ได้ตั้งชื่อก็เรียกว่า P.A.L. สีตามสถานะ หน้าตอนงานเสร็จ และหน้าตอนพัก เหมือนกันทุกตัว ดูทุกตัวได้ที่ <a href="characters.html">ตัวละครทั้งห้า</a></p>
 
   <h2>อ่านตัวละครยังไง</h2>
   <div class="grid demo-all">
@@ -111,7 +173,6 @@
     </figure>
   </div>
   <p>ตัวอย่างทุกช่องใช้ชื่องานสมมติ ลองกดลูกแสงได้ จะมีการ์ดรายละเอียดของงานนั้นขึ้นมา กดที่ตัวละครแล้วจะได้ยินเสียงพูด เสียงไม่เป็นคำ แต่ขึ้นลงตามอารมณ์ ส่วนคำจริงขึ้นในกล่องข้อความ</p>
-  <div data-voice></div>
 
   <h3>หน้ากับท่า</h3>
   <p>ตัวละครแสดงเรื่องที่ด่วนที่สุดเรื่องเดียว เรียงจาก รอตอบ แล้ว เพิ่งเสร็จ แล้ว กำลังทำ แล้ว ว่าง กล่องข้อความด้านบนบอกชื่องานนั้น</p>
@@ -146,9 +207,8 @@
       <br>ตัวละครไม่พูดเองตอนอารมณ์เปลี่ยน ยกเว้นครั้งแรกที่เหนื่อยของวัน จะชวนพักหนึ่งครั้ง (ถ้าปิดเสียงอยู่จะรอพูดตอนเปิดเสียง) ถามได้ว่า "ตอนนี้อารมณ์เป็นไง" จอเต็มบอกอารมณ์พร้อมเหตุผลใต้ตัวเลขในแผงวันนี้</li>
     <li>ปุ่มบนแถบเป็นไอคอน เอาเมาส์ชี้แล้วขึ้นชื่อ: เต็มจอ · ลอยบนจอ · ลำโพง (เปิดปิดเสียง) · แถบเลื่อน (ตั้งค่า: ชื่อ ความดัง ป๊อปอัป)</li>
     <li>กดปุ่มลำโพงเพื่อปิดหรือเปิดเสียงทันที ตอนปิดเป็นลำโพงขีดฆ่า เสียงที่กำลังเล่นอยู่เงียบตามไปด้วย และทุกหน้า tiny-pal ที่เปิดอยู่ในเบราว์เซอร์เดียวกันปิดตามกัน</li>
-    <li>ตั้งชื่อตัวละครเองได้ที่ช่อง "ชื่อ" ในปุ่มตั้งค่า ไม่เกิน 16 ตัวอักษร ชื่อขึ้นต่อท้าย P.A.L. เสมอ เช่น P.A.L. โมจิ เว้นว่างไว้จะเป็น P.A.L. อย่างเดียว ชื่อเก็บในเบราว์เซอร์นี้ เปลี่ยนแล้วชื่อแท็บ ป้ายบนจอเต็ม คำทัก คำตอบเวลาถามว่าชื่ออะไร หน้าต่างคุย และคำตอบจาก Claude เปลี่ยนตามทุกแท็บ เปิดในเบราว์เซอร์อื่นต้องตั้งใหม่ ส่วนชื่อโปรแกรม (หน้านี้ README ชื่อ repo) ยังเป็น P.A.L.</li>
-    <li>ไดอารี่: ตอนเช้าที่เปิดหน้าครั้งแรกของวัน ตัวละครเล่าสั้น ๆ ว่าเมื่อวาน AI ทำงานกี่ชั่วโมง งานไหนขยันสุด เสร็จกี่รอบ และตอนนี้เปิดอยู่กี่งาน · หลัง 18:00 ถ้างานหยุดเกิน 30 นาที บอกหนึ่งครั้งว่าเขียนไดอารี่ของวันนี้แล้ว อารมณ์ของวันเป็นยังไง · ข้อความเขียนจากตัวเลขด้วยประโยคสำเร็จรูป ไม่ถาม AI · วันที่ผ่านไปแล้วเก็บไว้ใน diary.json ในเครื่อง ครั้งแรกที่เปิดหน้าไดอารี่ใช้เวลาอ่าน log ย้อนหลังราววันละวินาที</li>
-    <li>นอกจากเหตุการณ์ของงาน ตัวละครยังพูดเองวันละครั้งตอนเล่าเรื่องเมื่อวาน เขียนไดอารี่เสร็จ และชวนพัก กดที่ตัวละครก็พูด ไม่อยากได้ยินให้กดปุ่มลำโพง</li>
+    <li>ตั้งชื่อตัวละครเองได้ที่ช่อง "ชื่อ" ในปุ่มตั้งค่า ไม่เกิน 16 ตัวอักษร ชื่อขึ้นต่อท้าย P.A.L. เสมอ เช่น P.A.L. โมจิ เว้นว่างไว้จะเป็น P.A.L. อย่างเดียว ชื่อเก็บในเครื่องนี้ (pal.json) เปลี่ยนแล้วชื่อแท็บ ป้ายบนจอเต็ม คำทัก คำตอบเวลาถามว่าชื่ออะไร หน้าต่างคุย และคำตอบจาก Claude เปลี่ยนตามทุกแท็บและทุกเบราว์เซอร์ ส่วนชื่อโปรแกรม (หน้านี้ README ชื่อ repo) ยังเป็น P.A.L.</li>
+    <li>นอกจากเหตุการณ์ของงาน ตัวละครยังพูดเองวันละครั้งตอนชวนพัก กดที่ตัวละครก็พูด ไม่อยากได้ยินให้กดปุ่มลำโพง</li>
     <li>เบราว์เซอร์ให้เล่นเสียงได้หลังแตะหน้าเว็บหนึ่งครั้ง ก่อนแตะ ปุ่มจะขึ้นว่า "แตะจอหนึ่งครั้ง"</li>
   </ul>
 
@@ -203,6 +263,10 @@
     <li>ล่างสุด "วันนี้ทำอะไรตอนไหน": หนึ่งแถวต่อหนึ่งโปรเจค เรียงจากใช้เวลามากสุด แสดง 5 โปรเจค แถบคือช่วงที่ AI ทำงานจริง (เงียบเกิน 5 นาทีนับเป็นช่วงใหม่) แถบสว่างคืองานที่ยังเปิดอยู่ เส้นขาวคือตอนนี้</li>
   </ul>
 
+  <h2>ให้คนอื่นติดตั้ง</h2>
+  <p>ส่งประโยคนี้ให้คนที่อยากใช้ แล้วให้เขาวางใน Claude Code ของตัวเอง Claude จะเช็กเครื่อง ติดตั้ง เปิด server แล้วเปิดหน้านี้ให้ ประโยคเดิมใช้อัปเดตเป็นรุ่นใหม่ได้ด้วย</p>
+  <pre><code>Install tiny-pal on this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md</code></pre>
+
   <h2>อัปเดตรุ่นใหม่</h2>
   <p>server เช็ก release ล่าสุดบน GitHub ชั่วโมงละครั้ง ส่งแค่คำขอเดียวไปที่ api.github.com ไม่มีข้อมูลจาก log ติดไปด้วย ถ้ามีรุ่นใหม่ จอลอยขึ้นป้ายมุมซ้ายล่าง จอเต็มขึ้นป้ายบนแถบบนสุด กด "อัปเดต" แล้ว server เปลี่ยนไปใช้โค้ดของรุ่นนั้นและเปิดตัวเองใหม่ หน้าเว็บโหลดใหม่เอง</p>
   <p>ตั้งใน <code>config.json</code> ได้ด้วย <code>"update"</code>: <code>"manual"</code> ขึ้นปุ่มให้กดเอง (ค่าตั้งต้น) · <code>"auto"</code> อัปเดตเอง · <code>"off"</code> ไม่เช็กเลย · จะข้ามและบอกเหตุผลบนป้าย ถ้ามีไฟล์ที่แก้ค้างในเครื่อง หรือโฟลเดอร์อยู่บน branch อื่นที่ไม่ใช่ main</p>
@@ -249,9 +313,12 @@
     <li>อยากได้อะไรเพิ่ม หรือเจอปัญหา แจ้งได้ที่ <a href="https://github.com/pspapleng/tiny-pal/issues">Issues</a></li>
   </ul>
 </main>
+<script src="/pal.js"></script>
+<script src="bodies.js"></script>
 <script src="tiny-pal.js"></script>
 <script src="qa.js"></script>
 <script src="diary.js"></script>
 <script src="voice.js"></script>
+<script src="float.js"></script>
 </body>
 </html>

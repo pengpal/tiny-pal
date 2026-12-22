@@ -9,3 +9,5 @@ node_modules/
 config.json
 ask_count.json
 diary.json
+pal.json
+pal.tmp

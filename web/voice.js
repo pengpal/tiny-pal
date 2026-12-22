@@ -83,7 +83,8 @@
       else paintButton(true);
       return;
     }
-    const m = MOOD[mood] || MOOD.work, n = syllables(text);
+    const V = palVoice(), base = MOOD[mood] || MOOD.work, n = syllables(text);
+    const m = { ...base, base: base.base * V.pitch, gap: base.gap * V.pace }; // each character has its own pitch and pace
     let t0 = Math.max(ctx.currentTime + .02, busyUntil);
     const out = ctx.createGain(); out.gain.value = cfg.volume * .35; out.connect(masterOut());
     if (signal) t0 += chime(mood, t0, out);
@@ -152,8 +153,8 @@
     const events = [];
     for (const s of v.sessions) {
       const was = prev.get(s.key);
-      if (s.st === "waiting" && was?.st !== "waiting") { events.push([`${s.name} ${sayOf(s)}อยู่นะ`, "wait", 0]); popup(sayOf(s), s); }
-      else if (s.st === "done" && s.fresh && was?.st !== "done") events.push([`${s.name} เสร็จแล้ว!`, "done", 1]);
+      if (s.st === "waiting" && was?.st !== "waiting") { events.push([palVoice().waitSay(s.name, sayOf(s)), "wait", 0]); popup(sayOf(s), s); }
+      else if (s.st === "done" && s.fresh && was?.st !== "done") events.push([palVoice().done(s.name), "done", 1]);
       if (s.full && was && !was.full) { events.push([`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.atp}% สั่ง /compact ได้`, "wait", 0]); popup(`ความจำใกล้เต็ม ${s.atp}%`, s); }
       if (s.stuck && !was?.stuck) { events.push([`${s.name} ติดอยู่นาน ${s.stuck}`, "stuck", 0]); popup(`ติดอยู่นาน ${s.stuck}`, s); }
     }
@@ -179,7 +180,7 @@
   // Like the rest nudge, it is marked as said only when the voice can speak.
   let morningBusy = false;
   async function morning(v, live) {
-    if (!cfg.on || !ready() || morningBusy) return;
+    if (!DIARY_ON || !cfg.on || !ready() || morningBusy) return;
     const day = new Date().toDateString();
     try { if (localStorage.getItem(KEY + ".morning") === day) return; } catch {}
     if (new Date().getHours() < 5) return;
@@ -196,7 +197,7 @@
   // once a day, in the evening after the work has stopped for a while: the diary of today is written
   let diaryBusy = false;
   async function diaryDone(live) {
-    if (!cfg.on || !ready() || !today || diaryBusy) return false;
+    if (!DIARY_ON || !cfg.on || !ready() || !today || diaryBusy) return false;
     if (new Date().getHours() < 18 || !today.sessions?.length || (today.idle ?? 0) < 1800) return false;
     const day = new Date().toDateString();
     try { if (localStorage.getItem(KEY + ".diary") === day) return false; } catch {}
@@ -350,6 +351,8 @@
     try { cfg = load(e.newValue); } catch { return; }
     applyOn(); syncInputs(); paintButton();
   });
+  // the name was changed in another browser (bodies.js)
+  window.onPalName = name => { cfg.name = name; syncInputs(); window.tinyPalApplyName?.(); };
   let btn = null;
   function paintButton(needTap = false) {
     if (!btn) return;
@@ -368,6 +371,7 @@
     wrap.className = "voice";
     wrap.innerHTML = `<button type="button" class="voice-btn ic-btn"></button><button type="button" class="voice-more ic-btn" aria-expanded="false" aria-label="ตั้งค่า" data-tip="ตั้งค่า">${icon("settings")}</button>
       <div class="voice-panel" hidden>
+        <div class="pal-pick"><span class="pal-who"></span><button type="button" class="pal-again">สุ่มตัวใหม่</button></div>
         <label>ชื่อ <input type="text" data-k="name" maxlength="16" placeholder="ต่อท้าย P.A.L. เช่น โมจิ" aria-label="ตั้งชื่อตัวละคร"></label>
         <label>ความดัง <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
         <label><input type="checkbox" data-k="popup"> ป๊อปอัปเมื่อมีเรื่องต้องไปดู</label>
@@ -455,6 +459,14 @@
       if (left < 8) panel.style.right = `${left - 8}px`;
     };
     more.onclick = () => showPanel(panel.hidden);
+    // which character this browser got, and a button to get another (bodies.js)
+    const B = window.tinyPalBodies, pick = wrap.querySelector(".pal-pick");
+    const paintWho = () => { const c = B.mine(); pick.querySelector(".pal-who").textContent = `ตัวละคร: ${c.name} (${c.kind}) ${c.trait}`; };
+    if (B) {
+      paintWho();
+      addEventListener("tinypal:character", paintWho);
+      pick.querySelector(".pal-again").onclick = () => { B.pickAgain(); window.palRedraw?.(); };
+    } else pick.hidden = true;
     wrap.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) { showPanel(false); more.focus(); } });
     document.addEventListener("pointerdown", e => { if (!wrap.contains(e.target)) showPanel(false); });
     [wrap, form].forEach(box => box.querySelectorAll("[data-k]").forEach(el => {
@@ -463,7 +475,7 @@
       el.oninput = () => {
         cfg[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; save(); paintButton();
         if (el.type === "checkbox") syncInputs();
-        if (k === "name") window.tinyPalApplyName?.();
+        if (k === "name") { window.tinyPalApplyName?.(); window.tinyPalBodies?.save({ name: cfg.name }); }
         if (k === "popup" && cfg.popup) askPopupPermission();
       };
     }));

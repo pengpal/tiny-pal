@@ -45,6 +45,8 @@
   <div class="days" id="days"></div>
   <p class="note" style="margin-top:32px"><a href="hologram.html">จอลอย</a> · <a href="full.html">จอเต็ม</a> · <a href="qa.html">คำถามทั้งหมด</a> · <a href="guide.html">หน้าอธิบาย</a></p>
 </main>
+<script src="/pal.js"></script>
+<script src="bodies.js"></script>
 <script src="tiny-pal.js"></script>
 <script src="diary.js"></script>
 <script>
@@ -76,7 +78,7 @@ const draw = list => document.getElementById("days").innerHTML = list.map((d, i)
   const w = D.write(d), [k, kd] = COLOR[w.mood];
   const bars = d.spans.map(([a, b]) => `<i style="left:${pct(a)}%;width:${Math.max(.6, pct(b) - pct(a))}%"></i>`).join("");
   return `<article class="day" style="--k:${k};--kd:${kd}">
-    <div class="pal">${nebula(STATE[d.sessions ? w.mood : "none"], "d" + i, w.mood === "calm" ? "" : w.mood)}
+    <div class="pal">${palDraw(STATE[d.sessions ? w.mood : "none"], "d" + i, w.mood === "calm" ? "" : w.mood)}
       <svg class="edge" viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M9,0.8 H99.2 V91 L91,99.2 H0.8 V9 Z"/></svg></div>
     <div class="page">
       <div class="head"><span class="date">${dayName(d.date)}${i === 0 && !DEMO ? " (วันนี้)" : ""}</span><span class="mood">${esc(w.moodName)}</span></div>

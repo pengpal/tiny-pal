@@ -7,6 +7,9 @@ const BEAM = { work: "#00E5FF", done: "#FFE45C", wait: "#FF7A3D", sleep: "#7C86C
 const LAMP = { work: "#39FF9E", done: "#FFE45C", wait: "#FF7A3D", sleep: "#7C86C4" };
 const NS = "http://www.w3.org/2000/svg";
 
+// the diary (diary.html), the morning brief and the evening note come back in a later release; off for the first one
+const DIARY_ON = false;
+
 // where tiny-pal has been tried: written once here, shown by the guide and the ask box
 // (README.md and INSTALL.md say it in their own words and are updated by hand)
 const TESTED_WITH = "ลองแล้วกับ Claude Code ใน terminal ใน T3 Code และในแท็บ Code ของแอป Claude (Desktop) บนเครื่อง Mac · extension ใน IDE แอปอื่นอย่าง Orca และเครื่อง Windows ยังไม่มีใครลอง · claude.ai/code รันบนคลาวด์ จึงมองไม่เห็นเลย";
@@ -119,6 +122,24 @@ function moodOf(sessions, conflicts = []) {
   return m("calm", "สบาย ๆ", "สบาย ๆ", h > 0 ? `วันนี้ AI ทำงานไป ${hrs}` : "วันนี้ยังไม่มีงาน");
 }
 
+// scan mode (AI is reading files): a hologram screen projected beside the character, a beam sweeps the page;
+// shared by every character (bodies.js)
+function scanScreen(state, id) {
+  const rim = BEAM[state];
+  const page = [40, 30, 46, 36, 44, 24, 40].map((w, i) => `<rect x="128" y="${68 + i * 5.4}" width="${w}" height="2" fill="${rim}" opacity=".7"/>`).join("");
+  return `<g class="wire">
+      <defs><clipPath id="scr${id}"><rect x="124" y="48" width="60" height="58"/></clipPath>
+        <linearGradient id="cone${id}" x1="0" x2="1"><stop offset="0" stop-color="${rim}" stop-opacity=".05"/><stop offset="1" stop-color="${rim}" stop-opacity=".35"/></linearGradient></defs>
+      <path d="M102,92 L124,48 L124,106 Z" fill="url(#cone${id})"/>
+      <rect x="124" y="48" width="60" height="58" fill="#04101E" fill-opacity=".7" stroke="${rim}" stroke-width="1.2"/>
+      <path d="M124,54 V48 H130 M178,48 H184 V54 M184,100 V106 H178 M130,106 H124 V100" fill="none" stroke="#fff" stroke-width="1.6"/>
+      <text class="scantool" x="128" y="56" font-family="Chakra Petch" font-size="5" fill="${rim}" letter-spacing=".3">READ</text>
+      <text class="scantext" x="128" y="64" font-family="Chakra Petch, Anuphan" font-size="6.5" font-weight="700" fill="#fff"></text>
+      <g clip-path="url(#scr${id})">${page}
+        <g class="wscan"><rect x="124" y="46" width="60" height="6" fill="${rim}" opacity=".35"/><rect x="124" y="51" width="60" height="1.2" fill="#fff"/></g>
+      </g></g>`;
+}
+
 function nebula(state, id, mood = "") {
   const cloud = [[60, 100, 24], [80, 88, 30], [100, 100, 24], [80, 110, 26]];
   const circles = cloud.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("");
@@ -140,19 +161,6 @@ function nebula(state, id, mood = "") {
     ? `<g filter="url(#neon${id})" fill="#FFE45C">${[62, 71, 89, 98].map((x, i) => `<rect x="${x - 2.5}" y="${60 - [0, 5, 5, 0][i]}" width="5" height="5" transform="rotate(45 ${x} ${62.5 - [0, 5, 5, 0][i]})"/>`).join("")}</g>`
     : "";
   const limbs = `<ellipse cx="70" cy="132" rx="9" ry="6" ${furf}/><ellipse cx="90" cy="132" rx="9" ry="6" ${furf}/>${armL}${armR}`;
-  // scan mode (AI is reading files): a hologram screen projected beside the character, a beam sweeps the page
-  const page = [40, 30, 46, 36, 44, 24, 40].map((w, i) => `<rect x="128" y="${68 + i * 5.4}" width="${w}" height="2" fill="${rim}" opacity=".7"/>`).join("");
-  const wire = `<g class="wire">
-      <defs><clipPath id="scr${id}"><rect x="124" y="48" width="60" height="58"/></clipPath>
-        <linearGradient id="cone${id}" x1="0" x2="1"><stop offset="0" stop-color="${rim}" stop-opacity=".05"/><stop offset="1" stop-color="${rim}" stop-opacity=".35"/></linearGradient></defs>
-      <path d="M102,92 L124,48 L124,106 Z" fill="url(#cone${id})"/>
-      <rect x="124" y="48" width="60" height="58" fill="#04101E" fill-opacity=".7" stroke="${rim}" stroke-width="1.2"/>
-      <path d="M124,54 V48 H130 M178,48 H184 V54 M184,100 V106 H178 M130,106 H124 V100" fill="none" stroke="#fff" stroke-width="1.6"/>
-      <text class="scantool" x="128" y="56" font-family="Chakra Petch" font-size="5" fill="${rim}" letter-spacing=".3">READ</text>
-      <text class="scantext" x="128" y="64" font-family="Chakra Petch, Anuphan" font-size="6.5" font-weight="700" fill="#fff"></text>
-      <g clip-path="url(#scr${id})">${page}
-        <g class="wscan"><rect x="124" y="46" width="60" height="6" fill="${rim}" opacity=".35"/><rect x="124" y="51" width="60" height="1.2" fill="#fff"/></g>
-      </g></g>`;
   return `<svg viewBox="20 36 120 104">
     <defs>
       <filter id="neon${id}" x="-50%" y="-50%" width="200%" height="200%">
@@ -185,7 +193,7 @@ function nebula(state, id, mood = "") {
     </g>
     ${crown}
     ${face(state, id, mood)}
-    ${wire}
+    ${scanScreen(state, id)}
   </svg>`;
 }
 
@@ -295,10 +303,30 @@ function markOpenRow(win) {
   win.querySelectorAll(".jobs-side li[data-key]").forEach(li => li.classList.toggle("on", !!key && li.dataset.key === key));
 }
 
+// the character this browser was given (bodies.js picks one at random the first time); the nebula without bodies.js
+const palChar = () => window.tinyPalBodies?.mine();
+const palDraw = (state, id, mood) => (palChar()?.draw || nebula)(state, id, mood);
+// lines that follow the character's personality; these are the plain ones
+const PLAIN_VOICE = {
+  hello: "สวัสดี", rest: "ไม่มีงานเหลือ พักก่อนนะ", restAfter: n => `${n} เสร็จไปแล้ว พักก่อนนะ`,
+  done: n => `${n} เสร็จแล้ว!`, wait: (n, what) => `${n} ${what}อยู่`, waitSay: (n, what) => `${n} ${what}อยู่นะ`, pitch: 1, pace: 1,
+};
+const palVoice = () => ({ ...PLAIN_VOICE, ...(palChar()?.voice || {}) });
+// another character was picked: draw it everywhere on this page
+window.palRedraw = () => {
+  dispatchEvent(new Event("tinypal:character"));
+  document.querySelectorAll(".win").forEach(w => {
+    const b = w.querySelector(".stage .body");
+    if (b && w._wi !== undefined) b.innerHTML = palDraw(w.dataset.state, w._wi, w.dataset.mood || "");
+  });
+  if (typeof live !== "undefined" && live) { lastSig = ""; if (meetCard) meetSay(); else poll(); }
+};
+
 function setup(win, wi) {
   const state = win.dataset.state;
   const stage = win.querySelector(".stage");
-  stage.querySelector(".body").innerHTML = nebula(state, wi, win.dataset.mood || "");
+  win._wi = wi;
+  stage.querySelector(".body").innerHTML = palDraw(state, wi, win.dataset.mood || "");
 
   const sessions = JSON.parse(win.dataset.sessions || "[]");
   sessions.forEach((s, i) => { s.key ??= `demo${wi}-${i}`; });
@@ -415,11 +443,12 @@ function liveView(people, conflicts = []) {
   const waiting = list.filter(p => p.st === "waiting").length;
   const subs = list.reduce((n, p) => n + p.subs, 0);
   const state = !main || oldDone ? "sleep" : { waiting: "wait", done: "done", working: "work", sleeping: "sleep" }[main.st];
-  const say = !main ? "ไม่มีงานเหลือ พักก่อนนะ" : {
-    wait: `${main.name} ${sayOf(main)}อยู่`,
-    done: `${main.name} เสร็จแล้ว!`,
+  const V = palVoice();
+  const say = !main ? V.rest : {
+    wait: V.wait(main.name, sayOf(main)),
+    done: V.done(main.name),
     work: working > 1 ? `ทำอยู่ ${working} งาน${subs ? ` มีตัวช่วยอีก ${subs} ตัว` : ""}` : `${main.name}${subs ? ` เรียกตัวช่วยมา ${subs} ตัว` : ""}`,
-    sleep: oldDone ? `${main.name} เสร็จไปแล้ว พักก่อนนะ` : "ไม่มีงานเหลือ พักก่อนนะ",
+    sleep: oldDone ? V.restAfter(main.name) : V.rest,
   }[state];
   const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp, age, model }) => ({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp, age, model }));
   return {
@@ -435,6 +464,10 @@ function liveView(people, conflicts = []) {
 function paintLive(v) {
   liveDetail = new Map(v.sessions.map(o => [o.key, o]));
   window.onLiveView?.(v); // voice.js listens for events (waiting, done, stuck)
+  if (meetCard) { // introducing itself: leave the window alone, unless someone is waiting for a reply
+    if (v.state !== "wait" || live.dataset.meet === "stay") return;
+    endMeeting(false);
+  }
   const lead = v.sessions[0];
   v.scanning = v.state === "work" && lead && lead.st === "working" && READING.test(lead.task || "");
   if (v.scanning !== live._scan) lastSig = ""; // scan started or stopped: repaint so the bubble and HUD reset
@@ -522,7 +555,7 @@ async function poll() {
     city = await r.json(); pend = p;
   } catch {
     const v = liveView([]);
-    paintLive({ ...v, sig: "offline", html: v.html.replace("ไม่มีงานเหลือ พักก่อนนะ", "ต่อ server ไม่ได้ รัน python3 server.py ก่อน") });
+    paintLive({ ...v, sig: "offline", html: v.html.replace(esc(palVoice().rest), "ต่อ server ไม่ได้ รัน python3 server.py ก่อน") });
     return;
   }
   // the server answered: anything that fails from here is a drawing bug, not a lost server
@@ -533,6 +566,7 @@ async function poll() {
     // conflicts: open jobs that edited the same file within 30 minutes (server.py finds them)
     window.tinyPalConflicts = city.conflicts || [];
     showUpdate(city.update);
+    window.tinyPalBodies?.sync(city.pal); // the character, name or "met" may have changed in another browser
     paintLive({ ...liveView(people, window.tinyPalConflicts), closed: city.closed || [], conflicts: window.tinyPalConflicts });
     window.onLive?.(people, liveDetail);
   } catch (e) {
@@ -580,15 +614,63 @@ async function runUpdate(tag) {
 }
 
 // first paint after the page opens: the character introduces itself for 6 seconds
-const INTRO = () => `สวัสดี ${palOwn() ? `เราคือ ${PAL} ชื่อ${palOwn()}` : `เราชื่อ ${PAL}`} จะคอยดู AI ในเครื่องนี้ให้นะ`;
+const INTRO = () => `${palVoice().hello} ${palOwn() ? `เราคือ ${PAL} ชื่อ${palOwn()}` : `เราชื่อ ${PAL}`} จะคอยดู AI ในเครื่องนี้ให้นะ`;
 function introduce() {
   const txt = live.querySelector(".bubble .txt");
   if (!txt) return;
+  if (firstMeeting()) return meet();
   txt.textContent = INTRO();
   live.classList.add("aside"); // a greeting: hide the go button until the real status comes back
   live.dataset.hold = String(Date.now() + 6000);
   setTimeout(() => { lastSig = ""; live.classList.remove("aside"); poll(); }, 6000); // repaint with the real status on the next poll
 }
+// the first time tiny-pal opens on this machine: the character it was given beams in and introduces itself, with a
+// small card to keep it, pick another or give it a name. Done once a button is pressed. Work waiting for a reply puts
+// the card away until the next opening, except on a page that is there for the introduction (data-meet="stay").
+let meetCard = null;
+const firstMeeting = () => !!window.tinyPalBodies && !window.tinyPalBodies.met();
+window.onPalMet = () => endMeeting(false); // answered in another tab or browser
+function meetSay() {
+  const c = palChar(), V = palVoice();
+  const line = palOwn() ? `${V.hello} เราคือ ${PAL} ชื่อ${palOwn()} เป็น${c.kind}` : V.meet || `${V.hello} เราคือ${c.name} ${c.kind}`;
+  const txt = live.querySelector(".bubble .txt");
+  if (txt) txt.textContent = line;
+  live.dataset.say = line;
+  live.classList.remove("beam-in"); void live.offsetWidth; live.classList.add("beam-in");
+  meetCard.querySelector(".meet-who").innerHTML = `<b>${esc(c.name)}</b> ${esc(c.kind)}<span>${esc(c.trait)}</span>`;
+  window.onCharacterTap?.(live); // says it aloud once the page has been tapped (voice.js)
+}
+function meet() {
+  setScan(live, false);
+  live.classList.add("aside", "meeting");
+  live.dataset.hold = String(Date.now() + 10 * 60e3);
+  meetCard = document.createElement("div");
+  meetCard.className = "meet";
+  meetCard.innerHTML = `<div class="meet-who"></div>
+    <div class="meet-btns"><button type="button" data-m="keep">อยู่ด้วยกัน</button><button type="button" data-m="again">สุ่มใหม่</button><button type="button" data-m="name">ตั้งชื่อ</button></div>
+    <p class="meet-tip">แตะจอหนึ่งครั้งจะมีเสียง กดปุ่มคุยเพื่อถามเรื่องงานในเครื่องนี้</p>`;
+  meetCard.addEventListener("click", e => {
+    e.stopPropagation(); // not a tap on the character
+    const m = e.target.closest("button")?.dataset.m;
+    if (m === "again") { window.tinyPalBodies.pickAgain(); window.palRedraw(); }
+    if (m === "keep" || m === "name") endMeeting();
+    if (m === "name") {
+      const more = document.querySelector(".voice-more");
+      if (more && more.getAttribute("aria-expanded") !== "true") more.click();
+      setTimeout(() => document.querySelector('.voice-panel [data-k="name"]')?.focus(), 50);
+    }
+  });
+  live.append(meetCard);
+  meetSay();
+}
+function endMeeting(answered = true) {
+  if (!meetCard) return;
+  if (answered) window.tinyPalBodies.save({ met: true });
+  meetCard.remove(); meetCard = null;
+  live.classList.remove("aside", "meeting", "beam-in");
+  live.dataset.hold = "0"; lastSig = ""; poll();
+}
+
 if (live) { poll().then(introduce); setInterval(poll, 4000); pollPace(); setInterval(pollPace, 4000); }
 window.tinyPalPoll = () => { poll(); pollPace(); }; // float.js runs this from the floating window, whose timers are not slowed down
 
