@@ -382,9 +382,17 @@ function drawTimeline() {
   // tools' own sessions (claude-mem observer and the like): one quiet line, not counted above
   const bg = (d.background || []).map(b => `${esc(b.background === "headless" ? "สคริปต์" : b.background)} ${b.sessions} งาน ${fmt(b.active)}`).join(" · ");
   const bgRow = bg ? `<span class="tl-name"><small title="งานที่เครื่องมือรันเอง ไม่ได้นับรวมด้านบน">เบื้องหลัง: ${bg}</small></span><span></span>` : "";
-  const ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24].filter(h => Math.abs(h * 60 - nowM) > 45);
+  const ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24];
   const axis = `<span></span><div class="tl-axis">${ticks.map(h => `<span class="${h === 0 ? "first" : h === 24 ? "last" : ""}" style="left:${h / 24 * 100}%">${String(h).padStart(2, "0")}:00</span>`).join("")}<span class="now-t" style="left:${nowPct}%">${hm(nowM)}</span></div>`;
   $("timeline").innerHTML = rows ? allRow + rows + bgRow + axis : '<p class="empty">วันนี้ยังไม่มีงาน</p>';
+  // the time now stays inside the track, and an hour it would touch is hidden (measured, so any width works)
+  const ax = $("timeline").querySelector(".tl-axis"), nowT = ax?.querySelector(".now-t");
+  if (nowT) {
+    const w = ax.clientWidth, half = nowT.offsetWidth / 2, x = w * nowPct / 100;
+    nowT.style.left = `${Math.min(w - half, Math.max(half, x))}px`;
+    const n = nowT.getBoundingClientRect();
+    ax.querySelectorAll("span:not(.now-t)").forEach(t => { const r = t.getBoundingClientRect(); t.hidden = r.right + 6 > n.left && r.left - 6 < n.right; });
+  }
   // more projects than fit: a button shows them all (remembered on this browser)
   const more = $("tlMore"), hidden = places.length - Math.min(places.length, limit);
   more.hidden = hidden <= 0;

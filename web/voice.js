@@ -171,7 +171,7 @@
       events.slice(0, 2).forEach(([t, m]) => speak(live, t, m, { signal: true }));
       return;
     }
-    if (rest(live)) return;
+    if (rest(live) || stretch(live)) return;
     morning(v, live); // again here: on the first look the audio may not have started yet
     diaryDone(live);
   };
@@ -212,16 +212,30 @@
     return true;
   }
 
-  // once a day, after TIRED_HOURS of AI work by the clock: suggest a break.
+  // once per run of work, after TIRED_HOURS by the clock since the last long rest: suggest stopping for the day.
   // Marked as said only when the voice can speak (sound on, audio started by a tap),
-  // so it waits for that instead of being lost for the day.
+  // so it waits for that instead of being lost.
   function rest(live) {
     if (!cfg.on || !ready() || !today) return false;
-    const h = (today.wall || 0) / 3600;
+    const h = (today.since_rest || 0) / 3600;
     if (h < TIRED_HOURS) return false;
-    const day = new Date().toDateString();
-    try { if (localStorage.getItem(KEY + ".rest") === day) return false; localStorage.setItem(KEY + ".rest", day); } catch {}
-    speak(live, `วันนี้ AI ทำงานมา ${Math.floor(h)} ชั่วโมงแล้ว พักสายตา ยืดเส้นยืดสายหน่อยไหม`, "sleep", { signal: true });
+    const run = today.rest_start; // when this run of work began: midnight does not make it a new one
+    try { if (localStorage.getItem(KEY + ".rest") === run) return false; localStorage.setItem(KEY + ".rest", run); } catch {}
+    speak(live, `AI ทำงานมา ${Math.floor(h)} ชั่วโมงแล้ว วันนี้พอแค่นี้ก่อนไหม ไปนอนหรือไปทำอย่างอื่นก่อน แล้วค่อยกลับมาทำต่อ`, "sleep", { signal: true });
+    markSit(); // one reminder at a time
+    return true;
+  }
+
+  // every hour a person keeps writing to the AI without a 10 minute break: get up for a bit
+  const sitHours = () => Math.floor((today?.sit || 0) / 3600);
+  function markSit() {
+    const now = `${today.sit_start} ${sitHours()}`;
+    try { if (localStorage.getItem(KEY + ".sit") === now) return false; localStorage.setItem(KEY + ".sit", now); } catch {}
+    return true;
+  }
+  function stretch(live) {
+    if (!cfg.on || !ready() || sitHours() < 1 || !markSit()) return false;
+    speak(live, `คุยกับ AI ต่อเนื่องมา ${sitHours()} ชั่วโมงแล้ว ลุกยืดเส้นยืดสาย พักสายตาสัก 10 นาทีนะ`, "sleep", { signal: true });
     return true;
   }
 

@@ -12,7 +12,7 @@ const DIARY_ON = false;
 
 // where tiny-pal has been tried: written once here, shown by the guide and the chat
 // (README.md and INSTALL.md say it in their own words and are updated by hand)
-const TESTED_WITH = "ลองแล้วกับ Claude Code ใน terminal ใน T3 Code และในแท็บ Code ของแอป Claude (Desktop) บนเครื่อง Mac · extension ใน IDE แอปอื่นอย่าง Orca และเครื่อง Windows ยังไม่มีใครลอง · claude.ai/code รันบนคลาวด์ จึงมองไม่เห็นเลย";
+const TESTED_WITH = "ลองแล้วบน Mac กับ Claude Code ใน terminal ใน T3 Code และในแท็บ Code ของแอป Claude (Desktop) · ยังไม่ได้ลอง ไม่รับรองว่าใช้ได้: Windows, Linux, VS Code, JetBrains, แอปอื่นอย่าง Orca, หน้าต่างลอยใน Edge, สถานะรอกดอนุญาตจากคำขอจริง และปุ่มอัปเดตกับ release จริง ใครใช้อยู่ช่วยลองแล้วบอกผลที่ Issues ได้เลย · claude.ai/code รันบนคลาวด์ จึงมองไม่เห็นเลย";
 document.querySelectorAll("[data-fill='tested']").forEach(el => { el.textContent = TESTED_WITH; });
 
 // window edge: neon outline with heavier HUD corners, follows the cut corners
@@ -97,7 +97,7 @@ function face(state, id, mood = "") {
 
 // mood of the day, from /api/today (polled with the pace) and what the jobs are doing now; the first match wins
 let today = null;
-const TIRED_HOURS = 8; // clock hours of AI work in a day: tired face, and the voice suggests a break once
+const TIRED_HOURS = 8; // clock hours of AI work since the last long rest (3 hours, agent_log.py REST_SEC): tired face, and the voice suggests a break once
 function moodOf(sessions, conflicts = []) {
   const T = today || {}, h = (T.wall || 0) / 3600, hour = new Date().getHours();
   const hrs = h >= 1 ? `${Math.floor(h)} ชั่วโมง${h % 1 >= .5 ? "ครึ่ง" : ""}` : `${Math.round(h * 60)} นาที`;
@@ -110,7 +110,8 @@ function moodOf(sessions, conflicts = []) {
   if (long || waits.length >= 2)
     return m("impatient", "ใจร้อน", "ใจร้อนแล้ว", long ? `${long.name} รอตอบมา ${Math.floor(long.age / 60)} นาที` : `มีงานรอตอบ ${waits.length} งาน`);
   if ((hour >= 23 || hour < 5) && h > 0) return m("sleepy", "ง่วง", "ง่วงแล้ว", "ดึกแล้วยังมีงานอยู่");
-  if (h >= TIRED_HOURS) return m("tired", "เหนื่อย", "เหนื่อยแล้ว", `วันนี้ AI ทำงานมา ${hrs}`);
+  const run = (T.since_rest || 0) / 3600;
+  if (run >= TIRED_HOURS) return m("tired", "เหนื่อย", "เหนื่อยแล้ว", `AI ทำงานมา ${Math.floor(run)} ชั่วโมงแล้ว`);
   if (T.done_hour >= 3) return m("proud", "ภูมิใจ", "ภูมิใจ", `ชั่วโมงที่ผ่านมาทำเสร็จไป ${T.done_hour} รอบ`);
   if (working >= 3 || rate >= 30) return m("excited", "ตื่นเต้น", "ตื่นเต้น", working >= 3 ? `ทำพร้อมกัน ${working} งาน` : `ใช้เครื่องมือ ${rate} ครั้งต่อนาที`);
   if (T.first && !T.carried) {  // carried on past midnight: not a fresh start

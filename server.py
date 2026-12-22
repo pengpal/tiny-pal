@@ -80,6 +80,10 @@ def today_json():
         "active": round(t["active"]), "tools": t["tools"],
         # for the mood of the day: clock time with any job at work, when today's work began and last moved, turns finished in the last hour
         "wall": round(t["wall"]), "first": t["first"] and hm(t["first"]),
+        # work since the last long rest, across midnight: for the tired face and the break reminder
+        "since_rest": round(t["since_rest"]["active"]), "rest_start": t["since_rest"]["start"] and t["since_rest"]["start"].isoformat(),
+        # a person writing to the AI without a short break, for the hourly reminder
+        "sit": round(t["sitting"]["sec"]), "sit_start": t["sitting"]["start"] and t["sitting"]["start"].isoformat(),
         "carried": t["carried"],  # that first work went on from yesterday past midnight
         "idle": t["last"] and round((now - t["last"]).total_seconds()), "done_hour": t["done_hour"],
         "tokens": t["tokens"],  # per model: fresh input, cache read/written, output, messages

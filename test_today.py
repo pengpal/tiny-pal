@@ -79,4 +79,25 @@ write("ffffffff-0000-0000-0000-000000000007", [ask, ans, edit_line(base + timede
 write("ffffffff-0000-0000-0000-000000000008", [edit_line(base + timedelta(minutes=51), 603)])
 w = a.waits_and_clashes(a.today_summary(noon)["sessions"])
 assert w["wait_max"] == 2400 and w["clashes"] == 1 and w["clash_file"] == "main.py", w
+# break counter: work since the last rest of 3 hours, across midnight, sessions that ended last evening included
+root = Path(tempfile.mkdtemp()); a.PROJECTS = root
+def stretch(name, begin, minutes, n):
+    write(name, [line(begin + timedelta(minutes=m), "user" if m % 2 == 0 else "assistant", 0, n + m) for m in range(minutes + 1)])
+stretch("99999999-0000-0000-0000-000000000001", midnight - timedelta(hours=9), 60, 1000)   # before a long rest: not counted
+stretch("99999999-0000-0000-0000-000000000002", midnight - timedelta(hours=2), 60, 2000)   # ended last evening
+for i, end in ((1, midnight - timedelta(hours=8)), (2, midnight - timedelta(hours=1))):
+    os.utime(root / "-w-app" / f"99999999-0000-0000-0000-00000000000{i}.jsonl", (end.timestamp(),) * 2)
+stretch("99999999-0000-0000-0000-000000000003", midnight - timedelta(minutes=30), 60, 3000)  # ran across midnight
+s = a.today_summary(midnight + timedelta(hours=1))
+assert round(s["since_rest"]["active"] / 60) == 120 and s["since_rest"]["start"] == midnight - timedelta(hours=2), s["since_rest"]
+assert round(s["wall"] / 60) == 30, s["wall"]                                 # today itself still starts at midnight
+assert a.today_summary(midnight + timedelta(hours=4))["since_rest"]["active"] == 0   # resting 3 hours: starts over
+# short breaks: how long a person keeps typing; the AI working alone and automatic messages do not count
+root = Path(tempfile.mkdtemp()); a.PROJECTS = root
+typed = [line(noon - timedelta(minutes=m), "user", 0, 5000 + m) for m in (120, 75, 66, 57, 48, 39, 30, 21, 12, 3)]  # 45 minutes away, then typing
+auto = line(noon - timedelta(minutes=84), "user", 0, 6000); auto["origin"] = {"kind": "task-notification"}
+write("88888888-0000-0000-0000-000000000001", sorted(typed + [auto] + [line(noon - timedelta(minutes=m), "assistant", 1, 7000 + m) for m in range(121)], key=lambda l: l["timestamp"]))
+s = a.today_summary(noon)["sitting"]
+assert s["sec"] == 72 * 60 and s["start"] == noon - timedelta(minutes=75), s
+assert a.today_summary(noon + timedelta(minutes=8))["sitting"]["sec"] == 0   # nothing typed for 11 minutes: a break
 print("ok")

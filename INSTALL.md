@@ -25,8 +25,8 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 
 5. **Start the server in the background**, so it keeps running after this chat ends.
    - macOS: ask the person whether tiny-pal should start by itself at login. If yes, run `sh <folder>/launchd/install.sh` (it registers a launchd agent, starts it, and restarts it if it stops; the log is `~/Library/Logs/tiny-pal.log`). If the folder is under Documents, Desktop or Downloads, tell the person first that macOS will ask once whether python3 may open that folder and they must click Allow; until they do, the server hangs. If no, or if it prints that it can't read the folder, use the Linux line.
-   - Linux: `cd <folder> && nohup python3 server.py > /tmp/tiny-pal.log 2>&1 &`
-   - Windows: tiny-pal has not been tested on Windows yet. Tell the person, and start it only if they agree, with PowerShell: `Start-Process python -ArgumentList server.py -WorkingDirectory <folder> -WindowStyle Hidden`
+   - Linux (not tried by the authors yet; tell the person): `cd <folder> && nohup python3 server.py > /tmp/tiny-pal.log 2>&1 &`
+   - Windows: the authors have not tried tiny-pal on Windows. Tell the person, and start it only if they are happy to try it, with PowerShell: `Start-Process python -ArgumentList server.py -WorkingDirectory <folder> -WindowStyle Hidden`
    - If port 8743 is already in use, show which process holds it. If it's an older tiny-pal, ask before stopping it.
 
 6. **Check that it works.** `curl -s http://127.0.0.1:8743/api/status` should return JSON. If not, show the last lines of `/tmp/tiny-pal.log`.
@@ -40,4 +40,4 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 - With launchd: it starts at login by itself; `sh launchd/install.sh remove` turns that off. Without it: the server does not start again after a restart, so give the one command that starts it again.
 - tiny-pal checks GitHub for a new release once an hour and shows an "update" button. Setting `"update"` in `config.json` to `"auto"` installs new releases on its own, and `"off"` stops the check.
 - Settings are optional. `config.example.json` lists them. To use them, copy it to `config.json` and restart the server.
-- tiny-pal has been tested with Claude Code in the terminal, in T3 Code and in the Code tab of the Claude desktop app (on a Mac). With IDE extensions or other apps (for example Orca), sessions may not show up. If that happens, report it at https://github.com/pspapleng/tiny-pal/issues
+- tiny-pal has been tested with Claude Code in the terminal, in T3 Code and in the Code tab of the Claude desktop app (on a Mac). The authors have not tried these, so nothing is guaranteed there: Windows, Linux, VS Code, JetBrains, other apps (for example Orca), the floating window in Edge, the "waiting for permission" state with a real request, and the update button with a real GitHub release. Tell the person which of these apply to them, and invite them to try and report what works and what doesn't at https://github.com/pspapleng/tiny-pal/issues

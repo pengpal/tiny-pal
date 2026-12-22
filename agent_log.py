@@ -36,6 +36,8 @@ TOOL_STUCK_SEC = 10 * 60  # a tool call with no result for over 10 minutes = stu
 LONG_TOOLS = {"Agent", "Task", "Workflow"}  # tools that wait on helpers and may take long
 SKIP_DIRS = ("t3code-claude-title-",)  # throwaway sessions T3 Code starts to name a thread
 GAP_SEC = 5 * 60  # today summary: gaps up to 5 minutes count as continuous work
+REST_SEC = 3 * 3600  # no job at work for 3 hours counts as a long rest: the break counter starts over
+SHORT_REST_SEC = 10 * 60  # nothing typed for 10 minutes counts as a short break (common advice: 5 to 10 minutes every hour)
 CONFLICT_SEC = 30 * 60  # two open jobs editing the same file within 30 minutes
 EDIT_TOOLS = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
 
@@ -172,6 +174,22 @@ def user_text(msg):
         texts = [b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text"]
         return "\n".join(texts) if texts else None
     return None
+
+
+NOT_TYPED = ("<task-notification", "<local-command", "<cross-session-message")
+
+
+def by_person(d, msg, asks):
+    """did a person do this: wrote a message, or answered a question the AI asked (ids in asks)?"""
+    if d.get("type") != "user" or d.get("isMeta") or d.get("isSidechain") or not isinstance(msg, dict):
+        return False
+    origin = d.get("origin")
+    if d.get("promptSource") == "system" or (isinstance(origin, dict) and origin.get("kind") not in (None, "human")):
+        return False
+    if isinstance(msg.get("content"), list) and any(isinstance(b, dict) and b.get("tool_use_id") in asks for b in msg["content"]):
+        return True
+    text = user_text(msg)
+    return text is not None and not text.lstrip().startswith(NOT_TYPED)
 
 
 def has_block(msg, kind):
@@ -528,6 +546,8 @@ def read_day(path, since, until=None):
         return hit[1]
     events, cwd, titles, entry, mode, ends, usage, billed = [], "", {}, "", "", [], [], set()
     before = None  # the last line before `since`: tells work that ran on past midnight
+    person, asked = [], set()  # when a person wrote or answered, the day before `since` included; ids of the AI's questions
+    earlier = []  # lines of the day before `since`: work since the last long rest can begin there
     asks, waits, edits = {}, [], []  # questions the AI asked, how long each waited for the answer, files edited
     turn = {"start": None, "tools": 0, "ended": set()}  # the turn in progress: when the person wrote, tools used since
     try:
@@ -549,12 +569,19 @@ def read_day(path, since, until=None):
             ts = parse_ts(d.get("timestamp"))
             if not ts or d.get("type") not in ("user", "assistant"):
                 continue
+            msg = d.get("message")
+            if (since - ts).total_seconds() <= 86400 and not (until and ts >= until):
+                if isinstance(msg, dict) and isinstance(msg.get("content"), list):
+                    asked.update(b.get("id") for b in msg["content"] if isinstance(b, dict) and b.get("name") == "AskUserQuestion")
+                if by_person(d, msg, asked):
+                    person.append(ts)
             if ts < since:
                 before = ts
+                if (since - ts).total_seconds() <= 86400:
+                    earlier.append(ts)
                 continue
             if until and ts >= until:
                 continue  # a later day
-            msg = d.get("message")
             body = msg.get("id") or str(msg.get("content"))[:300] if isinstance(msg, dict) else ""
             key = (d.get("timestamp"), d.get("type"), body)
             used = 0
@@ -594,7 +621,7 @@ def read_day(path, since, until=None):
     if events:
         out = {"title": titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or "",
                "cwd": cwd, "background": background_of(cwd, entry, mode), "events": events, "ends": ends, "usage": usage,
-               "before": before, "waits": waits, "edits": edits, "born": getattr(st, "st_birthtime", st.st_mtime), **shape(events)}
+               "before": before, "earlier": earlier, "person": person, "waits": waits, "edits": edits, "born": getattr(st, "st_birthtime", st.st_mtime), **shape(events)}
     _day_cache[path] = (stamp, out)
     return out
 
@@ -620,6 +647,30 @@ def clock_time(rows):
     return shape([e for r in rows for e in r["events"]])["active"]
 
 
+def since_rest(times, now):
+    """work since the last long rest (REST_SEC with no job at work), which may begin before midnight:
+    {"active": clock seconds, "start": when it began}. Resting that long right now means 0."""
+    times = sorted(times)
+    if not times or (now - times[-1]).total_seconds() >= REST_SEC:
+        return {"active": 0, "start": None}
+    i = len(times) - 1
+    while i and (times[i] - times[i - 1]).total_seconds() < REST_SEC:
+        i -= 1
+    return {"active": shape([(None, t, 0) for t in times[i:]])["active"], "start": times[i]}
+
+
+def sitting(times, now):
+    """how long a person has kept writing to the AI without a short break: {"sec", "start"}. This only knows what is
+    typed, so reading or watching for SHORT_REST_SEC looks like a break."""
+    times = sorted(set(times))
+    if not times or (now - times[-1]).total_seconds() >= SHORT_REST_SEC:
+        return {"sec": 0, "start": None}
+    i = len(times) - 1
+    while i and (times[i] - times[i - 1]).total_seconds() < SHORT_REST_SEC:
+        i -= 1
+    return {"sec": (times[-1] - times[i]).total_seconds(), "start": times[i]}
+
+
 def tell_apart(rows):
     """Two different folders can get names that differ only by case (a "notes" project in the workspace
     and a "Notes" folder elsewhere). Rows outside the workspace then show their parent folder too,
@@ -639,13 +690,19 @@ def tell_apart(rows):
 def today_summary(now, since=None, until=None):
     """today since local midnight, or one past day from `since` to `until` (the diary)"""
     since = since or now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
-    found = []
+    found, eve, typed = [], [], []  # eve: lines of the day before, for the break counter; typed: when a person wrote
     for f in PROJECTS.glob("*/*.jsonl"):
         if any(k in f.parent.name for k in SKIP_DIRS):
             continue
         try:
             st = f.stat()
             if st.st_mtime < since.timestamp():
+                # nothing today, but it may have worked last evening (the file no longer changes, so this is read once)
+                if not until and st.st_mtime >= since.timestamp() - 86400:
+                    old = read_day(f, since - timedelta(days=1), since)
+                    if old and not old["background"]:
+                        eve += [e[1] for e in old["events"]]
+                        typed += old["person"]
                 continue
             # a log begun after that day holds no new work of it (a fork's copied lines are counted in the original)
             if until and getattr(st, "st_birthtime", 0) > until.timestamp():
@@ -677,6 +734,7 @@ def today_summary(now, since=None, until=None):
     tell_apart(rows)
     rows.sort(key=lambda r: -r["active"])
     mine = [r for r in rows if not r["background"]]
+    rest = since_rest(eve + [t for r in mine for t in r["earlier"]] + [e[1] for r in mine for e in r["events"]], now)
 
     def group(rs, key):
         out = {}
@@ -693,6 +751,7 @@ def today_summary(now, since=None, until=None):
     return {"sessions": mine, "places": group(mine, "place"),
             "background": group([r for r in rows if r["background"]], "background"),
             "active": sum(r["active"] for r in mine), "tools": sum(r["tools"] for r in mine),
+            "since_rest": rest, "sitting": sitting(typed + [t for r in mine for t in r["person"]], now),
             "wall": clock_time(mine),  # clock time with at least one job at work; "active" adds jobs up
             "first": min((r["first"] for r in mine), default=None),
             # the first work today is only the carry-on of a job that ran past midnight
