@@ -2,7 +2,7 @@
 // load after tiny-pal.js; built with Web Audio only, nothing leaves the machine
 (() => {
   const KEY = "companion.voice";
-  const DEFAULTS = { on: true, volume: 0.6, narrate: false, morning: false, rest: true, tap: true, quiet: false, quietFrom: "00:00", quietTo: "07:00", popup: false };
+  const DEFAULTS = { on: true, volume: 0.6, narrate: false, morning: false, rest: true, askClaude: false, askModel: "haiku", askEffort: "low", tap: true, quiet: false, quietFrom: "00:00", quietTo: "07:00", popup: false };
   let cfg = { ...DEFAULTS };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
@@ -129,12 +129,12 @@
         const t = win.querySelector(".bubble .txt");
         if (t && t.textContent === full && win.dataset.say) t.textContent = win.dataset.say;
         win.classList.remove("aside");
-      }, n * gap * 1000 + Math.max(0, delayMs) + 9000);
+      }, Math.max(0, delayMs) + Math.max(n * gap * 1000 + 9000, chars.length * 150)); // long lines stay as long as an answer does
       let i = 0;
       const step = () => {
         if (i >= n) { if (mouth) mouth.style.transform = ""; if (txt) txt.textContent = full; return; }
         if (mouth) mouth.style.transform = `scale(1, ${i % 2 ? 1.25 : 1.7})`;
-        if (txt) txt.textContent = chars.slice(0, Math.ceil(chars.length * (i + 1) / n)).join("");
+        if (txt) { txt.textContent = chars.slice(0, Math.ceil(chars.length * (i + 1) / n)).join(""); txt.scrollTop = txt.scrollHeight; }
         i++;
         setTimeout(() => { if (mouth) mouth.style.transform = "scale(1, 1)"; }, gap * 600);
         setTimeout(step, gap * 1000);
@@ -243,70 +243,49 @@
 
   // ---- ask by typing; answers come from the data already on this machine ----
   const norm = t => String(t).toLowerCase().replace(/\s+/g, "");
-  const listJoin = (a, max = 3) => a.length <= max ? a.join(" ") : `${a.slice(0, max).join(" ")} และอีก ${a.length - max} งาน`;
-  const hm = sec => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} ชั่วโมง ${m % 60} นาที` : `${m} นาที`; };
   async function answer(q) {
     const s = [...(typeof liveDetail !== "undefined" ? liveDetail.values() : [])];
-    const by = st => s.filter(x => x.st === st);
     const Q = norm(q);
     const named = s.find(x => Q.includes(norm(x.name)) || norm(x.name).split(/[-_:]/).some(w => w.length >= 3 && Q.includes(w)));
     const SAYST = { working: "กำลังทำ", waiting: "รอตอบอยู่", done: "เพิ่งเสร็จ", sleeping: "พักอยู่" };
     if (/ชื่ออะไร|ชื่อไร|เป็นใคร|คือใคร|แนะนำตัว|whoareyou|yourname|p\.?a\.?l/.test(Q)) {
       return ["เราชื่อ P.A.L. ย่อจาก Personal Agent Lookout คอยดูว่า AI ในเครื่องนี้ทำอะไร งานไหนเสร็จ งานไหนรอตอบ", "done"];
     }
+    // prepared questions (qa.js): the exact wording wins over everything below
+    const QA = window.tinyPalQA;
+    const exact = QA && QA.LIST.find(x => x.n === Q);
+    if (exact) return QA.answer(exact);
     if (named && /เปิด|ไปที่|ไปหา|พาไป/.test(Q)) {
       goTo(named.key, () => {});
       return [`เปิด ${named.name} ให้แล้ว`, "done"];
     }
-    if (named) {
+    if (named && !/ไหน|อะไร|กี่|ยังไง|ทำไง/.test(Q)) {
       const what = named.st === "working" && named.task ? ` ${doing(named.task)}` : named.st === "waiting" && named.task ? ` เรื่อง ${named.task}` : "";
       return [`${named.name} ${named.wf === "approval" && named.st === "waiting" ? "รอกดอนุญาตอยู่" : SAYST[named.st]}${what}${named.stuck ? ` ติดอยู่นาน ${named.stuck}` : ""}${named.full ? ` ความจำใกล้เต็ม ${named.atp}%` : ""}`, { waiting: "wait", done: "done", sleeping: "sleep" }[named.st] || "work"];
     }
-    if (/อารมณ์|รู้สึก|เหนื่อยไหม|โอเคไหม|สบายดี|ง่วง/.test(Q)) {
-      const m = window.tinyPalMood;
-      return m ? [m.say, { proud: "done", excited: "done", fresh: "done", calm: "work", worried: "stuck", impatient: "wait", tired: "sleep", sleepy: "sleep", lonely: "sleep" }[m.key]] : ["สบาย ๆ", "work"];
-    }
-    if (/ความจำ|context|คอนเท็กซ์|compact|ใกล้เต็ม/.test(Q)) {
-      const f = s.filter(x => x.full), top = [...s].sort((a, b) => b.atp - a.atp)[0];
-      return f.length ? [`ความจำใกล้เต็ม ${f.length} งาน ${listJoin(f.map(x => `${x.name} ${x.atp}%`), 2)} สั่ง /compact ได้`, "wait"]
-        : top?.atp ? [`ยังไม่มีงานไหนความจำใกล้เต็ม ใช้มากสุดคือ ${top.name} ${top.atp}%`, "done"] : ["ยังไม่มีงานไหนความจำใกล้เต็ม", "done"];
-    }
-    if (/ชน|ไฟล์เดียวกัน|แก้ซ้ำ|แย่งกัน/.test(Q)) {
-      const cs = window.tinyPalConflicts || [];
-      return cs.length ? [`งานชนกัน ${cs.length} ไฟล์ ${listJoin(cs.map(c => `${c.file} (${clashWho(c)})`), 2)}`, "stuck"] : ["ไม่มีงานแก้ไฟล์ชนกัน", "done"];
-    }
-    if (/ค้าง|ติดอยู่|ติดขัด/.test(Q)) {
-      const st = s.filter(x => x.stuck);
-      return st.length ? [`ติดอยู่นาน ${st.length} งาน ${listJoin(st.map(x => `${x.name} ${x.stuck}`), 2)}`, "stuck"] : ["ไม่มีงานติดอยู่นาน", "done"];
-    }
-    if (/รอตอบ|รออยู่|ใครรอ|ที่รอ|^รอ|ต้องตอบ|ยังไม่ตอบ|อนุญาต|ต้องกด/.test(Q)) { // Thai has no spaces: plain "รอ" also matches "อะไรอยู่"
-      const w = by("waiting");
-      const ok = w.filter(x => x.wf === "approval"), ask = w.filter(x => x.wf !== "approval");
-      const part = (n, arr) => arr.length ? `${n} ${arr.length} งาน ${listJoin(arr.map(x => x.name))}` : "";
-      return w.length ? [[part("รอตอบ", ask), part("รอกดอนุญาต", ok)].filter(Boolean).join(" "), "wait"] : ["ไม่มีงานรอตอบหรือรอกดอนุญาต", "done"];
-    }
-    if (/วันนี้|ชั่วโมง|นานแค่ไหน|ทั้งวัน|กี่งาน/.test(Q)) {
-      try {
-        const d = await (await fetch("/api/today", { cache: "no-store" })).json();
-        const top = [...d.places].sort((a, b) => b.active - a.active)[0];
-        return [`วันนี้ AI ทำงาน ${hm(d.wall ?? d.active)} ${d.sessions.length} thread ใช้เครื่องมือ ${d.tools} ครั้ง${top ? ` ทำ ${top.place} นานสุด` : ""}`, "done"];
-      } catch { return ["ตอนนี้ดึงข้อมูลวันนี้ไม่ได้", "stuck"]; }
-    }
-    if (/เสร็จ/.test(Q)) {
-      const d = by("done");
-      return d.length ? [`เพิ่งเสร็จ ${listJoin(d.map(x => x.name))}`, "done"] : ["ช่วงนี้ยังไม่มีงานเพิ่งเสร็จ", "sleep"];
-    }
-    if (/ตัวช่วย|ซับ|subagent/.test(Q)) {
-      const h = s.filter(x => x.subs);
-      return h.length ? [`มีตัวช่วย ${h.reduce((n, x) => n + x.subs, 0)} ตัว อยู่กับ ${listJoin(h.map(x => x.name))}`, "work"] : ["ตอนนี้ไม่มีตัวช่วย", "sleep"];
-    }
-    if (/ทำอะไร|ทำไร|ทำอยู่|ตอนนี้|สถานะ|เป็นไงบ้าง|เป็นยังไงบ้าง|งานเป็นไง|มีอะไรบ้าง|สรุป|ล่าสุด|เมื่อกี้|งานไหน|กี่งาน|ใครทำ|ยุ่ง|ว่างไหม/.test(Q) || !Q) {
-      if (!s.length) return ["ตอนนี้ไม่มีงานเปิดอยู่", "sleep"];
-      const w = by("working"), wt = by("waiting");
-      const lead = w[0];
-      return [`เปิดอยู่ ${s.length} งาน กำลังทำ ${w.length}${wt.length ? ` รอตอบ ${wt.length}` : ""}${lead?.task ? ` ล่าสุด ${lead.name} ${doing(lead.task)}` : ""}`, wt.length ? "wait" : "work"];
-    }
-    return ["เรื่องนี้ยังตอบไม่ได้ ถามได้เรื่องงานในเครื่องนี้ เช่น ตอนนี้ทำอะไรอยู่ ใครรออยู่ วันนี้ทำไปเท่าไร หรือพิมพ์ชื่องาน", "sleep"];
+    // any other wording of a prepared question
+    const hit = QA && QA.find(q);
+    if (hit) return QA.answer(hit);
+    return ["เรื่องนี้ยังตอบไม่ได้ ถามได้เรื่องงานในเครื่องนี้ เช่น ตอนนี้ทำอะไรอยู่ ใครรออยู่ วันนี้ทำไปเท่าไร หรือพิมพ์ชื่องาน ถ้าอยากถามได้ทุกเรื่อง เปิดให้ Claude ช่วยตอบได้ที่ปุ่มตั้งค่า", "sleep"];
+  }
+  // typed questions go to the local Claude Code when that setting is on (off by default; the buttons stay local and free):
+  // the server sends a short snapshot of the jobs, never chat text; any topic is fine
+  async function askClaude(q) {
+    const m = window.tinyPalMood;
+    let d;
+    try {
+      const r = await fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json", "X-Companion": "1" },
+        body: JSON.stringify({ q, model: cfg.askModel, effort: cfg.askEffort, mood: m ? { name: m.name, why: m.why } : null }) });
+      d = await r.json();
+    } catch { d = { error: "failed" }; }
+    if (d.answer) return [d.answer, "work"];
+    return [{
+      no_claude: "ถาม Claude ไม่ได้ ไม่เจอคำสั่ง claude ในเครื่องนี้",
+      login: "ถาม Claude ไม่ได้ ต้องล็อกอิน Claude Code ก่อน",
+      timeout: "Claude ตอบช้าเกินไป ลองถามใหม่อีกครั้ง",
+      too_fast: `ถามถี่ไป รอ ${d.gap} วินาทีแล้วถามใหม่นะ`,
+      limit: `วันนี้ถามเรื่องอื่นครบ ${d.limit} ข้อแล้ว พรุ่งนี้ถามใหม่ได้ ระหว่างนี้ถามได้ว่า ตอนนี้ทำอะไรอยู่ ใครรออยู่ หรือวันนี้ทำไปเท่าไร`,
+    }[d.error] || "ตอนนี้ถาม Claude ไม่ได้ ลองใหม่อีกครั้ง", "stuck"];
   }
   const log = []; // the last few questions and answers, newest first
   function drawLog() {
@@ -315,13 +294,26 @@
       ul.hidden = !log.length;
     });
   }
-  async function ask(q, win) {
+  async function ask(q, win, typed = false) {
     win ||= window.tinyPalLive || document.querySelector(".win");
-    const [text, mood] = await answer(q);
+    // answers from the local Claude take a few seconds: show that the character is thinking
+    const think = setTimeout(() => {
+      if (!win) return;
+      win.classList.add("thinking");
+      const t = win.querySelector(".bubble .txt");
+      if (t) t.textContent = "ขอคิดแป๊บนึงนะ";
+      win.dataset.hold = String(Date.now() + 60000);
+    }, 300);
+    // typed text goes to Claude when that is on, except "open <job>", which this page does itself
+    const toClaude = typed && cfg.askClaude && !/^\s*(เปิด|ไปที่|ไปหา|พาไป)/.test(q);
+    const [text, mood] = toClaude ? await askClaude(q) : await answer(q);
+    clearTimeout(think); win?.classList.remove("thinking");
     log.unshift({ q: q.trim(), a: text }); log.length = Math.min(log.length, 4); drawLog();
     if (win) {
-      win.dataset.hold = String(Date.now() + 9000);
-      win.classList.add("answering"); setTimeout(() => win.classList.remove("answering"), 9000);
+      const keep = Math.max(9000, [...text].length * 150); // long answers stay up long enough to read
+      win.dataset.hold = String(Date.now() + keep);
+      clearTimeout(win._answerT);
+      win.classList.add("answering"); win._answerT = setTimeout(() => win.classList.remove("answering"), keep);
       const txt = win.querySelector(".bubble .txt");
       if (txt) txt.textContent = text;
     }
@@ -364,6 +356,11 @@
         <label><input type="checkbox" data-k="morning"> สรุปตอนเช้า</label>
         <label><input type="checkbox" data-k="rest"> ชวนพักเมื่อ AI ทำงานเกิน 8 ชั่วโมงในวันเดียว</label>
         <label><input type="checkbox" data-k="tap"> กดที่ตัวละครแล้วพูด</label>
+        <p>พิมพ์ถามเอง</p>
+        <label><input type="checkbox" data-k="askClaude"> ให้ Claude ตอบ ถามได้ทุกเรื่อง</label>
+        <label class="row">รุ่น <select data-k="askModel"><option value="haiku">Haiku ประหยัดสุด</option><option value="sonnet">Sonnet</option><option value="opus">Opus ใช้โควตามากสุด</option></select></label>
+        <label class="row">คิด <select data-k="askEffort"><option value="low">น้อย เร็ว</option><option value="medium">กลาง</option><option value="high">มาก ช้ากว่า</option></select></label>
+        <p>ส่งคำถามกับสรุปงานไปที่ Anthropic ใช้โควตา Claude ของเครื่องนี้ วันละไม่เกิน 30 ข้อ ปุ่มคำถามสำเร็จรูปตอบในเครื่อง ไม่ใช้โควตา</p>
         <label><input type="checkbox" data-k="popup"> ป๊อปอัปตอนรอตอบหรือติดอยู่นาน (เมื่อไม่ได้ดูหน้านี้)</label>
         <label><input type="checkbox" data-k="quiet"> เงียบช่วง</label>
         <label class="row"><input type="time" data-k="quietFrom"> ถึง <input type="time" data-k="quietTo"></label>
@@ -375,10 +372,24 @@
     form.className = "ask-bar";
     form.innerHTML = `<ul class="ask-log" hidden></ul>
       <div class="ask-row"><input type="text" placeholder="หรือพิมพ์ถาม P.A.L." aria-label="ถาม P.A.L."><button type="submit" class="ask-send">ถาม</button></div>
-      <div class="ask-chips">${["ตอนนี้ทำอะไรอยู่", "ใครรออยู่", "วันนี้ทำไปเท่าไร"].map(q => `<button type="button" data-q="${q}">${q}</button>`).join("")}</div>
+      <div class="ask-chips"></div>
       <span class="ask-msg" aria-live="polite"></span>`;
     (document.querySelector("[data-ask]") || host).append(form);
-    form.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { unlock(); ask(b.dataset.q); });
+    // buttons: the prepared questions that fit right now (qa.js), redrawn when the fit changes, plus a link to all of them
+    const chipBox = form.querySelector(".ask-chips");
+    let chipSig = "";
+    const drawChips = () => {
+      const QA = window.tinyPalQA;
+      const qs = QA ? QA.chips(6).map(x => x.q) : ["ตอนนี้ทำอะไรอยู่", "ใครรออยู่", "วันนี้ทำไปเท่าไร"];
+      const sig = qs.join("|");
+      if (sig === chipSig) return;
+      chipSig = sig;
+      chipBox.innerHTML = qs.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")
+        + (QA ? `<a class="ask-all" href="qa.html" target="_blank" rel="noopener">คำถามทั้งหมด</a>` : "");
+      chipBox.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { unlock(); ask(b.dataset.q); });
+    };
+    drawChips();
+    setInterval(drawChips, 4000);
     form.onsubmit = async e => {
       e.preventDefault();
       const input = form.querySelector("input");
@@ -386,7 +397,7 @@
       const q = input.value;
       input.value = "";
       form.querySelector(".ask-msg").textContent = "";
-      await ask(q);
+      await ask(q, null, true);
     };
     btn = wrap.querySelector(".voice-btn");
     const panel = wrap.querySelector(".voice-panel"), more = wrap.querySelector(".voice-more");
@@ -398,7 +409,15 @@
       if (justUnlock) { justUnlock = false; return; }
       cfg.on = !cfg.on; save(); applyOn(); syncInputs(); paintButton();
     };
-    more.onclick = () => { panel.hidden = !panel.hidden; more.setAttribute("aria-expanded", String(!panel.hidden)); };
+    more.onclick = () => {
+      panel.hidden = !panel.hidden; more.setAttribute("aria-expanded", String(!panel.hidden));
+      // the panel hangs from the button's right edge: when that runs past the left of the screen, slide it right
+      panel.style.right = "";
+      if (!panel.hidden) {
+        const left = panel.getBoundingClientRect().left;
+        if (left < 8) panel.style.right = `${left - 8}px`;
+      }
+    };
     wrap.querySelectorAll("[data-k]").forEach(el => {
       const k = el.dataset.k;
       if (el.type === "checkbox") el.checked = !!cfg[k]; else el.value = cfg[k];

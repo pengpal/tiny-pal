@@ -7,3 +7,4 @@ node_modules/
 .env
 *.log
 config.json
+ask_count.json

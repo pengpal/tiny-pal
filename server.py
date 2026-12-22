@@ -11,9 +11,13 @@ so the "go reply" button can open that thread.
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
+import threading
+import time
 from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -51,6 +55,7 @@ def status_json():
             "stuck": j["stuck"],              # short text when stuck for long, else null
             "context": j["context"],          # percent of the model's full window in use (0 = unknown)
             "tokens": j["tokens"], "window": j["window"],
+            "model": j["model"],              # model of the latest reply, e.g. claude-sonnet-...
             "compact_at": j["compact_at"],    # tokens where Claude Code auto-compacts
             "compact_pct": j["compact_pct"],  # percent of the way to auto-compact
             "context_full": j["compact_pct"] >= warn,  # warn against the compact point: that is when context is cut
@@ -75,6 +80,7 @@ def today_json():
         # for the mood of the day: clock time with any job at work, when today's work began and last moved, turns finished in the last hour
         "wall": round(t["wall"]), "first": t["first"] and hm(t["first"]),
         "idle": t["last"] and round((now - t["last"]).total_seconds()), "done_hour": t["done_hour"],
+        "tokens": t["tokens"],  # per model: fresh input, cache read/written, output, messages
         "places": [{**p, "active": round(p["active"])} for p in t["places"]],
         "background": [{**b, "active": round(b["active"])} for b in t["background"]],  # not in active/tools above
         "sessions": [{"key": r["key"], "name": r["title"] or r["key"][:8], "place": r["place"],
@@ -84,7 +90,129 @@ def today_json():
     }
 
 
-API = {"/api/status": status_json, "/api/today": today_json}
+def ask_json():
+    """open questions sent to Claude today, and the daily limit"""
+    try:
+        c = json.loads(ASK_COUNT.read_text())
+    except (OSError, ValueError, NameError):
+        c = {}
+    used = c.get("count", 0) if c.get("day") == datetime.now().strftime("%Y-%m-%d") else 0
+    return {"used": used, "limit": agent_log.CONFIG["ask_per_day"], "gap": agent_log.CONFIG["ask_gap_sec"],
+            "claude": bool(claude_bin())}
+
+
+API = {"/api/status": status_json, "/api/today": today_json, "/api/ask": ask_json}
+
+
+# ---------- open questions, answered by the local Claude Code (off unless the page turns it on) ----------
+ASK_PROMPT = Path(__file__).parent / "ask_prompt.md"
+# a server started by launchd has a short PATH: look in the usual install places too
+CLAUDE_BINS = ["~/.local/bin/claude", "~/.claude/local/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
+
+
+ASK_COUNT = Path(__file__).parent / "ask_count.json"  # questions sent today, kept across restarts (not in git)
+ask_lock = threading.Lock()
+ask_last = 0.0
+
+
+def ask_allowed():
+    """count one open question against today's limit; None when allowed, else why not"""
+    global ask_last
+    today = datetime.now().strftime("%Y-%m-%d")
+    with ask_lock:
+        if time.monotonic() - ask_last < agent_log.CONFIG["ask_gap_sec"]:
+            return {"error": "too_fast", "gap": agent_log.CONFIG["ask_gap_sec"]}
+        try:
+            c = json.loads(ASK_COUNT.read_text())
+        except (OSError, ValueError):
+            c = {}
+        n = c.get("count", 0) if c.get("day") == today else 0
+        limit = agent_log.CONFIG["ask_per_day"]
+        if n >= limit:
+            return {"error": "limit", "limit": limit}
+        ask_last = time.monotonic()
+        try:
+            ASK_COUNT.write_text(json.dumps({"day": today, "count": n + 1}))
+        except OSError:
+            pass
+    return None
+
+
+def claude_bin():
+    found = shutil.which("claude")
+    if found:
+        return found
+    for b in CLAUDE_BINS:
+        b = Path(b).expanduser()
+        if b.is_file() and os.access(b, os.X_OK):
+            return str(b)
+    return None
+
+
+def ask_data(mood):
+    """a short snapshot for the model: state, latest tool, minutes and counts; never chat text"""
+    st, td = status_json(), today_json()
+    jobs = []
+    for p in st["people"]:
+        j = {"name": p["name"], "state": {"sleeping": "idle"}.get(p["state"], p["state"])}
+        if p["state"] == "waiting":
+            j["waiting_for"] = p["waiting_for"] or "question"
+        if p["task"]:
+            j["doing"] = p["task"]
+        j["for_min"] = round(p["age"] / 60)
+        if p["stuck"]:
+            j["stuck"] = p["stuck"]
+        if p["compact_pct"]:
+            j["context_pct"] = p["compact_pct"]
+        if p["context_full"]:
+            j["near_full"] = True
+        if p["subs"]:
+            j["helpers"] = p["subs"]
+        jobs.append(j)
+    data = {
+        "now": datetime.now().strftime("%H:%M"),
+        "jobs": jobs,
+        "conflicts": [{"file": c["file"], "jobs": c["names"], "min_ago": round(c["ago"] / 60)} for c in st["conflicts"]],
+        "today": {"clock_hours": round(td["wall"] / 3600, 1), "tool_calls": td["tools"],
+                  "turns_done_last_hour": td["done_hour"], "first_work": td["first"],
+                  "projects": [{"name": p["place"], "hours": round(p["active"] / 3600, 1)} for p in td["places"][:8]]},
+    }
+    if mood:
+        data["mood"] = mood
+    return data
+
+
+ASK_MODELS = ("haiku", "sonnet", "opus")
+ASK_EFFORTS = ("low", "medium", "high")
+
+
+def ask_claude(question, mood, model=None, effort=None):
+    """{"answer": text} · {"error": why}; model and effort come from the page, checked against short lists"""
+    model = model if model in ASK_MODELS else agent_log.CONFIG["ask_model"]
+    effort = effort if effort in ASK_EFFORTS else "low"
+    exe = claude_bin()
+    if not exe:
+        return {"error": "no_claude"}
+    stop = ask_allowed()
+    if stop:
+        return stop
+    msg = f"<data>\n{json.dumps(ask_data(mood), ensure_ascii=False)}\n</data>\n<question>{question}</question>"
+    cmd = [exe, "-p", msg, "--model", model, "--output-format", "json",
+           "--system-prompt", ASK_PROMPT.read_text(encoding="utf-8"),
+           "--tools", "", "--effort", effort, "--strict-mcp-config", "--setting-sources", "",
+           "--no-session-persistence"]  # no log file, so the answer never shows up as a job
+    try:
+        # run from the temp folder: no project's CLAUDE.md gets read
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60, cwd=tempfile.gettempdir())
+        d = json.loads(r.stdout)
+    except subprocess.TimeoutExpired:
+        return {"error": "timeout"}
+    except (OSError, ValueError):
+        return {"error": "failed"}
+    text = str(d.get("result") or "").strip()
+    if d.get("is_error") or not text:
+        return {"error": "login" if "login" in text.lower() or "auth" in text.lower() else "failed"}
+    return {"answer": text[:400]}
 
 
 # ---------- T3 Code (optional) ----------
@@ -173,6 +301,8 @@ class Handler(SimpleHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == "/notify":
             return self.notify()
+        if url.path == "/ask":
+            return self.ask()
         if url.path == "/update":
             return self.update()
         if url.path != "/open":
@@ -213,6 +343,21 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({"ok": False, "error": "ไม่มีรุ่นใหม่ให้อัปเดต"})
         err = updater.apply(tag)
         self.send_json({"ok": not err, "error": err})
+
+    def ask(self):
+        # POST /ask {"q", "model", "effort", "mood": {"name", "why"}}: same CORS guard as /notify
+        if self.headers.get("X-Companion") != "1":
+            return self.send_error(403)
+        try:
+            data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 4096)) or b"{}")
+        except ValueError:
+            return self.send_error(400)
+        q = str(data.get("q", "")).strip()[:300]
+        if not q:
+            return self.send_error(400)
+        m = data.get("mood") if isinstance(data.get("mood"), dict) else None
+        mood = m and {"name": str(m.get("name", ""))[:20], "why": str(m.get("why", ""))[:200]}
+        self.send_json(ask_claude(q, mood, data.get("model"), data.get("effort")))
 
     def log_message(self, *args):
         pass

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คำถามทั้งหมด</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tiny-pal.css">
+<style>
+  main { max-width: 860px; }
+  h2 { font-family: "Chakra Petch", "Anuphan", sans-serif; font-size: 20px; font-weight: 700; margin: 34px 0 8px; scroll-margin-top: 64px; }
+  .jump { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 0; background: var(--bg, #EEF0F8); border-bottom: 1px solid rgba(30, 35, 71, .12); }
+  .jump a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
+  .qa { display: grid; gap: 6px; }
+  details { background: #fff; border: 1px solid rgba(30, 35, 71, .12); }
+  details[open] { border-color: #00B8CC; }
+  summary { cursor: pointer; padding: 10px 14px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-family: "Chakra Petch", sans-serif; color: #00A3B5; }
+  details[open] summary::after { content: "−"; }
+  summary .live { font-weight: 500; font-size: 12px; color: #00A3B5; margin-left: auto; }
+  .a { margin: 0; padding: 0 14px 12px; max-width: 70ch; line-height: 1.6; }
+  .a.wait { color: var(--muted); }
+  .note { color: var(--muted); max-width: 70ch; }
+</style>
+</head>
+<body>
+<main>
+  <h1>คำถามทั้งหมด</h1>
+  <p class="lead">ทุกข้อในหน้านี้ P.A.L. ตอบเองในเครื่อง ไม่ถาม AI จึงตอบทันทีและไม่ใช้โควตา ข้อที่มีป้าย "ข้อมูลตอนนี้" คำนวณจากงานที่เปิดอยู่จริงตอนกดเปิด ข้อที่เหลือเป็นคำอธิบายที่เขียนไว้แล้ว</p>
+  <p class="note">พิมพ์คำถามเหล่านี้ในช่องถามข้างตัวละครก็ได้คำตอบเดียวกัน ใต้ช่องถามจะขึ้นเป็นปุ่มเฉพาะข้อที่เข้ากับตอนนี้ ถ้าเปิดให้ Claude ตอบในปุ่มตั้งค่า ข้อความที่พิมพ์เองจะส่งให้ Claude แทน ถามได้ทุกเรื่อง</p>
+  <nav class="jump" id="jump"></nav>
+  <div id="list"></div>
+  <p class="note" style="margin-top:32px"><a href="hologram.html">จอลอย</a> · <a href="full.html">จอเต็ม</a> · <a href="guide.html">หน้าอธิบาย</a></p>
+</main>
+<script src="tiny-pal.js"></script>
+<script src="qa.js"></script>
+<script>
+// answers that read the live jobs or today's numbers get a label; the rest are fixed text
+const LIVE = new Set(["jobs", "today"]);
+const Q = window.tinyPalQA;
+document.getElementById("jump").innerHTML = Q.CATS.map(([k, t]) => `<a href="#${k}">${esc(t)}</a>`).join("");
+document.getElementById("list").innerHTML = Q.CATS.map(([k, t]) => `<h2 id="${k}">${esc(t)}</h2><div class="qa">${
+  Q.LIST.filter(x => x.cat === k).map(x => `
+  <details data-id="${x.id}"><summary>${esc(x.q)}${LIVE.has(x.cat) || /รุ่นอะไร|โทเค็น|โควตา|ความจำเต็ม|ชนกัน|ค้าง|อนุญาต/.test(x.q) ? `<span class="live">ข้อมูลตอนนี้</span>` : ""}</summary><p class="a wait">กำลังดู...</p></details>`).join("")}</div>`).join("");
+document.querySelectorAll("details").forEach(d => d.addEventListener("toggle", async () => {
+  if (!d.open) return;
+  const p = d.querySelector(".a");
+  p.className = "a wait"; p.textContent = "กำลังดู...";
+  const [text] = await Q.answer(Q.LIST[+d.dataset.id]);
+  p.className = "a"; p.textContent = text;
+}));
+</script>
+</body>
+</html>

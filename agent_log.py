@@ -41,6 +41,9 @@ DEFAULT_CONFIG = {
     "context_window": 200000,           # window of models without a native 1M window
     "context_warn": 80,                 # percent of context used that counts as nearly full
     "background_dirs": ["~/.claude-mem"],  # sessions run from inside these folders are tools' own work, not yours
+    "ask_model": "haiku",               # model for open questions in the ask box (only when the page turns that on)
+    "ask_per_day": 30,                  # open questions a day at most: each one uses about 2,000 tokens of this machine's Claude plan
+    "ask_gap_sec": 10,                  # seconds to wait between two open questions
     "update": "manual",                 # new GitHub release: manual = show a button · auto = install and restart · off = never check
 }
 
@@ -459,7 +462,7 @@ def collect(now):
                "project": project_of(info["cwd"]), "subs": len(subs),
                "background": background_of(info["cwd"], info["entrypoint"], info["mode"])}
         job["stuck"] = stuck_of({**job, "subs": subs}, now)
-        job.update(context_info(info))
+        job.update(context_info(info), model=info["model"])
         for s in subs:
             job["edits"] = {**job["edits"], **s["edits"]}  # a helper edits files for its job
         jobs.append(job)
@@ -500,7 +503,7 @@ def read_day(path, since):
     hit = _day_cache.get(path)
     if hit and hit[0] == stamp:
         return hit[1]
-    events, cwd, titles, entry, mode, ends = [], "", {}, "", "", []
+    events, cwd, titles, entry, mode, ends, usage, billed = [], "", {}, "", "", [], [], set()
     turn = {"start": None, "tools": 0, "ended": set()}  # the turn in progress: when the person wrote, tools used since
     try:
         fh = open(path, encoding="utf-8", errors="replace")
@@ -537,11 +540,19 @@ def read_day(path, since):
                         and turn["start"] and (ts - turn["start"]).total_seconds() >= 120):
                     turn["ended"].add(msg.get("id"))
                     ends.append((key, ts))
+                # tokens of each message once (one message can be logged on several lines):
+                # [key, model, fresh input, input read from or written to the cache, output]
+                u = msg.get("usage")
+                if isinstance(u, dict) and msg.get("model") not in (None, "<synthetic>") and msg.get("id") not in billed:
+                    billed.add(msg.get("id"))
+                    n = lambda k: u.get(k) or 0
+                    usage.append((key, msg["model"], n("input_tokens"),
+                                  n("cache_read_input_tokens") + n("cache_creation_input_tokens"), n("output_tokens")))
             events.append((key, ts, used))
     out = None
     if events:
         out = {"title": titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or "",
-               "cwd": cwd, "background": background_of(cwd, entry, mode), "events": events, "ends": ends,
+               "cwd": cwd, "background": background_of(cwd, entry, mode), "events": events, "ends": ends, "usage": usage,
                "born": getattr(st, "st_birthtime", st.st_mtime), **shape(events)}
     _day_cache[path] = (stamp, out)
     return out
@@ -611,6 +622,7 @@ def today_summary(now):
         got = shape(events)
         rows.append({**day, **got, "events": events, "key": f.stem, "place": project_of(day["cwd"]),
                      "ends": [t for k, t in day["ends"] if k in own],
+                     "usage": [u for u in day["usage"] if u[0] in own] + [u for s in subs if s for u in s["usage"]],
                      "tools": got["tools"] + sum(s["tools"] for s in subs if s)})
     tell_apart(rows)
     rows.sort(key=lambda r: -r["active"])
@@ -633,7 +645,21 @@ def today_summary(now):
             "active": sum(r["active"] for r in mine), "tools": sum(r["tools"] for r in mine),
             "wall": clock_time(mine),  # clock time with at least one job at work; "active" adds jobs up
             "first": min((r["first"] for r in mine), default=None), "last": max((r["last"] for r in mine), default=None),
-            "done_hour": sum(1 for r in mine for e in r["ends"] if (now - e).total_seconds() <= 3600)}
+            "done_hour": sum(1 for r in mine for e in r["ends"] if (now - e).total_seconds() <= 3600),
+            "tokens": tokens_by_model(mine)}
+
+
+def tokens_by_model(rows):
+    """today's tokens per model: {model: {"input", "cache", "output", "messages"}}, busiest first"""
+    out = {}
+    for r in rows:
+        for _, model, fresh, cache, output in r["usage"]:
+            t = out.setdefault(model, {"input": 0, "cache": 0, "output": 0, "messages": 0})
+            t["input"] += fresh
+            t["cache"] += cache
+            t["output"] += output
+            t["messages"] += 1
+    return dict(sorted(out.items(), key=lambda kv: -(kv[1]["input"] + kv[1]["cache"] + kv[1]["output"])))
 
 
 if __name__ == "__main__":

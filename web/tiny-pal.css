@@ -228,6 +228,7 @@
 .voice-panel p { margin: 4px 0 0; color: #7FA8BF; font-size: 12px; }
 .voice-panel label { display: flex; gap: 6px; align-items: center; }
 .voice-panel .row input[type=range] { flex: 1; }
+.voice-panel select { flex: 1; min-width: 0; font: inherit; font-size: 12px; background: #04101E; color: inherit; border: 1px solid #1d3b55; }
 .voice-panel input[type=time] { font: inherit; font-size: 12px; background: #04101E; color: inherit; border: 1px solid #1d3b55; }
 .voice-tests { display: flex; gap: 6px; }
 .voice-tests button { font: inherit; font-size: 13px; padding: 4px 10px; border: 0; background: #00E5FF; color: #04101A; cursor: pointer; }
@@ -241,6 +242,8 @@
 .ask-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ask-chips button { font-size: 12px; padding: 2px 9px; border-radius: 999px; opacity: .8; }
 .ask-chips button:hover { opacity: 1; }
+.ask-chips .ask-all { font-size: 12px; align-self: center; color: inherit; opacity: .8; text-underline-offset: 3px; }
+.ask-chips .ask-all:hover { opacity: 1; }
 .ask-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 6px; font-size: 13px; }
 .ask-log[hidden] { display: none; }
 .ask-log li { display: grid; gap: 2px; }
@@ -249,7 +252,9 @@
 .ask-log .a::before { content: "P.A.L.  "; font-weight: 600; }
 .ask-msg { font-size: 12px; color: #FFB48A; }
 .ask-msg:empty { display: none; }
-.win.answering .bubble .txt { white-space: normal; } /* answers can run to two lines */
+.win.answering .bubble .txt { white-space: normal; display: block; max-height: 4.3em; overflow-y: auto; scrollbar-width: thin; } /* long answers scroll inside the bubble, it follows the typing */
+.win.answering[data-tier="small"] .bubble .txt { max-height: 2.9em; }
+.win.thinking .bubble .txt { animation: selpulse 1.2s ease-in-out infinite; } /* waiting on the local Claude */
 .win.aside .bubble button { display: none; } /* the bubble says something else for now: its button would not match */
 /* float: the live view in a picture-in-picture window, and the note left in its place */
 .float-btn { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; font-family: "Anuphan", sans-serif; }

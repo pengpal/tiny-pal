@@ -291,7 +291,7 @@ function liveView(people, conflicts = []) {
     if (p.state === "working") { wasWorking.add(p.key); doneAt.delete(p.key); }
     else if (p.state === "sleeping" && wasWorking.has(p.key)) { wasWorking.delete(p.key); doneAt.set(p.key, now); }
   });
-  const list = people.map(p => ({ name: p.name, subs: p.subs || 0, age: p.age, key: p.key, task: p.task || "", app: p.app || "", stuck: p.stuck || null, wf: p.waiting_for || null,
+  const list = people.map(p => ({ name: p.name, subs: p.subs || 0, age: p.age, key: p.key, model: p.model || "", task: p.task || "", app: p.app || "", stuck: p.stuck || null, wf: p.waiting_for || null,
     ctx: p.context || 0, full: !!p.context_full, tok: p.tokens || 0, win: p.window || 0, at: p.compact_at || 0, atp: p.compact_pct || 0, // context used (%) and near the auto-compact point
     st: p.state === "sleeping" && now - (doneAt.get(p.key) || 0) < DONE_ORB_SEC * 1000 ? "done" : p.state,
     fresh: now - (doneAt.get(p.key) || 0) < DONE_SAY_SEC * 1000 }));
@@ -310,7 +310,7 @@ function liveView(people, conflicts = []) {
     sleep: oldDone ? `${main.name} เสร็จไปแล้ว พักก่อนนะ` : "ไม่มีงานเหลือ พักก่อนนะ",
   }[state];
   const hud = { work: "SYS ONLINE", done: "TASK COMPLETE", wait: main?.wf === "approval" ? "APPROVAL REQUIRED" : "INPUT REQUIRED", sleep: "STANDBY" }[state];
-  const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp, age }) => ({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp, age }));
+  const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp, age, model }) => ({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp, age, model }));
   return {
     state, sessions, waitKey: main && main.st === "waiting" ? main.key : "",
     mood: moodOf(sessions, conflicts),
