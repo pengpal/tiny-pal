@@ -41,9 +41,6 @@ DEFAULT_CONFIG = {
     "context_window": 200000,           # window of models without a native 1M window
     "context_warn": 80,                 # percent of context used that counts as nearly full
     "background_dirs": ["~/.claude-mem"],  # sessions run from inside these folders are tools' own work, not yours
-    "ask_model": "haiku",               # model for open questions in the ask box (only when the page turns that on)
-    "ask_per_day": 30,                  # open questions a day at most: each one uses about 2,000 tokens of this machine's Claude plan
-    "ask_gap_sec": 10,                  # seconds to wait between two open questions
     "update": "manual",                 # new GitHub release: manual = show a button · auto = install and restart · off = never check
 }
 

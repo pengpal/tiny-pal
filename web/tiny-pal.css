@@ -256,41 +256,21 @@
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); } /* the cut corners of every other frame */
 .voice-panel[hidden] { display: none; }
 .voice-panel label { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
-.voice-panel .pal-pick { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid #1d3b55; white-space: normal; line-height: 1.5; }
+.voice-panel .pal-pick { display: grid; grid-template-columns: 84px 1fr; gap: 6px 12px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #1d3b55; white-space: normal; line-height: 1.45; }
+.voice-panel .pal-pick[hidden] { display: none; }
+.voice-panel .pal-face { grid-row: 1 / 3; width: 84px; height: 84px; }
+.pal-who b { font-size: 15px; color: #fff; }
+.pal-who small { display: block; font-size: 12px; color: #9FC4D6; }
 .voice-panel .pal-again { justify-self: start; font: inherit; color: #00E5FF; background: none; border: 1px solid #00E5FF; padding: 2px 10px; cursor: pointer; }
+.pal-face { display: block; flex: none; }
+.pal-face svg { display: block; width: 100%; height: 100%; }
 .voice-panel .pal-again:hover { background: rgba(0, 229, 255, .12); }
 .voice-panel input { flex: 1; min-width: 0; margin: 0; }
 .voice-panel input[type=text] { padding: 3px 6px; font: inherit; background: #04101E; color: inherit; border: 1px solid #1d3b55; }
 .voice-panel input[type=checkbox] { flex: none; width: 14px; height: 14px; }
 
-/* ask box: history, the text row, suggested questions, one status line */
-.ask-bar { display: inline-flex; flex-direction: column; gap: 6px; font-family: "Anuphan", sans-serif; }
-.ask-row { display: flex; align-items: center; gap: 6px; }
-.ask-bar button { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
-.ask-bar input { font: inherit; font-size: 13px; padding: 3px 8px; width: 220px; min-width: 0; border: 1px solid currentColor; background: none; color: inherit; }
-.ask-claude { display: grid; gap: 6px; font-size: 13px; color: #DDF8FF; accent-color: #00E5FF; color-scheme: dark; }
-.ask-claude label { display: flex; align-items: center; gap: 6px; }
-.ask-claude input { flex: none; width: 14px; height: 14px; margin: 0; }
-.ask-claude p { margin: 0; font-size: 12px; line-height: 1.45; color: #7FA8BF; }
-.ask-model { display: flex; gap: 12px; font-size: 12px; }
-.ask-model[hidden] { display: none; }
-.ask-model select { font: inherit; padding: 2px 4px; background: #04101E; color: #DDF8FF; border: 1px solid #1d3b55; color-scheme: dark; }
-.ask-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ask-chips button { font-size: 12px; padding: 2px 9px; border-radius: 999px; opacity: .8; }
-.ask-chips button:hover { opacity: 1; }
-.ask-chips .ask-all { font-size: 12px; align-self: center; color: inherit; opacity: .8; text-underline-offset: 3px; }
-.ask-chips .ask-all:hover { opacity: 1; }
-.ask-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 6px; font-size: 13px; }
-.ask-log[hidden] { display: none; }
-.ask-log li { display: grid; gap: 2px; }
-.ask-log .q { opacity: .65; }
-.ask-log .q::before { content: "ถาม  "; }
-.ask-log .a::before { content: "P.A.L.  "; font-weight: 600; }
-.ask-msg { font-size: 12px; color: #FFB48A; }
-.ask-msg:empty { display: none; }
 .win.answering .bubble .txt { white-space: normal; display: block; max-height: 4.3em; overflow-y: auto; scrollbar-width: thin; } /* long answers scroll inside the bubble, it follows the typing */
 .win.answering[data-tier="small"] .bubble .txt { max-height: 2.9em; }
-.win.thinking .bubble .txt { animation: selpulse 1.2s ease-in-out infinite; } /* waiting on the local Claude */
 .win.aside .bubble button { display: none; } /* the bubble says something else for now: its button would not match */
 /* float: the live view in a picture-in-picture window, and the note left in its place */
 .float-btn { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; font-family: "Anuphan", sans-serif; }
@@ -358,15 +338,25 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
   background: rgba(5, 12, 30, .96); color: #DDF8FF; border: 1px solid var(--cyan); box-shadow: 0 0 18px rgba(0, 229, 255, .25);
   clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
 .pal-chat[hidden] { display: none; }
-.pal-chat header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; color: var(--cyan); font: 600 14px "Anuphan", sans-serif; }
-.pal-chat .ask-bar { display: flex; width: 100%; }
-.pal-chat .ask-row input { flex: 1; width: auto; padding: 6px 8px; border-color: rgba(0, 229, 255, .35); }
-.pal-chat .ask-row input:focus { outline: none; border-color: var(--cyan); }
-.pal-chat .ask-send { background: var(--cyan); color: #04101A; border-color: var(--cyan); font-weight: 600; }
-.pal-chat .ask-chips button { color: #7FA8BF; border-color: rgba(0, 229, 255, .3); }
-.pal-chat .ask-chips button:hover { color: var(--cyan); border-color: var(--cyan); }
-.pal-chat .ask-log { max-height: 220px; overflow: auto; padding-bottom: 8px; border-bottom: 1px dashed rgba(0, 229, 255, .3); scrollbar-width: thin; }
-.pal-chat .ask-log .a::before { color: var(--cyan); }
+.pal-chat header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--cyan); font: 600 15px "Anuphan", sans-serif; }
+.pal-chat .pal-face { width: 38px; height: 38px; }
+/* the character on the left, the question that was pressed on the right */
+.chat-log { list-style: none; margin: 0 -4px 0 0; padding: 0 4px 12px 0; height: min(210px, 30vh); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font: 14px/1.5 "Anuphan", sans-serif; scrollbar-width: thin; scrollbar-color: #1d3b55 transparent; }
+.chat-log li:first-child { margin-top: auto; } /* a short talk sits next to the questions */
+.chat-log li { max-width: 85%; padding: 6px 11px; overflow-wrap: anywhere; }
+.chat-log .a { align-self: flex-start; background: rgba(0, 229, 255, .1); border-left: 2px solid var(--cyan); }
+.chat-log .q { align-self: flex-end; background: #1B2B4B; color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
+.chat-log .q + .a { margin-bottom: 6px; }
+.chat-tabs { display: flex; border-bottom: 1px solid rgba(0, 229, 255, .3); }
+.chat-tabs button { flex: 1 1 auto; padding: 7px 4px; font: 13px "Anuphan", sans-serif; color: #9FC4D6; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.chat-tabs button:hover { color: #fff; }
+.chat-tabs button[aria-pressed="true"] { color: var(--cyan); font-weight: 600; border-bottom-color: var(--cyan); }
+.chat-tabs button:focus-visible, .chat-picks button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+/* one question per line; the half line at the bottom shows there is more */
+.chat-picks { height: min(150px, 24vh); overflow-y: auto; margin-right: -4px; scrollbar-width: thin; scrollbar-color: #1d3b55 transparent; }
+.chat-picks button { display: block; width: 100%; padding: 6px 4px; text-align: left; font: 14px/1.4 "Anuphan", sans-serif; color: #DDF8FF; background: none; border: 0; border-bottom: 1px solid rgba(0, 229, 255, .12); cursor: pointer; }
+.chat-picks button:hover { color: var(--cyan); background: rgba(0, 229, 255, .1); }
+.chat-log:focus-visible { outline: 1px solid var(--cyan); }
 @media (prefers-reduced-motion: no-preference) { .pal-chat:not([hidden]) { animation: chatIn .18s ease-out; } }
 @keyframes chatIn { from { opacity: 0; transform: translateY(8px); } }
 /* the demo page's light control row */

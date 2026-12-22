@@ -2,7 +2,7 @@
 // load after tiny-pal.js; built with Web Audio only, nothing leaves the machine
 (() => {
   const KEY = "companion.voice";
-  const DEFAULTS = { name: "", on: true, volume: 0.6, askClaude: false, askModel: "haiku", askEffort: "low", popup: false };
+  const DEFAULTS = { name: "", on: true, volume: 0.6, popup: false };
   let cfg = { ...DEFAULTS };
   // only the settings that still exist: values saved by older versions (quiet hours, say) are dropped
   const load = raw => { const o = JSON.parse(raw || "{}"); return Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, o[k] ?? DEFAULTS[k]])); };
@@ -254,74 +254,19 @@
     speak(win, text, mood);
   };
 
-  // ---- ask by typing; answers come from the data already on this machine ----
-  const norm = t => String(t).toLowerCase().replace(/\s+/g, "");
-  async function answer(q) {
-    const s = [...(typeof liveDetail !== "undefined" ? liveDetail.values() : [])];
-    const Q = norm(q);
-    const named = s.find(x => Q.includes(norm(x.name)) || norm(x.name).split(/[-_:]/).some(w => w.length >= 3 && Q.includes(w)));
-    const SAYST = { working: "กำลังทำ", waiting: "รอตอบอยู่", done: "เพิ่งเสร็จ", sleeping: "พักอยู่" };
-    if (/ชื่ออะไร|ชื่อไร|เป็นใคร|คือใคร|แนะนำตัว|whoareyou|yourname|p\.?a\.?l/.test(Q)) {
-      return [`${palIntro()} คอยดูว่า AI ในเครื่องนี้ทำอะไร งานไหนเสร็จ งานไหนรอตอบ`, "done"];
-    }
-    // prepared questions (qa.js): the exact wording wins over everything below
-    const QA = window.tinyPalQA;
-    const exact = QA && QA.LIST.find(x => x.n === Q);
-    if (exact) return QA.answer(exact);
-    if (named && /เปิด|ไปที่|ไปหา|พาไป/.test(Q)) {
-      goTo(named.key, () => {});
-      return [`เปิด ${named.name} ให้แล้ว`, "done"];
-    }
-    if (named && !/ไหน|อะไร|กี่|ยังไง|ทำไง/.test(Q)) {
-      const what = named.st === "working" && named.task ? ` ${doing(named.task)}` : named.st === "waiting" && named.task ? ` เรื่อง ${named.task}` : "";
-      return [`${named.name} ${named.wf === "approval" && named.st === "waiting" ? "รอกดอนุญาตอยู่" : SAYST[named.st]}${what}${named.stuck ? ` ติดอยู่นาน ${named.stuck}` : ""}${named.full ? ` ความจำใกล้เต็ม ${named.atp}%` : ""}`, { waiting: "wait", done: "done", sleeping: "sleep" }[named.st] || "work"];
-    }
-    // any other wording of a prepared question
-    const hit = QA && QA.find(q);
-    if (hit) return QA.answer(hit);
-    return ["เรื่องนี้ยังตอบไม่ได้ ถามได้เรื่องงานในเครื่องนี้ เช่น ตอนนี้ทำอะไรอยู่ ใครรออยู่ วันนี้ทำไปเท่าไร หรือพิมพ์ชื่องาน ถ้าอยากถามได้ทุกเรื่อง เปิดให้ Claude ตอบได้ใต้ช่องพิมพ์", "sleep"];
-  }
-  // typed questions go to the local Claude Code when that setting is on (off by default; the buttons stay local and free):
-  // the server sends a short snapshot of the jobs, never chat text; any topic is fine
-  async function askClaude(q) {
-    const m = window.tinyPalMood;
-    let d;
-    try {
-      const r = await fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json", "X-Companion": "1" },
-        body: JSON.stringify({ q, name: palOwn(), model: cfg.askModel, effort: cfg.askEffort, mood: m ? { name: m.name, why: m.why } : null }) });
-      d = await r.json();
-    } catch { d = { error: "failed" }; }
-    if (d.answer) return [d.answer, "work"];
-    return [{
-      no_claude: "ถาม Claude ไม่ได้ ไม่เจอคำสั่ง claude ในเครื่องนี้",
-      login: "ถาม Claude ไม่ได้ ต้องล็อกอิน Claude Code ก่อน",
-      timeout: "Claude ตอบช้าเกินไป ลองถามใหม่อีกครั้ง",
-      too_fast: `ถามถี่ไป รอ ${d.gap} วินาทีแล้วถามใหม่นะ`,
-      limit: `วันนี้ถามเรื่องอื่นครบ ${d.limit} ข้อแล้ว พรุ่งนี้ถามใหม่ได้ ระหว่างนี้ถามได้ว่า ตอนนี้ทำอะไรอยู่ ใครรออยู่ หรือวันนี้ทำไปเท่าไร`,
-    }[d.error] || "ตอนนี้ถาม Claude ไม่ได้ ลองใหม่อีกครั้ง", "stuck"];
-  }
-  const log = []; // the last few questions and answers, newest first
+  // ---- chat: press a question, the answer comes from the data already on this machine (qa.js) ----
+  const log = []; // questions and answers since the page opened, oldest first
   function drawLog() {
-    document.querySelectorAll(".ask-log").forEach(ul => {
-      ul.innerHTML = log.map(x => `<li><span class="q">${esc(x.q)}</span><span class="a">${esc(x.a)}</span></li>`).join("");
-      ul.hidden = !log.length;
+    document.querySelectorAll(".chat-log").forEach(ul => {
+      const hello = `<li class="a">อยากรู้อะไร กดเลือกคำถามข้างล่างได้เลย</li>`;
+      ul.innerHTML = hello + log.map(x => `<li class="q">${esc(x.q)}</li><li class="a">${esc(x.a)}</li>`).join("");
+      ul.scrollTop = ul.scrollHeight;
     });
   }
-  async function ask(q, win, typed = false) {
-    win ||= window.tinyPalLive || document.querySelector(".win");
-    // answers from the local Claude take a few seconds: show that the character is thinking
-    const think = setTimeout(() => {
-      if (!win) return;
-      win.classList.add("thinking");
-      const t = win.querySelector(".bubble .txt");
-      if (t) t.textContent = "ขอคิดแป๊บนึงนะ";
-      win.dataset.hold = String(Date.now() + 60000);
-    }, 300);
-    // typed text goes to Claude when that is on, except "open <job>", which this page does itself
-    const toClaude = typed && cfg.askClaude && !/^\s*(เปิด|ไปที่|ไปหา|พาไป)/.test(q);
-    const [text, mood] = toClaude ? await askClaude(q) : await answer(q);
-    clearTimeout(think); win?.classList.remove("thinking");
-    log.unshift({ q: q.trim(), a: text }); log.length = Math.min(log.length, 4); drawLog();
+  async function ask(item) {
+    const win = window.tinyPalLive || document.querySelector(".win");
+    const [text, mood] = await window.tinyPalQA.answer(item);
+    log.push({ q: item.q, a: text }); if (log.length > 30) log.shift(); drawLog();
     if (win) {
       const keep = Math.max(9000, [...text].length * 150); // long answers stay up long enough to read
       win.dataset.hold = String(Date.now() + keep);
@@ -332,18 +277,14 @@
     }
     unlock();
     speak(win, text, mood);
-    return text;
   }
-  window.companionAsk = ask; // for testing from the console
 
   // ---- settings: the speaker, and a small panel (name, volume, pop-up) wherever the page puts [data-voice] ----
-  // whether Claude answers, and with which model, is set in the chat window where it is used
   function syncInputs() {
-    document.querySelectorAll(".voice-panel [data-k], .pal-chat [data-k]").forEach(el => {
+    document.querySelectorAll(".voice-panel [data-k]").forEach(el => {
       const k = el.dataset.k;
       if (el.type === "checkbox") el.checked = !!cfg[k]; else el.value = cfg[k];
     });
-    document.querySelectorAll(".ask-model").forEach(el => el.hidden = !cfg.askClaude); // the model only matters when Claude answers
   }
   // another tab of tiny-pal changed the settings (sound off in the full screen, say): follow it here too
   addEventListener("storage", e => {
@@ -366,79 +307,74 @@
     btn.setAttribute("aria-pressed", String(cfg.on));
     if (needTap) btn.classList.add("nudge"), setTimeout(() => btn.classList.remove("nudge"), 1200);
   }
-  function mount(host) {
-    const wrap = document.createElement("div");
-    wrap.className = "voice";
-    wrap.innerHTML = `<button type="button" class="voice-btn ic-btn"></button><button type="button" class="voice-more ic-btn" aria-expanded="false" aria-label="ตั้งค่า" data-tip="ตั้งค่า">${icon("settings")}</button>
-      <div class="voice-panel" hidden>
-        <div class="pal-pick"><span class="pal-who"></span><button type="button" class="pal-again">สุ่มตัวใหม่</button></div>
-        <label>ชื่อ <input type="text" data-k="name" maxlength="16" placeholder="ต่อท้าย P.A.L. เช่น โมจิ" aria-label="ตั้งชื่อตัวละคร"></label>
-        <label>ความดัง <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
-        <label><input type="checkbox" data-k="popup"> ป๊อปอัปเมื่อมีเรื่องต้องไปดู</label>
-      </div>`;
-    host.append(wrap);
-    const form = document.createElement("form");
-    form.className = "ask-bar";
-    form.innerHTML = `<ul class="ask-log" hidden></ul>
-      <div class="ask-row"><input type="text" placeholder="พิมพ์ถาม เช่น ใครรออยู่" aria-label="ถาม ${esc(palName())}"><button type="submit" class="ask-send">ถาม</button></div>
-      <div class="ask-claude">
-        <label><input type="checkbox" data-k="askClaude"> ให้ Claude ตอบ ถามได้ทุกเรื่อง</label>
-        <div class="ask-model" hidden>
-          <label>รุ่น <select data-k="askModel"><option value="haiku">Haiku</option><option value="sonnet">Sonnet</option><option value="opus">Opus</option></select></label>
-          <label>คิด <select data-k="askEffort"><option value="low">น้อย</option><option value="medium">กลาง</option><option value="high">มาก</option></select></label>
-        </div>
-        <p>ส่งคำถามกับสรุปงานไปที่ Anthropic ใช้โควตา Claude ของเครื่องนี้ วันละไม่เกิน 30 ข้อ</p>
-      </div>
-      <div class="ask-chips"></div>
-      <span class="ask-msg" aria-live="polite"></span>`;
-    // the questions live in a small window that a floating chat button opens and closes, one per page.
-    // A page can mark where the button sits with data-chat (full.html: the corner of the middle area)
-    let dock = document.querySelector(".chat-dock");
-    if (!dock) {
-      const slot = document.querySelector("[data-chat]");
-      dock = document.createElement("div");
-      dock.className = slot ? "chat-dock in-slot" : "chat-dock";
-      dock.innerHTML = `<section class="pal-chat" hidden aria-label="คุยกับ ${esc(palName())}"><header><span>คุยกับ <span data-pal-name>${esc(palName())}</span></span></header></section>
-        <button type="button" class="chat-fab" aria-expanded="false"></button>`;
-      dock.querySelector(".pal-chat").append(form);
-      (slot || document.body).append(dock);
-    }
-    const chat = dock.querySelector(".pal-chat"), fab = dock.querySelector(".chat-fab");
+  // a still picture of the character this machine has, wherever the page puts .pal-face; follows a new pick
+  function drawFaces() {
+    document.querySelectorAll(".pal-face").forEach((el, i) => { el.innerHTML = palDraw("work", `face${i}`); });
+  }
+  addEventListener("tinypal:character", drawFaces);
+  // the chat lives in a small window that a floating button opens and closes, one per page.
+  // A page can mark where the button sits with data-chat (full.html: the corner of the middle area)
+  function mountChat() {
+    const slot = document.querySelector("[data-chat]"), dock = document.createElement("div");
+    dock.className = slot ? "chat-dock in-slot" : "chat-dock";
+    dock.innerHTML = `<section class="pal-chat" hidden aria-label="คุยกับ ${esc(palName())}">
+        <header><span class="pal-face"></span><span>คุยกับ <span data-pal-name>${esc(palName())}</span></span></header>
+        <ul class="chat-log" aria-live="polite" tabindex="0" aria-label="บทสนทนา"></ul>
+        <div class="chat-tabs" role="group" aria-label="หมวดคำถาม"></div>
+        <div class="chat-picks" role="group" aria-label="เลือกคำถาม"></div>
+      </section>
+      <button type="button" class="chat-fab" aria-expanded="false"></button>`;
+    (slot || document.body).append(dock);
+    const chat = dock.querySelector(".pal-chat"), fab = dock.querySelector(".chat-fab"), picks = dock.querySelector(".chat-picks"), tabs = dock.querySelector(".chat-tabs");
     const showChat = on => {
       chat.hidden = !on;
       const tip = on ? "ปิดหน้าต่างคุย" : `คุยกับ ${palName()}`;
       fab.innerHTML = icon(on ? "close" : "chat");
       fab.classList.toggle("on", on);
       fab.setAttribute("aria-expanded", String(on)); fab.setAttribute("aria-label", tip); fab.dataset.tip = tip;
-      if (on) chat.querySelector(".ask-row input")?.focus();
+      if (on) drawLog();
     };
     showChat(false);
     fab.onclick = () => showChat(chat.hidden);
     dock.addEventListener("keydown", e => { if (e.key === "Escape" && !chat.hidden) { showChat(false); fab.focus(); } });
-    // buttons: the prepared questions that fit right now (qa.js), redrawn when the fit changes, plus a link to all of them
-    const chipBox = form.querySelector(".ask-chips");
-    let chipSig = "";
-    const drawChips = () => {
+    // topics in a row right above their questions; the first one holds what fits right now
+    let view = "now", sig = "";
+    const drawPicks = () => {
       const QA = window.tinyPalQA;
-      const qs = QA ? QA.chips(6).map(x => x.q) : ["ตอนนี้ทำอะไรอยู่", "ใครรออยู่", "วันนี้ทำไปเท่าไร"];
-      const sig = qs.join("|");
-      if (sig === chipSig) return;
-      chipSig = sig;
-      chipBox.innerHTML = qs.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")
-        + (QA ? `<a class="ask-all" href="qa.html" target="_blank" rel="noopener">คำถามทั้งหมด</a>` : "");
-      chipBox.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { unlock(); ask(b.dataset.q); });
+      const items = view === "now" ? QA.chips(6) : QA.LIST.filter(x => x.cat === view);
+      const now = view + items.map(x => x.id).join();
+      if (now === sig) return;
+      sig = now;
+      picks.replaceChildren(...items.map(x => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = x.q; b.onclick = () => ask(x);
+        return b;
+      }));
     };
-    drawChips();
-    setInterval(drawChips, 4000);
-    form.onsubmit = async e => {
-      e.preventDefault();
-      const input = form.querySelector("input");
-      if (!input.value.trim()) return;
-      const q = input.value;
-      input.value = "";
-      form.querySelector(".ask-msg").textContent = "";
-      await ask(q, null, true);
-    };
+    tabs.replaceChildren(...[["now", "แนะนำ"], ...window.tinyPalQA.CATS].map(([k, t]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = t; b.setAttribute("aria-pressed", String(k === view));
+      b.onclick = () => {
+        view = k; drawPicks(); picks.scrollTop = 0;
+        tabs.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      };
+      return b;
+    }));
+    // follow what is going on, but never while pointed at or reached by keyboard, so none moves away under a press
+    setInterval(() => { if (view === "now" && !picks.matches(":hover") && !picks.querySelector(":focus-visible")) drawPicks(); }, 4000);
+  }
+  function mount(host) {
+    const wrap = document.createElement("div");
+    wrap.className = "voice";
+    wrap.innerHTML = `<button type="button" class="voice-btn ic-btn"></button><button type="button" class="voice-more ic-btn" aria-expanded="false" aria-label="ตั้งค่า" data-tip="ตั้งค่า">${icon("settings")}</button>
+      <div class="voice-panel" hidden>
+        <div class="pal-pick"><span class="pal-face"></span><span class="pal-who"></span><button type="button" class="pal-again">สุ่มตัวใหม่</button></div>
+        <label>ชื่อ <input type="text" data-k="name" maxlength="16" placeholder="ต่อท้าย P.A.L. เช่น โมจิ" aria-label="ตั้งชื่อตัวละคร"></label>
+        <label>ความดัง <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
+        <label><input type="checkbox" data-k="popup"> ป๊อปอัปเมื่อมีเรื่องต้องไปดู</label>
+      </div>`;
+    host.append(wrap);
+    if (window.tinyPalQA && !document.querySelector(".chat-dock")) mountChat();
     btn = wrap.querySelector(".voice-btn");
     // while it still says "tap the screen once", the tap only starts audio; it does not turn sound off
     let justUnlock = false;
@@ -461,7 +397,7 @@
     more.onclick = () => showPanel(panel.hidden);
     // which character this browser got, and a button to get another (bodies.js)
     const B = window.tinyPalBodies, pick = wrap.querySelector(".pal-pick");
-    const paintWho = () => { const c = B.mine(); pick.querySelector(".pal-who").textContent = `ตัวละคร: ${c.name} (${c.kind}) ${c.trait}`; };
+    const paintWho = () => { const c = B.mine(); pick.querySelector(".pal-who").innerHTML = `<b>${esc(c.name)}</b> ${esc(c.kind)}<small>${esc(c.trait)}</small>`; };
     if (B) {
       paintWho();
       addEventListener("tinypal:character", paintWho);
@@ -469,7 +405,7 @@
     } else pick.hidden = true;
     wrap.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) { showPanel(false); more.focus(); } });
     document.addEventListener("pointerdown", e => { if (!wrap.contains(e.target)) showPanel(false); });
-    [wrap, form].forEach(box => box.querySelectorAll("[data-k]").forEach(el => {
+    wrap.querySelectorAll("[data-k]").forEach(el => {
       const k = el.dataset.k;
       if (el.type === "checkbox") el.checked = !!cfg[k]; else el.value = cfg[k];
       el.oninput = () => {
@@ -478,9 +414,10 @@
         if (k === "name") { window.tinyPalApplyName?.(); window.tinyPalBodies?.save({ name: cfg.name }); }
         if (k === "popup" && cfg.popup) askPopupPermission();
       };
-    }));
+    });
     syncInputs();
     paintButton();
   }
   document.querySelectorAll("[data-voice]").forEach(mount);
+  drawFaces();
 })();

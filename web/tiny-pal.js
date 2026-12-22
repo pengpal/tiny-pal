@@ -10,7 +10,7 @@ const NS = "http://www.w3.org/2000/svg";
 // the diary (diary.html), the morning brief and the evening note come back in a later release; off for the first one
 const DIARY_ON = false;
 
-// where tiny-pal has been tried: written once here, shown by the guide and the ask box
+// where tiny-pal has been tried: written once here, shown by the guide and the chat
 // (README.md and INSTALL.md say it in their own words and are updated by hand)
 const TESTED_WITH = "ลองแล้วกับ Claude Code ใน terminal ใน T3 Code และในแท็บ Code ของแอป Claude (Desktop) บนเครื่อง Mac · extension ใน IDE แอปอื่นอย่าง Orca และเครื่อง Windows ยังไม่มีใครลอง · claude.ai/code รันบนคลาวด์ จึงมองไม่เห็นเลย";
 document.querySelectorAll("[data-fill='tested']").forEach(el => { el.textContent = TESTED_WITH; });
