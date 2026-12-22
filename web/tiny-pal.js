@@ -411,6 +411,7 @@ async function poll() {
     // jobs closed with a close command (/end-session by default) leave the list; voice.js says so once
     // conflicts: open jobs that edited the same file within 30 minutes (server.py finds them)
     window.tinyPalConflicts = city.conflicts || [];
+    showUpdate(city.update);
     paintLive({ ...liveView(people, window.tinyPalConflicts), closed: city.closed || [], conflicts: window.tinyPalConflicts });
     window.onLive?.(people, liveDetail);
   } catch {
@@ -418,6 +419,44 @@ async function poll() {
     paintLive({ ...v, sig: "offline", html: v.html.replace("ไม่มีงานเหลือ พักก่อนนะ", "ต่อ server ไม่ได้ รัน python3 server.py ก่อน") });
   }
 }
+// ---- newer release on GitHub (server.py checks once an hour; config "update") ----
+let updateBox = null, updating = false;
+function showUpdate(u) {
+  if (updating) return;
+  const on = u && u.available && u.latest;
+  if (!on) { updateBox?.remove(); updateBox = null; return; }
+  if (!updateBox) {
+    // a page can mark a slot with data-update (full.html: the top bar); otherwise a chip in the corner
+    const slot = document.querySelector("[data-update]");
+    updateBox = document.createElement("div");
+    updateBox.className = slot ? "pal-update inline" : "pal-update";
+    updateBox.setAttribute("role", "status");
+    (slot || document.body).append(updateBox);
+  }
+  const sig = JSON.stringify([u.latest, u.note]);
+  if (updateBox.dataset.sig === sig) return;
+  updateBox.dataset.sig = sig;
+  updateBox.innerHTML = `<span>มีรุ่นใหม่ <b>${esc(u.latest)}</b>${u.current ? ` <small>ตอนนี้ ${esc(u.current)}</small>` : ""}</span>`
+    + (u.note ? `<small class="why">${esc(u.note)}</small>` : `<button type="button">อัปเดต</button>`)
+    + (u.url ? `<a href="${esc(u.url)}" target="_blank" rel="noopener">มีอะไรใหม่</a>` : "");
+  updateBox.querySelector("button")?.addEventListener("click", () => runUpdate(u.latest));
+}
+async function runUpdate(tag) {
+  const msg = t => { updateBox.innerHTML = `<span>${esc(t)}</span>`; };
+  updating = true;
+  msg(`กำลังอัปเดตเป็น ${tag}…`);
+  try {
+    const r = await (await fetch("/update", { method: "POST", headers: { "Content-Type": "application/json", "X-Companion": "1" }, body: JSON.stringify({ tag }) })).json();
+    if (!r.ok) { msg(r.error || "อัปเดตไม่สำเร็จ"); setTimeout(() => { updating = false; updateBox.dataset.sig = ""; }, 8000); return; }
+  } catch { msg("ต่อ server ไม่ได้"); updating = false; return; }
+  // the server restarts on the new code: wait for it, then load the new pages
+  for (let i = 0; i < 30; i++) {
+    await new Promise(r => setTimeout(r, 1000));
+    try { const s = await (await fetch("/api/status", { cache: "no-store" })).json(); if (s.update?.current === tag) return location.reload(); } catch {}
+  }
+  msg("เปิด server ใหม่ไม่ขึ้น ลองรัน python3 server.py เอง");
+}
+
 // first paint after the page opens: the character introduces itself for 6 seconds
 const INTRO = "สวัสดี เราชื่อ P.A.L. จะคอยดู AI ในเครื่องนี้ให้นะ";
 function introduce() {

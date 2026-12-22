@@ -17,8 +17,9 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 2. **Check Python 3.** Run `python3 --version` (on Windows, `python --version`). If it's missing, tell the person how to install it for their OS and stop.
 
 3. **Pick the folder.** Ask the person where to put tiny-pal. If they don't care, use `~/tiny-pal`.
-   - If the folder already has tiny-pal, this is an update: run `git pull` there, then restart the server: `launchctl kickstart -k gui/$(id -u)/com.tiny-pal.server` if it runs under launchd (`launchctl print gui/$(id -u)/com.tiny-pal.server` succeeds), otherwise skip to step 5.
+   - If the folder already has tiny-pal, this is an update. If `git status` shows local edits to tracked files, stop and ask the person first. Otherwise run `git fetch --tags --force` there, do the checkout below, then restart the server: `launchctl kickstart -k gui/$(id -u)/com.tiny-pal.server` if it runs under launchd (`launchctl print gui/$(id -u)/com.tiny-pal.server` succeeds), otherwise stop the old one and go to step 5.
    - Otherwise run `git clone https://github.com/pspapleng/tiny-pal.git <folder>`.
+   - Then check out the latest release, not `main`: find the newest tag with `git -C <folder> tag --sort=-v:refname --list 'v*' | head -1` and run `git -C <folder> checkout <tag>`. If there are no tags yet, stay on `main`.
 
 4. **Check the data folders.** Confirm `~/.claude/projects/` and `~/.claude/sessions/` exist. If `sessions/` is missing, warn the person that their Claude Code version or app may not write it, and orbs may not appear.
 
@@ -37,5 +38,6 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 - The two main pages: `/hologram.html`, a small view that can float above other windows (the float button works in Chrome and Edge), and `/full.html`, a full-screen view.
 - How to stop the server: the PID, and the command to stop it.
 - With launchd: it starts at login by itself; `sh launchd/install.sh remove` turns that off. Without it: the server does not start again after a restart, so give the one command that starts it again.
+- tiny-pal checks GitHub for a new release once an hour and shows an "update" button. Setting `"update"` in `config.json` to `"auto"` installs new releases on its own, and `"off"` stops the check.
 - Settings are optional. `config.example.json` lists them. To use them, copy it to `config.json` and restart the server.
 - tiny-pal has been tested with Claude Code in the terminal and in T3 Code. With the desktop app, IDE extensions or other apps (for example Orca), sessions may not show up. If that happens, report it at https://github.com/pspapleng/tiny-pal/issues

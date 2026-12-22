@@ -1,0 +1,140 @@
+"""Update tiny-pal from GitHub Releases.
+
+config.json "update":
+    "manual" (default)  check once an hour; the page shows a button when a newer release is out
+    "auto"              check once an hour; install a newer release and restart on its own
+    "off"               never contact GitHub
+
+Only published releases count: drafts and pre-releases are skipped by GitHub's "latest release" API.
+The check sends one unauthenticated request to api.github.com and nothing from the logs.
+An update is a git checkout of the release tag, so it needs a git clone and is skipped when
+tracked files have local edits, or when the clone sits on a branch other than main (someone is working on it).
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+REPO = "pspapleng/tiny-pal"
+LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
+ROOT = Path(__file__).resolve().parent
+EVERY = 3600       # seconds between checks
+FIRST = 15         # first check this long after start
+TAG = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
+
+state = {"mode": "manual", "current": None, "latest": None, "available": False,
+         "url": None, "note": None, "checked": None}
+_lock = threading.Lock()
+
+
+def _git(*args):
+    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    return r.returncode, r.stdout.strip(), r.stderr.strip()
+
+
+def _version(tag):
+    m = TAG.match(tag or "")
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+def current_tag():
+    """nearest release tag at or below HEAD, or None (no tags yet, or not a git clone)"""
+    try:
+        code, out, _ = _git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*")
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return out if code == 0 and _version(out) else None
+
+
+def blocker():
+    """why an update cannot run here, or None"""
+    if not (ROOT / ".git").exists():
+        return "ติดตั้งแบบไม่ได้ใช้ git clone อัปเดตเองไม่ได้"
+    try:
+        _, branch, _ = _git("branch", "--show-current")
+        _, dirty, _ = _git("status", "--porcelain", "--untracked-files=no")
+    except (OSError, subprocess.TimeoutExpired):
+        return "เรียก git ไม่ได้"
+    if branch and branch != "main":
+        return f"เครื่องนี้อยู่บน branch {branch} ข้ามการอัปเดต"
+    if dirty:
+        return "มีไฟล์ที่แก้ค้างในเครื่อง ข้ามการอัปเดตเพื่อไม่ทับงาน"
+    return None
+
+
+def check():
+    """ask GitHub for the latest release and fill in state"""
+    req = urllib.request.Request(LATEST, headers={"Accept": "application/vnd.github+json", "User-Agent": "tiny-pal"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            rel = json.load(r)
+    except Exception as e:  # offline, rate limited, no release yet (404)
+        with _lock:
+            state.update(note=f"เช็กรุ่นใหม่ไม่ได้ ({getattr(e, 'code', None) or type(e).__name__})", checked=time.time())
+        return
+    latest = rel.get("tag_name")
+    cur = current_tag()
+    newer = _version(latest) is not None and (cur is None or _version(latest) > _version(cur))
+    with _lock:
+        state.update(current=cur, latest=latest, available=newer, url=rel.get("html_url"),
+                     note=blocker() if newer else None, checked=time.time())
+
+
+def apply(tag):
+    """check out the release tag, then restart. Returns an error text, or None when the restart is on its way."""
+    if _version(tag) is None:
+        return "รุ่นไม่ถูกต้อง"
+    why = blocker()
+    if why:
+        return why
+    try:
+        code, _, err = _git("fetch", "--quiet", "--force", "--tags", "origin")
+        if code:
+            return f"ดึงรุ่นใหม่ไม่ได้: {err[:120]}"
+        code, _, err = _git("checkout", "--quiet", f"refs/tags/{tag}")
+        if code:
+            return f"เปลี่ยนเป็นรุ่น {tag} ไม่ได้: {err[:120]}"
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"เรียก git ไม่ได้: {e}"
+    threading.Timer(1.0, restart).start()  # let the reply reach the page first
+    return None
+
+
+def restart():
+    """start the new code in place of this process (launchd or a terminal both keep working)"""
+    sys.stdout.flush()
+    os.execv(sys.executable, [sys.executable, str(ROOT / "server.py"), *sys.argv[1:]])
+
+
+def public():
+    with _lock:
+        return {k: state[k] for k in ("mode", "current", "latest", "available", "url", "note")}
+
+
+def start(mode):
+    mode = mode if mode in ("manual", "auto", "off") else "manual"
+    state["mode"] = mode
+    state["current"] = current_tag()
+    if mode == "off":
+        return
+
+    def loop():
+        time.sleep(FIRST)
+        while True:
+            check()
+            with _lock:
+                go = mode == "auto" and state["available"] and not state["note"]
+                tag = state["latest"]
+            if go:
+                err = apply(tag)
+                if err:
+                    with _lock:
+                        state["note"] = err
+            time.sleep(EVERY)
+
+    threading.Thread(target=loop, daemon=True, name="updater").start()

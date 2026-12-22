@@ -259,3 +259,25 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
 .float-spot { display: grid; place-content: center; justify-items: center; gap: 8px; min-height: 190px; width: 100%; height: 100%; border: 1px dashed currentColor; opacity: .7; font-family: "Anuphan", sans-serif; }
 .float-spot p { margin: 0; }
 .float-spot button { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; }
+
+  /* newer release: small chip in the bottom-left corner (tiny-pal.js showUpdate) */
+  .pal-update {
+    position: fixed; left: 16px; bottom: 16px; z-index: 50; max-width: calc(100vw - 32px);
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 8px 14px;
+    background: var(--glass); color: #E8F7FF; border: 1px solid var(--cyan); font-size: 14px; line-height: 1.4;
+    box-shadow: 0 0 12px rgba(0, 229, 255, .25), inset 0 0 12px rgba(0, 229, 255, .08);
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  }
+  .pal-update b { color: var(--cyan); font-family: "Chakra Petch", sans-serif; }
+  .pal-update small { opacity: .7; }
+  .pal-update .why { flex-basis: 100%; color: var(--done); opacity: 1; }
+  .pal-update a { color: var(--cyan); font-size: 13px; }
+  .pal-update button {
+    font: inherit; font-weight: 700; border: 1px solid var(--cyan); padding: 2px 12px; cursor: pointer;
+    background: var(--cyan); color: #02141F;
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  }
+  .pal-update button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .pal-update.inline { position: static; margin-left: 18px; padding: 3px 10px; font-size: 13px; box-shadow: none; }
+  .pal-update.inline small:not(.why) { display: none; }
+  .pal-update.inline .why { flex-basis: auto; }

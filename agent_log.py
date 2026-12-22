@@ -41,6 +41,7 @@ DEFAULT_CONFIG = {
     "context_window": 200000,           # window of models without a native 1M window
     "context_warn": 80,                 # percent of context used that counts as nearly full
     "background_dirs": ["~/.claude-mem"],  # sessions run from inside these folders are tools' own work, not yours
+    "update": "manual",                 # new GitHub release: manual = show a button · auto = install and restart · off = never check
 }
 
 

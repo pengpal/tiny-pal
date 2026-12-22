@@ -7,5 +7,6 @@
   "context_warn": 80,
   "background_dirs": [
     "~/.claude-mem"
-  ]
+  ],
+  "update": "manual"
 }

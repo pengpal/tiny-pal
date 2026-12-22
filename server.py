@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 import agent_log
+import updater
 
 HOST, PORT = "127.0.0.1", 8743
 WEB = Path(__file__).parent / "web"
@@ -60,6 +61,7 @@ def status_json():
         "closed": closed,
         "conflicts": [{"file": c["file"], "path": c["path"], "ago": round((now - c["last"]).total_seconds()),
                        "keys": c["keys"], "names": c["names"]} for c in clashes],
+        "update": updater.public(),  # newer GitHub release, if any (updater.py)
     }
 
 
@@ -171,6 +173,8 @@ class Handler(SimpleHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == "/notify":
             return self.notify()
+        if url.path == "/update":
+            return self.update()
         if url.path != "/open":
             return self.send_error(404)
         # open the T3 thread of a session: POST /open?key=<session id>
@@ -195,6 +199,21 @@ class Handler(SimpleHTTPRequestHandler):
             subprocess.run(["osascript", *script, title, body], check=False)
         self.send_json({"ok": True})
 
+    def update(self):
+        # install the newer release and restart: POST /update {"tag"}; same header guard as /notify
+        if self.headers.get("X-Companion") != "1":
+            return self.send_error(403)
+        try:
+            data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1024)) or b"{}")
+        except ValueError:
+            return self.send_error(400)
+        info = updater.public()
+        tag = str(data.get("tag", ""))
+        if not info["available"] or tag != info["latest"]:
+            return self.send_json({"ok": False, "error": "ไม่มีรุ่นใหม่ให้อัปเดต"})
+        err = updater.apply(tag)
+        self.send_json({"ok": not err, "error": err})
+
     def log_message(self, *args):
         pass
 
@@ -202,7 +221,9 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     if not agent_log.PROJECTS.is_dir():
         sys.exit(f"no Claude Code logs at {agent_log.PROJECTS}: is Claude Code installed?")
-    print(f"tiny-pal: http://pal.localhost:{PORT}/hologram.html  (or http://{HOST}:{PORT})")
+    tag = updater.current_tag()
+    print(f"tiny-pal{' ' + tag if tag else ''}: http://pal.localhost:{PORT}/hologram.html  (or http://{HOST}:{PORT})")
+    updater.start(agent_log.CONFIG.get("update"))
     try:
         ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
     except KeyboardInterrupt:
