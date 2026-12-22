@@ -31,6 +31,10 @@
     spot.innerHTML = `<p>${esc(palName())} ลอยอยู่บนจอ</p><button type="button">เรียกกลับมา</button>`;
     spot.querySelector("button").onclick = () => pip?.close();
     live.before(spot);
+    // the full screen marks its character (data-layout="full") to keep the side list off, since the page has
+    // its own; floating, it is a window like any other and gets the layout of its size
+    const layout = live.dataset.layout;
+    delete live.dataset.layout;
     box.append(live);
     d.body.append(box);
     // taps, resizing, animation and polling now run from the floating window
@@ -43,6 +47,8 @@
     pip.addEventListener("pagehide", () => {
       live.querySelector(".card.pop")?.remove();
       spot.replaceWith(live);
+      if (layout) live.dataset.layout = layout;
+      window.tinyPalOnResize([{ target: live }]); // back on the page: its own layout again
       spot = null; pip = null;
       window.tinyPalTimerHost = null;
       window.tinyPalFrameHost(window);
