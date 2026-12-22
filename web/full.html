@@ -322,9 +322,9 @@ $("alertBody").addEventListener("click", e => {
   if (b) goTo(b.dataset.key, t => { const m = $("alertMsg"); if (m) m.textContent = t; });
 });
 
-async function loadToday() {
-  let d;
-  try { d = await (await fetch("/api/today", { cache: "no-store" })).json(); } catch { return; }
+// today's numbers come from the fetch tiny-pal.js already makes every few seconds; redraw on the first one, then every 30 s
+function drawToday(d) {
+  if (!d) return;
   const hours = (d.wall ?? d.active) / 3600, frac = Math.min(1, hours / 8);
   const C = 2 * Math.PI * 48;
   $("ring").innerHTML = `
@@ -395,8 +395,9 @@ $("timeline").addEventListener("click", e => {
   const i = e.target.closest("i[data-key]");
   if (i && liveDetail.has(i.dataset.key)) openCard(window.tinyPalLive, liveDetail.get(i.dataset.key));
 });
-loadToday(); setInterval(loadToday, 30000);
-let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(loadToday, 300); }); // timeline rows follow the window height
+addEventListener("tinypal:today", e => { if (!lastDay) drawToday(e.detail); });
+drawToday(today); setInterval(() => drawToday(today), 30000);
+let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => drawToday(today), 300); }); // timeline rows follow the window height
 
 // full screen: hides the browser bar and the dock; Esc or the same button leaves
 const fsBtn = $("fsBtn");

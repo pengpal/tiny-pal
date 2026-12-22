@@ -500,6 +500,7 @@ async function pollPace() {
   try {
     const d = await (await fetch("/api/today", { cache: "no-store" })).json();
     today = d;
+    dispatchEvent(new CustomEvent("tinypal:today", { detail: d })); // pages that show today's numbers draw from this one fetch
     const moodLine = document.getElementById("mood"); // today's numbers just came in: give the mood line its real reason now, not on the next poll
     if (moodLine && liveDetail.size) { const m = moodOf([...liveDetail.values()], window.tinyPalConflicts || []); window.tinyPalMood = m; moodLine.innerHTML = `<b>อารมณ์ตอนนี้: ${esc(m.name)}</b> ${esc(m.why)}`; }
     const now = Date.now();
@@ -693,7 +694,6 @@ function drawLeader(leader) {
 }
 
 // tier and character scale follow the window size (PiP windows get resized by hand)
-const sizeLabel = document.querySelector(".now-size");
 const onResize = entries => entries.forEach(({ target: win }) => {
   const w = win.clientWidth, h = win.clientHeight;
   const tier = w < NARROW ? "small" : w >= WIDE && h >= 300 && win.dataset.layout !== "full" ? "large" : "medium";
@@ -704,15 +704,10 @@ const onResize = entries => entries.forEach(({ target: win }) => {
   if (win.dataset.tier === "small") win.querySelector(".card.pop")?.remove();
   const callout = win.querySelector(".card.callout");
   if (callout) placeCard(win, callout);
-  if (win === live && sizeLabel) sizeLabel.textContent = `ตอนนี้ ${w}×${h} · ${{ small: "จอเล็ก", medium: "จอกลาง", large: "จอใหญ่" }[tier]}`;
 });
 const ro = new ResizeObserver(onResize);
 window.tinyPalOnResize = onResize;
 document.querySelectorAll(".win").forEach(w => ro.observe(w));
-document.querySelectorAll(".sizes button").forEach(b => b.onclick = () => {
-  const r = document.querySelector(".resizer");
-  r.style.width = `${b.dataset.w}px`; r.style.height = `${b.dataset.h}px`;
-});
 
 // taps: wired on this page, and again on the floating window's document by float.js
 function wire(doc) {
@@ -724,7 +719,7 @@ doc.addEventListener("click", e => {
 doc.addEventListener("pointerup", e => {
   if (e.button !== 0) return;
   const win = e.target.closest(".win");
-  if (!win || e.target.closest(".card.pop, .bubble, .live-box .sizes, .jobs-side")) return;
+  if (!win || e.target.closest(".card.pop, .bubble, .jobs-side")) return;
   const st = win.querySelector(".stage").getBoundingClientRect();
   const k = st.width || 1; // the stage is 1px wide, so its rendered width is the scale
   const px = (e.clientX - st.left) / k, py = (e.clientY - st.top) / k;

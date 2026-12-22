@@ -20,8 +20,8 @@
   .links li { max-width: none; margin: 0; display: grid; grid-template-columns: 220px 1fr; gap: 4px 16px; padding: 10px 14px; background: #fff; border: 1px solid rgba(30, 35, 71, .12); }
   .links a { font-weight: 600; color: var(--ink); }
   .links .pick { border-color: #FF7A3D; }
-  .demo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 14px 0 6px; }
-  .demo figcaption { font-size: 14px; }
+  .demo-all { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 20px 16px; margin: 14px 0 6px; }
+  .demo-all figcaption { font-size: 14px; }
   .flow { display: grid; gap: 0; margin: 14px 0; font-size: 14.5px; }
   .flow > div { background: #fff; border: 1px solid rgba(30, 35, 71, .14); padding: 10px 14px; }
   .flow > div b { display: block; }
@@ -30,7 +30,7 @@
   th, td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid rgba(30, 35, 71, .12); vertical-align: top; }
   th { font-weight: 600; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
-  @media (max-width: 640px) { .links li, .demo { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .links li { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -40,7 +40,7 @@
 
   <h2>เปิดดูอะไรได้บ้าง</h2>
   <ul class="links">
-    <li><a href="hologram.html">จอลอยข้างจอ</a><span>ช่องบนสุดใช้ข้อมูลจริงจากเครื่องที่เปิดอยู่ ลากมุมขวาล่างเพื่อย่อขยายได้ ด้านล่างเป็นตัวอย่างทุกท่าด้วยชื่องานสมมติ</span></li>
+    <li><a href="hologram.html">จอลอยข้างจอ</a><span>ตัวละครกับข้อมูลจริงจากเครื่องนี้ เต็มหน้าต่าง ย่อขยายหน้าต่างแล้วจัดหน้าตามขนาด กว้างไม่ถึง 300px เป็นจอเล็ก กว้าง 560px และสูง 300px ขึ้นไปเป็นจอใหญ่ มีรายการงานข้างตัว ปุ่มลอยบนจอพาตัวละครไปไว้บนสุดของทุกแอป (Chrome กับ Edge)</span></li>
     <li><a href="qa.html">คำถามทั้งหมด</a><span>ทุกคำถามที่ P.A.L. ตอบเองในเครื่อง แบ่งตามหมวด กดเปิดแล้วได้คำตอบจากข้อมูลตอนนี้</span></li>
     <li><a href="diary.html">ไดอารี่</a><span>ตัวละครเขียนวันละย่อหน้าว่า AI ทำอะไรไปบ้าง ย้อนหลังได้ 30 วัน ดูตัวอย่างด้วยข้อมูลปลอมที่ diary.html?demo</span></li>
     <li><a href="full.html">จอเต็มแบบ HUD</a><span>เปิดเต็มจอ ข้อมูลจริงทั้งหน้า แนวเดียวกับหน้าจอของ JARVIS</span></li>
@@ -52,39 +52,72 @@
   <pre><code>Install tiny-pal on this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md</code></pre>
 
   <h2>อ่านตัวละครยังไง</h2>
-  <div class="demo">
+  <div class="grid demo-all">
     <figure>
-      <div class="win s-work" style="--pace:1.6" data-rate="14" data-state="work" data-sessions='[{"name":"เว็บร้านกาแฟ","st":"working","subs":2,"task":"Edit: หน้าเมนู","app":"t3-code"},{"name":"สมุดสูตรอาหาร","st":"working","subs":0,"task":"Edit: สารบัญ","app":"t3-code"}]'>
-        <div class="bubble"><span class="txt">ทำอยู่ 2 งาน มีตัวช่วยอีก 2 ตัว</span></div>
+      <div class="win s-work" style="--pace:1.6" data-rate="14" data-state="work" data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "working", "subs": 2, "task": "Edit: หน้าเมนู", "app": "t3-code"}, {"name": "สมุดสูตรอาหาร", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}, {"name": "จดบัญชีบ้าน", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
+        <div class="bubble"><span class="txt">ทำอยู่ 3 งาน มีตัวช่วยอีก 2 ตัว</span></div>
         <div class="stage"><div class="body"></div></div>
         <div class="hud"></div>
       </div>
-      <figcaption>ทำอยู่ 2 งาน ลูกแสงเขียว 2 ลูก งานแรกมีตัวช่วย 2 ตัวเป็นประกายเล็ก ๆ วนรอบ</figcaption>
+      <figcaption><b>ทำงานอยู่</b> มี 3 งาน ลูกแสงเขียว 3 ลูกวนรอบตัว งานแรกมีตัวช่วย 2 ตัวเป็นประกายจิ๋ววนรอบลูกของมัน</figcaption>
     </figure>
     <figure>
-      <div class="win s-wait" style="--pace:0.6" data-rate="2" data-state="wait" data-sessions='[{"name":"เว็บร้านกาแฟ","st":"waiting","subs":0,"task":"ถามว่าใช้สีหลักสีไหนดี","app":"t3-code"},{"name":"สมุดสูตรอาหาร","st":"working","subs":0,"task":"Edit: หน้าเมนู","app":"t3-code"}]'>
+      <div class="win s-work scanning" style="--pace:2.2" data-rate="22" data-state="work" data-sessions='[{"name":"เว็บร้านกาแฟ","st":"working","subs":0,"task":"Read: menu.html","app":"t3-code"},{"name":"สมุดสูตรอาหาร","st":"working","subs":0,"task":"Edit: สารบัญ","app":"t3-code"}]'>
+        <div class="bubble"><span class="txt">เว็บร้านกาแฟ กำลังอ่านไฟล์</span></div>
+        <div class="stage"><div class="body"></div></div>
+        <div class="hud"></div>
+      </div>
+      <figcaption><b>อ่านไฟล์ (โหมดสแกน)</b> งานที่ตัวละครดูอยู่กำลังอ่านไฟล์หรือค้นข้อมูล ตัวละครฉายจอโฮโลแกรมออกมาข้างตัว บนจอเป็นหน้าเอกสาร มีแถบแสงสแกนกวาดขึ้นลง ตัวหยุดกระโดดเหมือนตั้งใจอ่าน</figcaption>
+    </figure>
+    <figure>
+      <div class="win s-work" style="--pace:3.2" data-rate="34" data-state="work" data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "working", "subs": 5, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
+        <div class="bubble"><span class="txt">เว็บร้านกาแฟ เรียกตัวช่วยมา 5 ตัว</span></div>
+        <div class="stage"><div class="body"></div></div>
+        <div class="hud"></div>
+      </div>
+      <figcaption><b>ตัวช่วยเยอะ</b> งานเดียวแต่เรียกตัวช่วย 5 ตัว ประกายรอบลูกแสงเยอะจนวุ่น</figcaption>
+    </figure>
+    <figure>
+      <div class="win s-done" style="--pace:1" data-rate="7" data-state="done" data-sessions='[{"name": "สมุดสูตรอาหาร", "st": "done", "subs": 0, "task": "จัดหน้าพิมพ์ A6 เสร็จ", "app": "t3-code"}, {"name": "เว็บร้านกาแฟ", "st": "working", "subs": 1, "task": "Edit: หน้าเมนู", "app": "t3-code"}, {"name": "จดบัญชีบ้าน", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
+        <div class="bubble"><span class="txt">สมุดสูตรอาหาร เสร็จแล้ว!</span></div>
+        <div class="stage"><svg class="layer fx" width="1" height="1"></svg><div class="body"></div></div>
+        <div class="hud"></div>
+      </div>
+      <figcaption><b>งานเสร็จ</b> ตีลังกา ลูกของงานที่เสร็จเป็นสีเหลืองและใหญ่ขึ้น อีกสองงานยังเขียว</figcaption>
+    </figure>
+    <figure>
+      <div class="win s-wait" style="--pace:0.6" data-rate="2" data-state="wait" data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "waiting", "subs": 0, "task": "ถามว่าใช้สีหลักสีไหนดี", "app": "t3-code"}, {"name": "สมุดสูตรอาหาร", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
         <div class="bubble"><span class="txt">เว็บร้านกาแฟ รอตอบอยู่</span><button type="button">ไปตอบ</button></div>
         <div class="stage"><div class="ring"></div><div class="ring r2"></div><div class="body"></div></div>
         <div class="hud"></div>
       </div>
-      <figcaption>มีงานรอตอบ ตัวละครชูลูกแสงสีส้มของงานนั้นไว้ ขอบจอกะพริบ ปุ่มไปตอบพาไปที่ thread</figcaption>
+      <figcaption><b>รอตอบ</b> ตัวละครชูลูกแสงสีส้มของงานที่รอตอบไว้ข้างหน้า ตัวพองสั่น ขอบจอกะพริบ กดปุ่มแล้วไปที่ thread นั้น</figcaption>
+    </figure>
+    <figure>
+      <div class="win s-sleep" style="--pace:0.4" data-rate="0" data-state="sleep" data-sessions='[{"name": "สมุดสูตรอาหาร", "st": "sleeping", "subs": 0, "task": "", "app": "t3-code"}, {"name": "จดบัญชีบ้าน", "st": "sleeping", "subs": 0, "task": "", "app": "t3-code"}]'>
+        <div class="bubble"><span class="txt">ไม่มีงานเหลือ พักก่อนนะ</span></div>
+        <div class="stage"><span class="z">z</span><span class="z b">z</span><span class="z c">Z</span><div class="body"></div></div>
+        <div class="hud"></div>
+      </div>
+      <figcaption><b>ว่าง</b> งานที่พักเป็นลูกเล็กสีหม่นจาง ๆ ลอยอยู่ไกล ๆ ตัวละครหลับ</figcaption>
+    </figure>
+    <figure class="narrow">
+      <div class="win s-work" style="--pace:1.6" data-rate="14" data-state="work" data-sessions='[{"name":"เว็บร้านกาแฟ","st":"working","subs":1,"task":"Edit: หน้าเมนู","app":"t3-code"},{"name":"จดบัญชีบ้าน","st":"working","subs":0,"task":"Read: บัญชีเดือนนี้","app":"t3-code"}]'>
+        <div class="bubble"><span class="txt">ทำอยู่ 2 งาน</span></div>
+        <div class="stage"><div class="body"></div></div>
+        <div class="hud"></div>
+      </div>
+      <figcaption><b>จอแคบ</b> กว้างไม่ถึง 300px กดลูกแสงแล้วไม่เปิดการ์ด ชื่องานกับสถานะขึ้นในกล่องข้อความด้านบนแทน</figcaption>
     </figure>
   </div>
-  <p>สองช่องนี้ลองกดลูกแสงได้ จะมีการ์ดรายละเอียดของงานนั้นขึ้นมา กดที่ตัวละครแล้วจะได้ยินเสียงพูด เสียงไม่เป็นคำ แต่ขึ้นลงตามอารมณ์ ส่วนคำจริงขึ้นในกล่องข้อความ</p>
+  <p>ตัวอย่างทุกช่องใช้ชื่องานสมมติ ลองกดลูกแสงได้ จะมีการ์ดรายละเอียดของงานนั้นขึ้นมา กดที่ตัวละครแล้วจะได้ยินเสียงพูด เสียงไม่เป็นคำ แต่ขึ้นลงตามอารมณ์ ส่วนคำจริงขึ้นในกล่องข้อความ</p>
   <div data-voice></div>
 
   <h3>หน้ากับท่า</h3>
   <p>ตัวละครแสดงเรื่องที่ด่วนที่สุดเรื่องเดียว เรียงจาก รอตอบ แล้ว เพิ่งเสร็จ แล้ว กำลังทำ แล้ว ว่าง กล่องข้อความด้านบนบอกชื่องานนั้น</p>
-  <table>
-    <tr><th>สถานะ</th><th>ตัวละคร</th></tr>
-    <tr><td><i class="dot" style="background:#39FF9E"></i>กำลังทำ</td><td>กระโดดตามจังหวะ</td></tr>
-    <tr><td><i class="dot" style="background:#FF7A3D"></i>รอตอบ</td><td>ตัวพอง สั่น ชูลูกแสงส้ม ขอบจอกะพริบ มีปุ่มไปตอบ</td></tr>
-    <tr><td><i class="dot" style="background:#FFE45C"></i>เพิ่งเสร็จ</td><td>ตีลังกา ดาวแตกกระจาย</td></tr>
-    <tr><td><i class="dot" style="background:#7C86C4"></i>ว่าง</td><td>หลับ ลอยช้า ๆ จอหรี่</td></tr>
-  </table>
 
   <h3>ลูกแสงรอบตัว</h3>
-  <p>หนึ่งลูกคือหนึ่ง session สีบอกสถานะตามตารางข้างบน ถ้า session นั้นเรียกตัวช่วย (subagent) จะมีประกายเล็ก ๆ วนรอบลูกของมัน ตัวช่วยหนึ่งตัวต่อหนึ่งประกาย งานที่พักเป็นลูกเล็กสีหม่นจาง ๆ ลอยช้า ๆ อยู่วงนอกห่างจากตัวละคร มีงานพักเยอะก็ไม่รก กดเปิดการ์ดได้เหมือนลูกอื่น ส่วนวงเกจบนแท่น งานที่พักรวมเป็นเส้นสีเทาเส้นเดียว ไม่แบ่งท่อนทีละงาน</p>
+  <p>หนึ่งลูกคือหนึ่ง session สีบอกสถานะตามตัวอย่างข้างบน ถ้า session นั้นเรียกตัวช่วย (subagent) จะมีประกายเล็ก ๆ วนรอบลูกของมัน ตัวช่วยหนึ่งตัวต่อหนึ่งประกาย งานที่พักเป็นลูกเล็กสีหม่นจาง ๆ ลอยช้า ๆ อยู่วงนอกห่างจากตัวละคร มีงานพักเยอะก็ไม่รก กดเปิดการ์ดได้เหมือนลูกอื่น ส่วนวงเกจบนแท่น งานที่พักรวมเป็นเส้นสีเทาเส้นเดียว ไม่แบ่งท่อนทีละงาน</p>
 
   <h3>แท่นฉาย</h3>
   <p>วงบนแท่นแบ่งเป็นช่อง หนึ่งช่องต่อหนึ่ง session สีตามสถานะ แถบล่างของจอบอกจำนวนงานแต่ละสถานะ ข้างแท่นบอกจำนวนครั้งต่อนาที วงหมุนเร็วหรือช้าตามจำนวนครั้งที่ AI ใช้เครื่องมือในนาทีล่าสุด ถ้างานเร่ง วงจะหมุนไว</p>
