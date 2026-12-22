@@ -9,12 +9,6 @@
 
   const paint = () => buttons.forEach(b => {
     const tip = !b.disabled ? (pip ? `เรียก ${palName()} กลับมาที่หน้านี้` : `ลอย ${palName()} ไว้บนสุดของจอ`) : b.dataset.tip;
-    if (b.classList.contains("float-big")) { // says what it does in words; gone while floating (the note has the way back)
-      b.innerHTML = `${icon("float")}<span>ให้ลอยบนจอ</span>`;
-      if (b.disabled) b.title = b.dataset.tip; // cut corners would clip the drawn hint
-      b.hidden = !!pip;
-      return;
-    }
     b.innerHTML = icon("float");
     b.dataset.tip = tip; b.setAttribute("aria-label", tip);
     b.classList.toggle("on", !!pip);
@@ -63,15 +57,13 @@
     paint();
   }
 
-  // a page with a [data-float] spot gets one big button there; the others get an icon beside the voice buttons
-  const big = document.querySelector("[data-float]");
-  (big ? [big] : document.querySelectorAll("[data-voice]")).forEach(host => {
+  document.querySelectorAll("[data-voice]").forEach(host => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = big ? "float-btn float-big" : "float-btn ic-btn";
+    b.className = "float-btn ic-btn";
     if (!can) { b.disabled = true; b.dataset.tip = "ลอยบนจอใช้ได้ใน Chrome หรือ Edge"; }
     b.onclick = () => pip ? pip.close() : open();
-    big ? host.append(b) : host.before(b);
+    host.before(b);
     buttons.push(b);
   });
   paint();

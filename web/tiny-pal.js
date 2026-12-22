@@ -630,7 +630,7 @@ const firstMeeting = () => !!window.tinyPalBodies && !window.tinyPalBodies.met()
 window.onPalMet = () => endMeeting(false); // answered in another tab or browser
 function meetSay() {
   const c = palChar(), V = palVoice();
-  const line = palOwn() ? `${V.hello} เราคือ ${PAL} ชื่อ${palOwn()} เป็น${c.kind}` : V.meet || `${V.hello} เราคือ${c.name} ${c.kind}`;
+  const line = palOwn() ? `${V.hello} เราคือ ${PAL} ชื่อ${palOwn()} เป็น${c.kind}` : V.meet || `${V.hello} เราคือ ${PAL} ชื่อ${c.name} เรียกชื่ออื่นก็ได้ จะคอยดูงานให้นะ`;
   const txt = live.querySelector(".bubble .txt");
   if (txt) txt.textContent = line;
   live.dataset.say = line;
