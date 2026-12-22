@@ -17,7 +17,17 @@ server ฟังแค่ 127.0.0.1 เครื่องอื่นในเ�
 - Claude Code ที่ใช้อยู่ในเครื่อง
 - Chrome หรือ Edge ถ้าอยากให้ P.A.L. ลอยอยู่บนสุดของจอ (เบราว์เซอร์อื่นเปิดหน้าได้ แต่ลอยไม่ได้)
 
-## เริ่มใช้
+## ให้ Claude ติดตั้งให้
+
+ก๊อปประโยคนี้ไปวางใน Claude Code ที่ใช้อยู่ Claude จะเช็กเครื่อง ติดตั้ง เปิด server แล้วเปิดหน้าอธิบายให้ ขั้นตอนที่มันทำอยู่ใน [INSTALL.md](INSTALL.md)
+
+```text
+Install tiny-pal on this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md
+```
+
+ใช้ประโยคเดิมนี้อัปเดตเป็นรุ่นใหม่ได้ด้วย · ยังไม่เคยลองบน Windows
+
+## เริ่มใช้ (ติดตั้งเอง)
 
 ```sh
 git clone https://github.com/pspapleng/tiny-pal.git

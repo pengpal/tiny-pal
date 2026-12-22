@@ -1,0 +1,40 @@
+# Installing tiny-pal (instructions for an AI agent)
+
+A person pasted a one-line request asking you to install tiny-pal. Follow these steps in order. If a step fails, stop and tell them what failed and what you saw.
+
+tiny-pal is a small web page that runs on this machine and shows what every Claude Code session here is doing. It reads files under `~/.claude/` and never writes to them. The server listens on 127.0.0.1 only.
+
+## Rules
+
+- Do not edit, move or delete anything under `~/.claude/`.
+- Do not install packages. tiny-pal uses Python's standard library only.
+- Ask before stopping any process you did not start.
+
+## Steps
+
+1. **Check where Claude Code runs.** tiny-pal needs Claude Code running on this machine. If you are running in the cloud (for example claude.ai/code), stop and tell the person tiny-pal can't see cloud sessions.
+
+2. **Check Python 3.** Run `python3 --version` (on Windows, `python --version`). If it's missing, tell the person how to install it for their OS and stop.
+
+3. **Pick the folder.** Ask the person where to put tiny-pal. If they don't care, use `~/tiny-pal`.
+   - If the folder already has tiny-pal, this is an update: run `git pull` there, then skip to step 5 and restart the server.
+   - Otherwise run `git clone https://github.com/pspapleng/tiny-pal.git <folder>`.
+
+4. **Check the data folders.** Confirm `~/.claude/projects/` and `~/.claude/sessions/` exist. If `sessions/` is missing, warn the person that their Claude Code version or app may not write it, and orbs may not appear.
+
+5. **Start the server in the background**, so it keeps running after this chat ends.
+   - macOS or Linux: `cd <folder> && nohup python3 server.py > /tmp/tiny-pal.log 2>&1 &`
+   - Windows: tiny-pal has not been tested on Windows yet. Tell the person, and start it only if they agree, with PowerShell: `Start-Process python -ArgumentList server.py -WorkingDirectory <folder> -WindowStyle Hidden`
+   - If port 8743 is already in use, show which process holds it. If it's an older tiny-pal, ask before stopping it.
+
+6. **Check that it works.** `curl -s http://127.0.0.1:8743/api/status` should return JSON. If not, show the last lines of `/tmp/tiny-pal.log`.
+
+7. **Open the guide** at http://pal.localhost:8743/guide.html in the person's browser. If `pal.localhost` doesn't open, use http://127.0.0.1:8743/guide.html.
+
+## Tell the person (a few lines, in their language)
+
+- The two main pages: `/hologram.html`, a small view that can float above other windows (the float button works in Chrome and Edge), and `/full.html`, a full-screen view.
+- How to stop the server: the PID, and the command to stop it.
+- The server does not start again by itself after a restart. Give the one command that starts it again.
+- Settings are optional. `config.example.json` lists them. To use them, copy it to `config.json` and restart the server.
+- tiny-pal has been tested with Claude Code in the terminal and in T3 Code. With the desktop app, IDE extensions or other apps (for example Orca), sessions may not show up. If that happens, report it at https://github.com/pspapleng/tiny-pal/issues

@@ -14,6 +14,8 @@
   ul { padding-left: 20px; }
   li { margin: 4px 0; }
   code { font-size: .92em; background: rgba(30, 35, 71, .07); padding: 1px 5px; border-radius: 3px; }
+  pre { margin: 0 0 14px; }
+  pre code { display: block; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
   .links { display: grid; gap: 10px; padding: 0; list-style: none; }
   .links li { max-width: none; margin: 0; display: grid; grid-template-columns: 220px 1fr; gap: 4px 16px; padding: 10px 14px; background: #fff; border: 1px solid rgba(30, 35, 71, .12); }
   .links a { font-weight: 600; color: var(--ink); }
@@ -42,6 +44,10 @@
     <li><a href="full.html">จอเต็มแบบ HUD</a><span>เปิดเต็มจอ ข้อมูลจริงทั้งหน้า แนวเดียวกับหน้าจอของ JARVIS</span></li>
   </ul>
   <p>ถ้าเปิดแล้วหน้าตาไม่ตรงกับที่เขียนไว้ กด Cmd+Shift+R หนึ่งครั้ง</p>
+
+  <h2>ให้คนอื่นติดตั้ง</h2>
+  <p>ส่งประโยคนี้ให้คนที่อยากใช้ แล้วให้เขาวางใน Claude Code ของตัวเอง Claude จะเช็กเครื่อง ติดตั้ง เปิด server แล้วเปิดหน้านี้ให้ ประโยคเดิมใช้อัปเดตเป็นรุ่นใหม่ได้ด้วย</p>
+  <pre><code>Install tiny-pal on this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md</code></pre>
 
   <h2>อ่านตัวละครยังไง</h2>
   <div class="demo">
@@ -166,7 +172,8 @@
     <li>ดึงข้อมูลทุก 4 วินาที ถ้า AI ใช้เครื่องมือหลายอย่างในช่วงนั้น จะเห็นแค่อันสุดท้าย</li>
     <li>ถ้า AI สั่งงานให้รันเบื้องหลังแล้วจบรอบไปก่อน จะขึ้นว่าเสร็จ แล้วกลับเป็นกำลังทำเมื่อ AI กลับมาทำต่อ</li>
     <li>รอกดอนุญาตยังไม่เคยเกิดจริง: T3 รัน Claude ในโหมดอนุญาตอัตโนมัติ จึงยังไม่มีคำขอแบบนี้ในฐานข้อมูลให้ดู ส่วนใน terminal การเดาว่าเหตุผลไหนคือขออนุญาตยังไม่ได้ลองกับของจริง</li>
-    <li>ต้องรัน <code>python3 server.py</code> ไว้ก่อน ถ้าไม่ได้รัน หน้าจะขึ้นว่าต่อไม่ได้</li>
+    <li>ต้องรัน <code>python3 server.py</code> ไว้ก่อน ถ้าไม่ได้รัน หน้าจะขึ้นว่าต่อไม่ได้ · ปิดเครื่องแล้วต้องเปิด server ใหม่เอง</li>
+    <li>ลองแล้วกับ Claude Code ใน terminal และใน T3 Code บนเครื่อง Mac · แอป Desktop, extension ใน IDE, แอปอื่นอย่าง Orca และเครื่อง Windows ยังไม่มีใครลอง · claude.ai/code รันบนคลาวด์ จึงมองไม่เห็นเลย</li>
     <li>หน้าต่างลอยใช้ได้แค่ใน Chrome กับ Edge (Safari ไม่มีฟีเจอร์นี้ ปุ่มจะกดไม่ได้) · ต้องเปิดแท็บหน้านี้ค้างไว้ ปิดแท็บแล้วหน้าต่างลอยปิดตาม · ขนาดกับตำแหน่งที่ลากไว้ เบราว์เซอร์จำเอง</li>
   </ul>
 
