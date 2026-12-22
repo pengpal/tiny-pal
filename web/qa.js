@@ -34,7 +34,7 @@ const QA = (() => {
     return { jobs, conflicts: window.tinyPalConflicts || [], today: typeof today !== "undefined" ? today : null, mood: window.tinyPalMood };
   }
   const by = (c, st) => c.jobs.filter(j => j.st === st);
-  const waits = c => by(c, "waiting");
+  const waits = c => by(c, "waiting").sort((a, b) => b.age - a.age); // the longest wait first
   const hours = c => (c.today?.wall ?? c.today?.active ?? 0) / 3600;
   const run = c => (c.today?.since_rest || 0) / 3600; // since the last long rest, may begin before midnight
   const tired = typeof TIRED_HOURS !== "undefined" ? TIRED_HOURS : 8;

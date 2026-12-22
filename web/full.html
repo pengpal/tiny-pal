@@ -284,26 +284,27 @@ window.onLive = (_people, detail) => {
   logChanges(list);
   const openSig = list.filter(p => p.st !== "sleeping").map(p => p.key).sort().join();
   if (openSig !== lastOpen) { lastOpen = openSig; drawTimeline(); } // which bars are lit follows the live jobs, not the 30 s day poll
-  const count = st => list.filter(p => p.st === st).length;
-  $("status").innerHTML = [["working", "กำลังทำ"], ["waiting", "รอคน"], ["done", "เพิ่งเสร็จ"], ["sleeping", "พัก"]].map(([st, label]) =>
+  const count = st => list.filter(p => seenAs(p) === st).length;
+  $("status").innerHTML = [["working", "กำลังทำ"], ["waiting", "รอคน"], ...(count("trouble") ? [["trouble", "น่าไปดู"]] : []), ["done", "เพิ่งเสร็จ"], ["sleeping", "พัก"]].map(([st, label]) =>
     `<span class="st" aria-label="${label} ${count(st)} งาน"><b>${mark(st)}${count(st)}</b><small>${label}</small></span>`).join("");
   $("jobsN").textContent = `${list.length} งาน`;
-  const busy = list.filter(p => p.st !== "sleeping"), rest = list.filter(p => p.st === "sleeping");
+  const busy = list.filter(p => seenAs(p) !== "sleeping"), rest = list.filter(p => seenAs(p) === "sleeping");
   const row = p => { return `<li data-key="${esc(p.key)}">
-      ${mark(p.st)}<b title="${esc(p.name)}">${esc(p.name)}</b>
+      ${mark(seenAs(p))}<b title="${esc(p.name)}">${esc(p.name)}</b>
       <small>${p.subs ? `<span class="sub" data-tip="ตัวช่วย ${p.subs} ตัว">${icon("agent")}${p.subs}</span>` : ""}${p.full ? `<span class="sub" data-tip="ความจำใช้ไป ${p.atp}%">${p.atp}%</span>` : ""}</small>
       <span class="task">${p.task ? taskHTML(p.task) : "-"}</span></li>`; };
   const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${esc(p.name)}</b><small></small></li>`;
   $("jobs").innerHTML = !list.length ? '<p class="empty">ไม่มีงานเปิดอยู่</p>'
     : busy.map(row).join("") + (rest.length ? `<li class="rest-head">พัก ${rest.length}</li>` + rest.map(restRow).join("") : "");
-  const waits = list.filter(p => p.st === "waiting"), clash = window.tinyPalConflicts || [], full = list.filter(p => p.full);
-  const n = waits.length + clash.length + full.length;
+  const waits = list.filter(p => p.st === "waiting").sort((a, b) => b.age - a.age), clash = window.tinyPalConflicts || [], stuck = list.filter(p => p.stuck && p.st !== "waiting"), full = list.filter(p => p.full);
+  const n = waits.length + stuck.length + clash.length + full.length;
   $("alert").classList.toggle("on", n > 0);
   $("alertN").textContent = n ? `${n} เรื่อง` : "ไม่มี";
   // a conflict: two or more open jobs edited the same file lately; the button opens the one that edited it last
   const clashRow = c => `<div class="ask"><span title="${esc(c.path)}">แก้ ${esc(c.file)} ชนกัน<small>${esc(c.names.join(" กับ "))}</small></span><button type="button" data-key="${esc(c.keys[0])}">ไปดู</button></div>`;
+  const stuckRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${esc(p.trouble)}</small></span><button type="button" data-key="${esc(p.key)}">ไปดู</button></div>`;
   const fullRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>ความจำใกล้เต็ม ใช้ไป ${p.atp}% สั่ง /compact ได้</small></span><button type="button" data-key="${esc(p.key)}">ไปดู</button></div>`;
-  $("alertBody").innerHTML = n ? waits.map(p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${sayOf(p)}</small></span><button type="button" data-key="${esc(p.key)}">${goLabel(p)}</button></div>`).join("") + clash.map(clashRow).join("") + full.map(fullRow).join("") + '<div class="msg" id="alertMsg"></div>' : "";
+  $("alertBody").innerHTML = n ? waits.map(p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${sayOf(p)}</small></span><button type="button" data-key="${esc(p.key)}">${goLabel(p)}</button></div>`).join("") + stuck.map(stuckRow).join("") + clash.map(clashRow).join("") + full.map(fullRow).join("") + '<div class="msg" id="alertMsg"></div>' : "";
   markJobRow();
 };
 // the row of the job whose card is open stays lit, so the card, its orb and its row read as one

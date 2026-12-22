@@ -264,7 +264,7 @@
 
   window.onCharacterTap = win => {
     const text = win.querySelector(".bubble .txt")?.textContent;
-    const mood = { wait: "wait", done: "done", sleep: "sleep", work: "work" }[win.dataset.state] || "work";
+    const mood = { wait: "wait", done: "done", sleep: "sleep", work: "work", trouble: "stuck" }[win.dataset.state] || "work";
     speak(win, text, mood);
   };
 

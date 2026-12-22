@@ -3,8 +3,9 @@ const HOLO = {
   work: ["#E9FEFF", "#5CEBFF", "#0B6F92"], done: ["#FFFCE6", "#FFE45C", "#8F7408"],
   wait: ["#FFF1E8", "#FF9A66", "#962F0A"], sleep: ["#E2E6FF", "#8C96D8", "#34407A"],
 };
-const BEAM = { work: "#00E5FF", done: "#FFE45C", wait: "#FF7A3D", sleep: "#7C86C4" };
-const LAMP = { work: "#39FF9E", done: "#FFE45C", wait: "#FF7A3D", sleep: "#7C86C4" };
+HOLO.trouble = HOLO.wait; // orange means one thing: go and look. Shape, pose and words tell the two apart
+const BEAM = { work: "#00E5FF", done: "#FFE45C", wait: "#FF7A3D", sleep: "#7C86C4", trouble: "#FF7A3D" };
+const LAMP = { work: "#39FF9E", done: "#FFE45C", wait: "#FF7A3D", sleep: "#7C86C4", trouble: "#FF7A3D" };
 const NS = "http://www.w3.org/2000/svg";
 
 // the diary (diary.html), the morning brief and the evening note come back in a later release; off for the first one
@@ -221,13 +222,19 @@ document.head.append(style);
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const orbs = [];
-const DOT = { working: "#39FF9E", waiting: "#FF7A3D", done: "#FFE45C", sleeping: "#7C86C4" };
+const DOT = { working: "#39FF9E", waiting: "#FF7A3D", done: "#FFE45C", sleeping: "#7C86C4", trouble: "#FF7A3D" };
 // a state mark that differs by shape as well as colour, so people who cannot tell orange from green or yellow still can:
-// working diamond · waiting triangle · done circle · resting short bar
+// working diamond · waiting triangle · done circle · resting short bar · worth a look cross
 const mark = st => `<i class="mk mk-${st}" style="--k:${DOT[st] || DOT.sleeping}" aria-hidden="true"></i>`;
-const SAY = { working: "กำลังทำ", waiting: "รอตอบ", done: "เพิ่งเสร็จ", sleeping: "พัก" };
+const SAY = { working: "กำลังทำ", waiting: "รอตอบ", done: "เพิ่งเสร็จ", sleeping: "พัก", trouble: "น่าไปดู" };
+// a job stuck on a tool or editing the same file as another keeps its own state (st) and says why in `trouble`;
+// everything drawn uses this: worth a look, unless a person has to answer it anyway or it has only just finished
+const seenAs = o => o.trouble && o.st !== "waiting" && !(o.st === "done" && o.fresh) ? "trouble" : o.st;
+// which job the character talks about, and the order of the strip and the list. Just finished goes before worth a look:
+// it lasts 90 seconds, while a shared file can stay worth a look for 30 minutes and would hide it
+const rankOf = o => ({ waiting: 0, done: o.fresh === false ? 4 : 1, trouble: 2, working: 3, sleeping: 5 })[seenAs(o)];
 // waiting comes in two kinds: a question to answer, or a tool call to allow (wf = "approval")
-const sayOf = s => s.st === "waiting" && s.wf === "approval" ? "รอกดอนุญาต" : SAY[s.st];
+const sayOf = s => s.st === "waiting" && s.wf === "approval" ? "รอกดอนุญาต" : SAY[seenAs(s)];
 // tool names in plain Thai, shared by the card, the full screen and the voice
 const VERB = { Read: "อ่าน", Grep: "ค้น", Glob: "หาไฟล์", Edit: "แก้", Write: "เขียน", Bash: "รันคำสั่ง", WebFetch: "เปิดเว็บ", WebSearch: "ค้นเว็บ", Task: "ส่งตัวช่วย", Agent: "ส่งตัวช่วย", TodoWrite: "จดรายการงาน", Skill: "ใช้ skill", AskUserQuestion: "ถามคำถาม", ToolSearch: "หาเครื่องมือ" };
 const taskParts = task => {
@@ -273,20 +280,19 @@ const taskHTML = task => {
   return `<span class="verb" data-tip="${esc(verb)}">${icon(ic, esc(verb))}</span>${esc(rest)}`;
 };
 const taskText = task => { const [v, rest] = taskParts(task); return v ? `${v} ${rest}`.trim() : rest; };
-const goLabel = s => s.st !== "waiting" ? "ไปที่ thread" : s.wf === "approval" ? "ไปอนุญาต" : "ไปตอบ";
+const goLabel = s => seenAs(s) === "trouble" ? "ไปดู" : s.st !== "waiting" ? "ไปที่ thread" : s.wf === "approval" ? "ไปอนุญาต" : "ไปตอบ";
 const kTok = n => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}K`; // 88K, 400K, 1M
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // bottom strip: what the character is busy with in words, then a count per state with its shape mark
 // (the small window keeps only the counts, and names the most urgent one)
-const STRIP = { wait: s => s?.wf === "approval" ? "รออนุญาต" : "รอคนตอบ", done: () => "เพิ่งเสร็จ", work: () => "กำลังทำ", sleep: () => "พักอยู่" };
-const ORDER = ["waiting", "done", "working", "sleeping"];
-const SHORT = { waiting: "รอตอบ", done: "เสร็จ", working: "ทำอยู่", sleeping: "พัก" };
+const STRIP = { wait: s => s?.wf === "approval" ? "รออนุญาต" : "รอคนตอบ", done: () => "เพิ่งเสร็จ", work: () => "กำลังทำ", sleep: () => "พักอยู่", trouble: () => "น่าไปดู" };
+const SHORT = { waiting: "รอตอบ", done: "เสร็จ", working: "ทำอยู่", sleeping: "พัก", trouble: "น่าไปดู" };
 function paintStrip(win, sessions) {
   const hud = win.querySelector(".hud");
   if (!hud) return;
-  const count = st => sessions.filter(o => o.st === st).length;
-  const sts = ORDER.filter(count);
+  const count = st => sessions.filter(o => seenAs(o) === st).length;
+  const sts = [...new Set([...sessions].sort((a, b) => rankOf(a) - rankOf(b)).map(seenAs))];
   hud.innerHTML = `<span class="say">${(STRIP[win.dataset.state] || STRIP.sleep)(sessions[0])}</span>`
     + `<span class="n" aria-label="${sts.map(st => `${SAY[st]} ${count(st)}`).join(" ")}">${sts.map((st, i) => `<span>${mark(st)}${count(st)}${i === 0 ? `<small>${SHORT[st]}</small>` : ""}</span>`).join("")}</span>`;
 }
@@ -306,9 +312,8 @@ function paintSide(win, sessions) {
     // the row of the job whose card is open stays lit, so the card, its orb and its row read as one
     new MutationObserver(() => markOpenRow(win)).observe(win, { childList: true });
   }
-  const rank = o => ORDER.indexOf(o.st);
-  const busy = sessions.filter(o => o.st !== "sleeping").sort((a, b) => rank(a) - rank(b)), resting = sessions.filter(o => o.st === "sleeping"), MAX = 5;
-  const row = o => `<li class="${o.st === "waiting" ? "w" : o.st === "sleeping" ? "r" : ""}" data-key="${esc(o.key)}" title="${esc(o.name)}">${mark(o.st)}<b>${esc(o.name)}</b><span class="t">${o.st === "waiting" ? sayOf(o) : o.st === "sleeping" ? "พัก" : o.task ? taskHTML(o.task) : SAY[o.st]}</span></li>`;
+  const busy = sessions.filter(o => seenAs(o) !== "sleeping").sort((a, b) => rankOf(a) - rankOf(b)), resting = sessions.filter(o => seenAs(o) === "sleeping"), MAX = 5;
+  const row = o => `<li class="${o.st === "waiting" || seenAs(o) === "trouble" ? "w" : o.st === "sleeping" ? "r" : ""}" data-key="${esc(o.key)}" title="${esc(o.name)}">${mark(seenAs(o))}<b>${esc(o.name)}</b><span class="t">${seenAs(o) === "trouble" ? esc(o.trouble) : o.st === "waiting" ? sayOf(o) : o.st === "sleeping" ? "พัก" : o.task ? taskHTML(o.task) : SAY[o.st]}</span></li>`;
   // nothing busy: list the resting jobs instead of leaving the panel empty
   const shown = busy.length ? busy : resting;
   side.innerHTML = `<h3>${busy.length ? "งานที่เปิดอยู่" : "พักอยู่ทั้งหมด"}<span>${sessions.length} งาน</span></h3>`
@@ -323,7 +328,13 @@ function markOpenRow(win) {
 
 // the character this browser was given (bodies.js picks one at random the first time); the nebula without bodies.js
 const palChar = () => window.tinyPalBodies?.mine();
-const palDraw = (state, id, mood) => (palChar()?.draw || nebula)(state, id, mood);
+// worth a look: the job is still going, so the character keeps its working pose, with a worried face, in the orange of waiting
+const palDraw = (state, id, mood) => {
+  const draw = palChar()?.draw || nebula;
+  if (state !== "trouble") return draw(state, id, mood);
+  const swap = new Map([[BEAM.work, BEAM.trouble], [LAMP.work, LAMP.trouble], ...HOLO.work.map((c, i) => [c, HOLO.trouble[i]])]);
+  return draw("work", id, "worried").replace(/#[0-9A-F]{6}\b/g, c => swap.get(c) || c);
+};
 // lines that follow the character's personality; these are the plain ones
 const PLAIN_VOICE = {
   hello: "สวัสดี", rest: "ไม่มีงานเหลือ พักก่อนนะ", restAfter: n => `${n} เสร็จไปแล้ว พักก่อนนะ`,
@@ -357,11 +368,11 @@ function setup(win, wi) {
   back.innerHTML = `<defs><filter id="oglow${wi}" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
   stage.prepend(back); stage.append(front);
   // resting sessions drift small and faint on a wide outer orbit, away from the busy ones
-  const free = sessions.filter(o => o.st !== "waiting" && o.st !== "sleeping");
-  const resting = sessions.filter(o => o.st === "sleeping");
+  const free = sessions.filter(o => o.st !== "waiting" && seenAs(o) !== "sleeping");
+  const resting = sessions.filter(o => seenAs(o) === "sleeping");
   sessions.forEach(o => {
-    const col = DOT[o.st], held = o.st === "waiting";
-    const r = held ? 11 : o.st === "done" ? 10 : o.st === "sleeping" ? 6 : 8;
+    const as = seenAs(o), col = DOT[as], held = as === "waiting";
+    const r = held ? 11 : as === "done" || as === "trouble" ? 10 : as === "sleeping" ? 6 : 8;
     const g = document.createElementNS(NS, "g");
     // one session = one glowing orb; its helpers are tiny sparks circling it
     g.innerHTML = `<title>${esc(o.name)} · ${sayOf(o)}${o.subs ? ` · ตัวช่วย ${o.subs}` : ""}</title>
@@ -373,9 +384,9 @@ function setup(win, wi) {
       ${Array.from({ length: o.subs || 0 }, () => `<circle class="sub" r="1.8" fill="#fff" style="filter:drop-shadow(0 0 2px ${col})"/>`).join("")}`;
     g.style.cursor = "pointer";
     front.append(g);
-    const far = o.st === "sleeping", k = far ? resting.indexOf(o) : free.indexOf(o), ring = Math.max(k, 0) % 2;
+    const far = as === "sleeping", k = far ? resting.indexOf(o) : free.indexOf(o), ring = Math.max(k, 0) % 2;
     orbs.push({
-      el: g, back, front, win, held, data: o, sleepy: o.st === "sleeping", r,
+      el: g, back, front, win, held, data: o, sleepy: far, r,
       subs: [...g.querySelectorAll(".sub")],
       rx: far ? 138 : 96 + ring * 14, ry: far ? 30 : 22 + ring * 6, tilt: far ? -.08 : [-.18, .22][ring],
       speed: far ? .12 : 1 + ring * .2, phase: k * (Math.PI * 2 / Math.max((far ? resting : free).length, 1)),
@@ -387,9 +398,9 @@ function setup(win, wi) {
   const n = sessions.length;
   // gauge split into one segment per session, coloured by its state
   // one segment per session, except that all resting sessions share one grey stretch at the end
-  const ord = [...sessions.filter(o => o.st !== "sleeping"), ...sessions.filter(o => o.st === "sleeping")];
+  const ord = [...sessions.filter(o => seenAs(o) !== "sleeping"), ...sessions.filter(o => seenAs(o) === "sleeping")];
   const groups = [];
-  ord.forEach(o => { const g = groups.at(-1); if (o.st === "sleeping" && g?.st === "sleeping") g.n++; else groups.push({ st: o.st, n: 1 }); });
+  ord.forEach(o => { const g = groups.at(-1); const as = seenAs(o); if (as === "sleeping" && g?.st === "sleeping") g.n++; else groups.push({ st: as, n: 1 }); });
   const seg = n ? 100 / n : 100, gap = groups.length > 1 ? 2 : 0;
   let at = 0;
   const segs = groups.map(o => { const len = o.n * seg, off = at; at += len;
@@ -443,6 +454,16 @@ const DONE_SAY_SEC = 90, DONE_ORB_SEC = 300;
 const wasWorking = new Set(), doneAt = new Map();
 let lastSig = "", liveDetail = new Map();
 
+// why a job is worth a look: a tool that has not ended for long, or a file another open job edited too
+function troubleOf(p, conflicts) {
+  if (p.stuck) { // "Bash ไม่จบมา 12 นาที (...)" said short, so a small window shows all of it; it may still be running
+    const m = p.stuck.match(/^(\S+) ไม่จบมา ([^(]+)/);
+    return m ? `${VERB[m[1]] || "ใช้เครื่องมือ"}มา ${m[2].trim()}แล้ว` : p.stuck;
+  }
+  const c = conflicts.find(c => c.keys.includes(p.key));
+  return c ? `แก้ ${c.file} ชนกับ${c.names.length > 2 ? `อีก ${c.names.length - 1} งาน` : ` ${c.names[c.keys[0] === p.key ? 1 : 0]}`}` : "";
+}
+
 function liveView(people, conflicts = []) {
   const now = Date.now();
   people.forEach(p => {
@@ -452,28 +473,31 @@ function liveView(people, conflicts = []) {
   const list = people.map(p => ({ name: p.name, subs: p.subs || 0, age: p.age, key: p.key, model: p.model || "", task: p.task || "", app: p.app || "", stuck: p.stuck || null, wf: p.waiting_for || null,
     ctx: p.context || 0, full: !!p.context_full, tok: p.tokens || 0, win: p.window || 0, at: p.compact_at || 0, atp: p.compact_pct || 0, // context used (%) and near the auto-compact point
     st: p.state === "sleeping" && now - (doneAt.get(p.key) || 0) < DONE_ORB_SEC * 1000 ? "done" : p.state,
+    trouble: troubleOf(p, conflicts),
     fresh: now - (doneAt.get(p.key) || 0) < DONE_SAY_SEC * 1000 }));
-  const rank = o => ({ waiting: 0, done: o.fresh ? 1 : 3, working: 2, sleeping: 4 })[o.st];
-  list.sort((a, b) => rank(a) - rank(b) || a.key.localeCompare(b.key));
+  // several waiting: the longest wait first. Several worth a look: stuck ones, then the job that edited the shared file last
+  const lastEdit = o => o.stuck ? -1 : conflicts.findIndex(c => c.keys[0] === o.key) >= 0 ? 0 : 1;
+  list.sort((a, b) => rankOf(a) - rankOf(b) || (a.st === "waiting" ? b.age - a.age : seenAs(a) === "trouble" ? lastEdit(a) - lastEdit(b) : 0) || a.key.localeCompare(b.key));
   const main = list[0];
-  const oldDone = main && main.st === "done" && !main.fresh; // nothing else going on: rest, mention it quietly
+  const oldDone = main && seenAs(main) === "done" && !main.fresh; // nothing else going on: rest, mention it quietly
   const working = list.filter(p => p.st === "working").length;
   const waiting = list.filter(p => p.st === "waiting").length;
   const subs = list.reduce((n, p) => n + p.subs, 0);
-  const state = !main || oldDone ? "sleep" : { waiting: "wait", done: "done", working: "work", sleeping: "sleep" }[main.st];
+  const state = !main || oldDone ? "sleep" : { waiting: "wait", trouble: "trouble", done: "done", working: "work", sleeping: "sleep" }[seenAs(main)];
   const V = palVoice();
   const say = !main ? V.rest : {
     wait: V.wait(main.name, sayOf(main)),
+    trouble: `${main.name} ${main.trouble}`,
     done: V.done(main.name),
     work: working > 1 ? `ทำอยู่ ${working} งาน${subs ? ` มีตัวช่วยอีก ${subs} ตัว` : ""}` : `${main.name}${subs ? ` เรียกตัวช่วยมา ${subs} ตัว` : ""}`,
     sleep: oldDone ? V.restAfter(main.name) : V.rest,
   }[state];
-  const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp, age, model }) => ({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp, age, model }));
+  const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, trouble, fresh, ctx, full, tok, win, at, atp, age, model }) => ({ name, st, subs, key, task, app, wf, stuck, trouble, fresh, ctx, full, tok, win, at, atp, age, model }));
   return {
     state, sessions, waitKey: main && main.st === "waiting" ? main.key : "",
     mood: moodOf(sessions, conflicts),
-    sig: JSON.stringify([state, say, moodOf(sessions, conflicts).key, sessions.map(({ name, st, subs, key, wf }) => [name, st, subs, key, wf])]),
-    html: `<div class="bubble"><span class="txt">${esc(say)}</span>${state === "wait" ? `<button type="button" data-key="${esc(main.key)}">${goLabel(main)}</button>` : ""}</div>
+    sig: JSON.stringify([state, say, moodOf(sessions, conflicts).key, sessions.map(o => [o.name, seenAs(o), o.subs, o.key, o.wf])]),
+    html: `<div class="bubble"><span class="txt">${esc(say)}</span>${state === "wait" || state === "trouble" ? `<button type="button" data-key="${esc(main.key)}">${goLabel(main)}</button>` : ""}</div>
       <div class="stage">${state === "wait" ? '<div class="ring"></div><div class="ring r2"></div>' : ""}${state === "done" ? '<svg class="layer fx" width="1" height="1"></svg>' : ""}${state === "sleep" ? '<span class="z">z</span><span class="z b">z</span><span class="z c">Z</span>' : ""}<div class="body"></div></div>
       <div class="hud"></div>`,
   };
@@ -733,7 +757,7 @@ function openCard(win, s, keep = false) {
   const card = document.createElement("div");
   card.className = keep ? "card pop keep" : "card pop";
   card.dataset.key = s.key || "";
-  card.style.setProperty("--c", DOT[s.st]);
+  card.style.setProperty("--c", DOT[seenAs(s)]);
   card.innerHTML = `<button class="x" type="button" aria-label="ปิด">×</button>
     <h3>${esc(s.name)}<span>${sayOf(s)}</span></h3>
     <dl><dt>ทำอยู่</dt><dd class="wrap">${esc(taskText(s.task)) || "-"}</dd><dt>ตัวช่วย</dt><dd>${s.subs ? `${s.subs} ตัว` : "ไม่มี"}</dd><dt>แอป</dt><dd>${esc(s.app) || "-"}</dd><dt>ความจำ</dt><dd>${s.at ? `ใช้ไป ${s.atp}% (${kTok(s.tok)} จาก ${kTok(s.at)})${s.full ? " ใกล้เต็ม" : ""}` : "-"}</dd></dl>
@@ -747,7 +771,7 @@ function openCard(win, s, keep = false) {
     line.setAttribute("class", "leader");
     line.innerHTML = `<line/><circle r="3"/>`;
     line._card = card;
-    line.style.setProperty("--c", DOT[s.st]);
+    line.style.setProperty("--c", DOT[seenAs(s)]);
     card._orb = o; card._leader = line;
     o.paused = true; o.el.classList.add("sel"); // the tapped orb waits beside its card, the others keep circling
   }

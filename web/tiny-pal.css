@@ -187,6 +187,7 @@
   .s-work { --c: var(--cyan); }
   .s-done { --c: var(--done); }
   .s-wait { --c: var(--wait); }
+  .s-trouble { --c: var(--wait); }
   .s-sleep { --c: #7C86C4; }
   .s-wait .edge { animation: alarm .8s steps(2) infinite; }
   @keyframes alarm { 50% { opacity: .35; } }
@@ -366,6 +367,7 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
 .mk-working { width: 9px; height: 9px; transform: rotate(45deg); }
 .mk-waiting { width: 11px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .mk-done { border-radius: 50%; }
+.mk-trouble { width: 11px; height: 11px; clip-path: polygon(22% 0, 50% 28%, 78% 0, 100% 22%, 72% 50%, 100% 78%, 78% 100%, 50% 72%, 22% 100%, 0 78%, 28% 50%, 0 22%); }
 .mk-sleeping { height: 3px; filter: none; }
 
 /* first meeting (tiny-pal.js meet): the character beams in on its pedestal, a small card under it */
