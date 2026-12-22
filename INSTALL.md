@@ -24,7 +24,7 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 4. **Check the data folders.** Confirm `~/.claude/projects/` and `~/.claude/sessions/` exist. If `sessions/` is missing, warn the person that their Claude Code version or app may not write it, and orbs may not appear.
 
 5. **Start the server in the background**, so it keeps running after this chat ends.
-   - macOS: ask the person whether tiny-pal should start by itself at login. If yes, run `sh <folder>/launchd/install.sh` (it registers a launchd agent, starts it, and restarts it if it stops; the log is `~/Library/Logs/tiny-pal.log`). If no, or if it prints that it can't read the folder, use the Linux line.
+   - macOS: ask the person whether tiny-pal should start by itself at login. If yes, run `sh <folder>/launchd/install.sh` (it registers a launchd agent, starts it, and restarts it if it stops; the log is `~/Library/Logs/tiny-pal.log`). If the folder is under Documents, Desktop or Downloads, tell the person first that macOS will ask once whether python3 may open that folder and they must click Allow; until they do, the server hangs. If no, or if it prints that it can't read the folder, use the Linux line.
    - Linux: `cd <folder> && nohup python3 server.py > /tmp/tiny-pal.log 2>&1 &`
    - Windows: tiny-pal has not been tested on Windows yet. Tell the person, and start it only if they agree, with PowerShell: `Start-Process python -ArgumentList server.py -WorkingDirectory <folder> -WindowStyle Hidden`
    - If port 8743 is already in use, show which process holds it. If it's an older tiny-pal, ask before stopping it.

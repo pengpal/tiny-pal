@@ -54,6 +54,7 @@ sh launchd/install.sh remove   # เลิกใช้ กลับไปเป�
 ```
 
 - ปิด server ที่เปิดใน Terminal ก่อน ไม่งั้นสคริปต์จะบอกว่า port 8743 ไม่ว่าง
+- ถ้าโฟลเดอร์อยู่ใน Documents, Desktop หรือ Downloads ครั้งแรก macOS จะถามว่าให้ python3 เข้าโฟลเดอร์นั้นไหม ให้กด Allow ถ้าไม่มีใครกด server จะค้างจนกว่าจะกด
 - log อยู่ที่ `~/Library/Logs/tiny-pal.log`
 - อัปเดตเองด้วย `git pull` แล้วสั่ง `launchctl kickstart -k gui/$(id -u)/com.tiny-pal.server` ให้ server เปิดใหม่
 - ถ้าวางโฟลเดอร์ไว้ใน Documents, Desktop, Downloads หรือ iCloud macOS อาจไม่ให้โปรแกรมเบื้องหลังอ่านไฟล์ในนั้น ถ้าหน้าไม่ขึ้นให้ดู log หรือย้ายโฟลเดอร์ไปที่อื่น เช่น `~/tiny-pal` แล้วรันสคริปต์ใหม่
