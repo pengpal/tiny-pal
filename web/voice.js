@@ -339,7 +339,10 @@
   let btn = null;
   function paintButton(needTap = false) {
     if (!btn) return;
-    btn.textContent = !cfg.on ? "เสียง: ปิด" : ready() ? "เสียง: เปิด" : "เสียง: แตะจอหนึ่งครั้ง";
+    const tip = !cfg.on ? "เสียงปิดอยู่ กดเพื่อเปิด" : ready() ? "เสียงเปิดอยู่ กดเพื่อปิด" : "แตะจอหนึ่งครั้งเพื่อให้มีเสียง";
+    btn.innerHTML = icon(cfg.on ? "sound" : "mute");
+    btn.dataset.tip = tip; btn.setAttribute("aria-label", tip);
+    btn.classList.toggle("need", cfg.on && !ready());
     btn.classList.toggle("off", !cfg.on);
     btn.setAttribute("aria-pressed", String(cfg.on));
     if (needTap) btn.classList.add("nudge"), setTimeout(() => btn.classList.remove("nudge"), 1200);
@@ -347,7 +350,7 @@
   function mount(host) {
     const wrap = document.createElement("div");
     wrap.className = "voice";
-    wrap.innerHTML = `<button type="button" class="voice-btn"></button><button type="button" class="voice-more" aria-expanded="false" aria-label="ตั้งค่าเสียง" title="ตั้งค่าเสียง">ตั้งค่า</button>
+    wrap.innerHTML = `<button type="button" class="voice-btn ic-btn"></button><button type="button" class="voice-more ic-btn" aria-expanded="false" aria-label="ตั้งค่าเสียงและการแจ้งเตือน" data-tip="ตั้งค่าเสียงและการแจ้งเตือน">${icon("settings")}</button>
       <div class="voice-panel" hidden>
         <label><input type="checkbox" data-k="on"> เปิดเสียง</label>
         <label class="row">ความดัง <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
@@ -371,10 +374,33 @@
     const form = document.createElement("form");
     form.className = "ask-bar";
     form.innerHTML = `<ul class="ask-log" hidden></ul>
-      <div class="ask-row"><input type="text" placeholder="หรือพิมพ์ถาม P.A.L." aria-label="ถาม P.A.L."><button type="submit" class="ask-send">ถาม</button></div>
+      <div class="ask-row"><input type="text" placeholder="พิมพ์ถาม เช่น ใครรออยู่" aria-label="ถาม P.A.L."><button type="submit" class="ask-send">ถาม</button></div>
       <div class="ask-chips"></div>
       <span class="ask-msg" aria-live="polite"></span>`;
-    (document.querySelector("[data-ask]") || host).append(form);
+    // the questions live in a small window that a floating chat button opens and closes, one per page.
+    // A page can mark where the button sits with data-chat (full.html: the corner of the middle area)
+    let dock = document.querySelector(".chat-dock");
+    if (!dock) {
+      const slot = document.querySelector("[data-chat]");
+      dock = document.createElement("div");
+      dock.className = slot ? "chat-dock in-slot" : "chat-dock";
+      dock.innerHTML = `<section class="pal-chat" hidden aria-label="คุยกับ P.A.L."><header><span>คุยกับ P.A.L.</span></header></section>
+        <button type="button" class="chat-fab" aria-expanded="false"></button>`;
+      dock.querySelector(".pal-chat").append(form);
+      (slot || document.body).append(dock);
+    }
+    const chat = dock.querySelector(".pal-chat"), fab = dock.querySelector(".chat-fab");
+    const showChat = on => {
+      chat.hidden = !on;
+      const tip = on ? "ปิดหน้าต่างคุย" : "คุยกับ P.A.L.";
+      fab.innerHTML = icon(on ? "close" : "chat");
+      fab.classList.toggle("on", on);
+      fab.setAttribute("aria-expanded", String(on)); fab.setAttribute("aria-label", tip); fab.dataset.tip = tip;
+      if (on) chat.querySelector("input")?.focus();
+    };
+    showChat(false);
+    fab.onclick = () => showChat(chat.hidden);
+    dock.addEventListener("keydown", e => { if (e.key === "Escape" && !chat.hidden) { showChat(false); fab.focus(); } });
     // buttons: the prepared questions that fit right now (qa.js), redrawn when the fit changes, plus a link to all of them
     const chipBox = form.querySelector(".ask-chips");
     let chipSig = "";
@@ -410,7 +436,7 @@
       cfg.on = !cfg.on; save(); applyOn(); syncInputs(); paintButton();
     };
     more.onclick = () => {
-      panel.hidden = !panel.hidden; more.setAttribute("aria-expanded", String(!panel.hidden));
+      panel.hidden = !panel.hidden; more.setAttribute("aria-expanded", String(!panel.hidden)); more.classList.toggle("on", !panel.hidden);
       // the panel hangs from the button's right edge: when that runs past the left of the screen, slide it right
       panel.style.right = "";
       if (!panel.hidden) {

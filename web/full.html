@@ -18,19 +18,32 @@
   }
   .hud-page {
     position: relative; height: 100vh; padding: 12px 18px 14px; gap: 14px;
-    display: grid; grid-template-columns: minmax(250px, 300px) 1fr minmax(250px, 300px); grid-template-rows: 46px minmax(0, 1fr) auto;
+    display: grid; grid-template-columns: minmax(250px, 300px) 1fr minmax(250px, 300px); grid-template-rows: 52px minmax(0, 1fr) auto;
     grid-template-areas: "top top top" "left mid right" "time time time";
   }
-  .top { grid-area: top; display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--line); font-family: "Chakra Petch", sans-serif; }
-  .top .brand { display: flex; align-items: baseline; gap: 10px; }
-  .top .brand b { color: var(--cyan); font-size: 18px; letter-spacing: .04em; }
-  .top .brand span { color: var(--dim); font-family: "Anuphan", sans-serif; font-size: 13px; }
-  .top .status { margin-left: auto; font-size: 13px; color: var(--dim); white-space: nowrap; }
-  .top .status i { display: inline-block; width: 8px; height: 8px; transform: rotate(45deg); margin: 0 6px 0 14px; }
-  .top .clock { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
-  .top .clock .t { font-size: 24px; font-weight: 700; color: #fff; text-shadow: 0 0 12px rgba(0, 229, 255, .6); }
-  .top .clock .d { font-size: 13px; color: var(--dim); font-family: "Anuphan", sans-serif; }
-  .top .voice-btn, .top .voice-more { color: var(--cyan); }
+  /* top bar, three groups: the day (left) · how the jobs are now (middle) · controls (right) */
+  .top { grid-area: top; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; border-bottom: 1px solid var(--line); font-family: "Chakra Petch", sans-serif; }
+  .top .day { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .top .brand { color: var(--cyan); font-size: 18px; font-weight: 700; letter-spacing: .04em; }
+  .top .clock { display: flex; align-items: center; gap: 12px; white-space: nowrap; padding-left: 16px; border-left: 1px solid var(--line); }
+  .top .clock .t { font-size: 28px; font-weight: 700; line-height: 1; color: #fff; text-shadow: 0 0 12px rgba(0, 229, 255, .6); }
+  .top .clock .dd { display: grid; line-height: 1.35; font-family: "Anuphan", sans-serif; }
+  .top .clock .d { font-size: 14px; color: var(--text); }
+  .top .clock .s { font-size: 12.5px; color: var(--dim); }
+  .top .status { display: flex; gap: 22px; white-space: nowrap; }
+  .top .status .st { display: grid; justify-items: center; line-height: 1.15; cursor: default; }
+  .top .status .st b { display: inline-flex; align-items: center; gap: 7px; font-size: 20px; font-weight: 700; color: #fff; }
+  .top .status .st small { font-family: "Anuphan", sans-serif; font-size: 12px; color: var(--dim); }
+  .top .tools { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; }
+  .top .ic-btn { color: var(--cyan); border-color: transparent; }
+  .top .ic-btn:hover { border-color: var(--cyan); }
+  .top .ic-btn.on { border-color: var(--cyan); }
+  .top .ic-btn.on .ic { stroke: #04101A; }
+  /* the controls in one frame, split into view (full screen, float) and sound (on/off, settings) */
+  /* no clip-path here: it would also clip the settings panel that opens below the frame */
+  .top .controls { position: relative; display: flex; gap: 4px; align-items: center; padding: 3px; border: 1px solid var(--line); }
+  .top .controls::before { content: ""; position: absolute; left: -1px; top: -1px; width: 10px; height: 10px; border-left: 2px solid var(--cyan); border-top: 2px solid var(--cyan); pointer-events: none; }
+  .top .controls .voice { gap: 4px; margin-left: 4px; padding-left: 7px; border-left: 1px solid var(--line); }
   .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   .col > .panel { flex-shrink: 0; }
   /* a short screen: the lists keep at least a few lines and the column scrolls, instead of a panel shrinking to its title */
@@ -50,10 +63,12 @@
 
   /* jobs: the ones doing something get two lines, resting ones one line each at the end */
   .jobs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .jobs li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; cursor: pointer; }
-  .jobs li i { width: 9px; height: 9px; transform: rotate(45deg); }
+  .jobs li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; cursor: pointer; }
+  .jobs li .mk { justify-self: center; }
   .jobs li b { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .jobs li small { font-size: 12px; white-space: nowrap; }
+  .jobs li small { font-size: 12px; white-space: nowrap; display: inline-flex; gap: 8px; align-items: center; }
+  .jobs li small .sub { display: inline-flex; gap: 3px; align-items: center; color: var(--dim); }
+  .jobs li .task .verb { color: var(--text); opacity: .85; }
   .jobs li .task { grid-column: 2 / 4; font-size: 12.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .jobs li .task em { font-style: normal; color: var(--text); opacity: .85; }
   .jobs li:hover b { color: var(--cyan); }
@@ -64,9 +79,12 @@
   /* live log: one line each time a job starts doing something new */
   .feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; }
   .feed li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 1px 8px; line-height: 1.4; }
+  .feed li.none { display: block; } /* nothing yet: the note starts at the edge, not in the text column */
   .feed time { font-family: "Chakra Petch", sans-serif; color: var(--dim); }
   .feed .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .feed .what b { font-weight: 600; }
+  .feed .mk { margin: 0 8px 1px 2px; }
+  .feed .verb.dim { color: var(--dim); }
   .feed .who { grid-column: 2; font-size: 11.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .feed li.past .what, .feed li.past time { opacity: .6; }
   .feed .sep { display: block; border-top: 1px dashed var(--line); margin: 2px 0; }
@@ -74,13 +92,12 @@
   @keyframes feedIn { from { opacity: 0; transform: translateX(-8px); background: rgba(0, 229, 255, .15); } }
 
   .alert { flex: 0 0 auto; }
-  .alert.on { border-color: var(--wait); box-shadow: inset 0 0 18px rgba(255, 122, 61, .25); }
-  .alert.on::before { background: var(--wait); box-shadow: 0 0 8px var(--wait); }
-  .alert.on h2 { color: var(--wait); }
-  .alert:not(.on) h2 { margin: 0; }
+  /* same frame as the other panels; only the count and the buttons are orange (a whole orange box stood apart) */
+  .alert.on h2 span { color: var(--wait); font-weight: 600; }
+  .alert:not(.on) h2 { margin: 0; color: var(--dim); }
   .alert .ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 14px; margin-top: 8px; }
   .alert .ask span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .alert .ask small { display: block; color: var(--dim); font-size: 12px; }
+  .alert .ask small { display: block; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
   .alert button { font: inherit; font-size: 13px; font-weight: 600; padding: 5px 12px; border: 0; background: var(--wait); color: #1A0A02; cursor: pointer; white-space: nowrap;
     clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
   .alert .msg { font-size: 12px; color: var(--dim); min-height: 1em; margin-top: 4px; }
@@ -95,29 +112,20 @@
   @keyframes turn { to { transform: rotate(360deg); } }
   .mid .win { width: 100%; height: 100%; background: none; clip-path: none; }
   .mid .win::after, .mid .win .edge, .mid .win .hud { display: none; } /* no box: the hologram stands in the open */
+  .mid .pad text.rate { fill: var(--dim); } /* a side number, not a state: keep it out of the orange */
+  .mid .win .bubble { background: linear-gradient(rgba(0, 229, 255, .08), rgba(0, 229, 255, .08)), rgba(4, 8, 20, .92); }
   .mid .win .bubble { left: 50%; right: auto; transform: translateX(-50%); max-width: 90%; }
+  .chat-slot { position: absolute; right: 0; bottom: 0; } /* the chat button sits in the corner of the middle, clear of the timeline */
   .mid .float-spot { border: 0; } /* the character floats in its own window: keep the rings, just say where it went */
   .mid .win .ring { left: -32px; top: -32px; width: 64px; height: 64px; } /* the character is scaled up here, so a smaller frame keeps the waiting pulse inside the middle */
-  /* talk: right column, between today and latest */
-  .talk { flex: 0 0 auto; }
-  .talk .ask-bar { display: flex; width: 100%; color: var(--text); }
-  .talk .ask-row input { flex: 1; width: auto; padding: 5px 8px; font-size: 13px; border-color: var(--line); }
-  .talk .ask-row input:focus { outline: none; border-color: var(--cyan); }
-  .talk .ask-row button { padding: 5px 9px; font-size: 13px; color: var(--cyan); border-color: var(--cyan); }
-  .talk .ask-row .ask-send { background: var(--cyan); color: #04101A; font-weight: 600; }
-  .talk .ask-chips button { color: var(--dim); border-color: var(--line); }
-  .talk .ask-chips button:hover { color: var(--cyan); border-color: var(--cyan); }
-  .talk .ask-log { max-height: 150px; overflow: auto; padding-bottom: 8px; border-bottom: 1px dashed var(--line); scrollbar-width: thin; }
-  .talk .ask-log .a::before { color: var(--cyan); }
-
   .today { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: center; }
-  .today svg { width: 104px; height: 104px; }
+  .today #ring { width: 104px; height: 104px; }
   .stats { display: grid; gap: 6px; }
-  .stats div { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding-bottom: 3px; font-size: 13px; }
-  .stats b { color: #fff; font-size: 15px; font-family: "Chakra Petch", sans-serif; }
+  .stats div { display: flex; align-items: baseline; gap: 8px; border-bottom: 1px dashed var(--line); padding-bottom: 3px; font-size: 12.5px; color: var(--dim); }
+  .stats b { color: #fff; font-size: 17px; font-family: "Chakra Petch", sans-serif; min-width: 3.2ch; text-align: right; }
   .mood-line { margin: 10px 0 0; font-size: 13px; color: var(--dim); } .mood-line:empty { display: none; }
-  .mood-line b { color: #fff; font-weight: 600; margin-right: 4px; }
-  .today-note { margin: 8px 0 0; font-size: 11.5px; color: var(--dim); }
+  .mood-line { text-wrap: pretty; }
+  .mood-line b { display: block; color: #fff; font-weight: 600; }
 
   /* bottom: when each project was worked on today, one row per project */
   .time { grid-area: time; padding-bottom: 8px; }
@@ -125,42 +133,52 @@
   .tl-name { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; white-space: nowrap; overflow: hidden; }
   .tl-name b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
   .tl-name small { color: var(--dim); font-size: 12px; }
+  .tl-name.all b { color: #fff; }
+  .tl-track.all { height: 16px; border-bottom: 1px solid var(--line); }
+  .tl-track.all i { top: 3px; bottom: 3px; background: var(--violet); opacity: .9; box-shadow: 0 0 6px var(--violet); }
+  .tl-track i[data-key] { cursor: pointer; }
+  .tl-track i[data-key]:hover { opacity: 1; outline: 1px solid #fff; }
+  .tl-rows { display: contents; }
+  .tl-tools { display: inline-flex; align-items: center; gap: 10px; }
+  .tl-more { font: inherit; font-size: 12.5px; color: var(--cyan); background: none; border: 1px solid var(--line); padding: 1px 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .tl-more[hidden] { display: none; }
+  .tl-more:hover { border-color: var(--cyan); }
+  .tl-axis .now-t { color: #fff; font-weight: 600; top: 0; }
   .tl-track { position: relative; height: 14px; background: repeating-linear-gradient(90deg, rgba(0, 229, 255, .10) 0 1px, transparent 1px calc(100% / 24)); }
   .tl-track i { position: absolute; top: 2px; bottom: 2px; min-width: 3px; background: var(--cyan); opacity: .55; }
   .tl-track i.on { opacity: 1; box-shadow: 0 0 6px var(--cyan); }
-  .tl-track .now { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #FF6A3D; }
+  .tl-track .now { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, .7); }
   .tl-axis { position: relative; height: 16px; font-family: "Chakra Petch", sans-serif; font-size: 11px; color: var(--dim); }
   .tl-axis span { position: absolute; transform: translateX(-50%); }
-  .tl-axis span:first-child { transform: none; } .tl-axis span:last-child { transform: translateX(-100%); }
+  .tl-axis .first { transform: none; } .tl-axis .last { transform: translateX(-100%); }
 
   @media (prefers-reduced-motion: reduce) { .rings .r1, .rings .r2 { animation: none; } }
   /* short screens (a laptop with the browser bar, a small window): tighter spacing, smaller ring, fewer timeline rows */
   @media (min-width: 901px) and (max-height: 820px) {
-    .hud-page { padding: 8px 14px 10px; gap: 10px; grid-template-rows: 40px minmax(0, 1fr) auto; }
+    .hud-page { padding: 8px 14px 10px; gap: 10px; grid-template-rows: 46px minmax(0, 1fr) auto; }
     .col { gap: 10px; }
     .panel { padding: 9px 12px; }
     .panel h2 { margin-bottom: 6px; }
-    .today { grid-template-columns: 78px 1fr; gap: 10px; } .today svg { width: 78px; height: 78px; }
+    .today { grid-template-columns: 78px 1fr; gap: 10px; } .today #ring { width: 78px; height: 78px; }
     .stats { gap: 3px; }
     .mood-line { margin-top: 6px; }
-    .today-note { display: none; }
-    .talk .ask-log { max-height: 90px; }
     .tl { gap: 3px 14px; } .tl-track { height: 10px; }
     .time { padding-bottom: 4px; }
   }
   @media (min-width: 901px) and (max-width: 1180px) {
     .hud-page { grid-template-columns: minmax(210px, 250px) 1fr minmax(210px, 250px); }
-    .top { gap: 12px; } .top .status i { margin-left: 8px; }
+    .top { gap: 12px; } .top .status { gap: 14px; }
+    .top .pal-update.inline { flex-wrap: nowrap; white-space: nowrap; margin-left: 0; gap: 8px; } .top .day { gap: 10px; } .top .clock { padding-left: 10px; gap: 8px; }
   }
   @media (min-width: 901px) and (max-height: 640px) {
-    .top .brand span, .top .clock .d { display: none; }
-    .time h2 span { display: none; }
+    .top .clock .s { display: none; }
   }
   @media (max-width: 900px) {
     body { overflow: auto; }
     .hud-page { height: auto; grid-template-columns: 1fr; grid-template-rows: auto; grid-template-areas: "top" "mid" "left" "right" "time"; }
-    .top { flex-wrap: wrap; height: auto; padding-bottom: 8px; } .top .status { margin-left: 0; }
+    .top { grid-template-columns: 1fr auto; padding-bottom: 8px; } .top .status { grid-column: 1 / -1; grid-row: 2; justify-content: space-around; }
     .stage-wrap { height: 420px; flex: none; }
+    .col { overflow: visible; } .col > .grow { flex: none; min-height: 0; max-height: 460px; }
     .tl { grid-template-columns: 120px minmax(0, 1fr); }
   }
 </style>
@@ -168,16 +186,19 @@
 <body>
 <div class="hud-page">
   <header class="top">
-    <span class="brand"><b>P.A.L.</b><span>ผู้ช่วยดู AI ในเครื่องนี้</span></span>
-    <span data-update></span>
-    <span class="status" id="status"></span>
-    <span class="clock"><span class="t" id="clock">--:--</span><span class="d" id="date"></span></span>
-    <button type="button" class="float-btn" id="fsBtn" hidden>เต็มจอ</button>
-    <span data-voice></span>
+    <div class="day">
+      <span class="brand">P.A.L.</span>
+      <span class="clock"><span class="t" id="clock">--:--</span><span class="dd"><span class="d" id="date"></span><span class="s" id="start"></span></span></span>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="tools">
+      <span data-update></span>
+      <span class="controls"><button type="button" class="ic-btn" id="fsBtn" hidden></button><span data-voice></span></span>
+    </div>
   </header>
 
   <aside class="col left">
-    <section class="panel alert" id="alert"><h2>ต้องไปดู<span id="alertN">ไม่มีเรื่องต้องดู</span></h2><div id="alertBody"></div></section>
+    <section class="panel alert" id="alert"><h2>ต้องไปดู<span id="alertN">ไม่มี</span></h2><div id="alertBody"></div></section>
     <section class="panel grow"><h2>งานที่เปิดอยู่<span id="jobsN">0 งาน</span></h2><ul class="jobs" id="jobs"></ul></section>
   </aside>
 
@@ -191,21 +212,20 @@
           <path d="M130,300 h-60 M670,300 h60 M400,30 v-20 M400,570 v20" stroke-width="1.5" opacity=".4"/>
         </g>
       </svg>
-      <div class="win s-sleep" id="live" data-state="sleep" data-kmax="2.6"></div>
+      <div class="win s-sleep" id="live" data-state="sleep" data-kmax="2.6" data-layout="full"></div>
+      <div class="chat-slot" data-chat></div>
     </div>
   </main>
 
   <aside class="col right">
-    <section class="panel"><h2>วันนี้<span>เวลาที่ AI ทำงาน</span></h2>
+    <section class="panel"><h2>วันนี้<span class="hint" tabindex="0" data-tip="เวลาที่ AI ทำงานวันนี้ นับตามนาฬิกา งานที่ทำพร้อมกันนับครั้งเดียว วงเต็มเมื่อครบ 8 ชั่วโมง" aria-label="เกี่ยวกับวันนี้"></span></h2>
       <div class="today"><svg viewBox="0 0 120 120" id="ring"></svg><div class="stats" id="stats"></div></div>
       <p class="mood-line" id="mood"></p>
-      <p class="today-note">วงเต็มเมื่อครบ 8 ชั่วโมง นับตามนาฬิกา งานที่ทำพร้อมกันนับครั้งเดียว</p>
     </section>
-    <section class="panel talk"><h2>คุยกับ P.A.L.<span>ถามเรื่องงานในเครื่องนี้</span></h2><div data-ask></div></section>
-    <section class="panel grow"><h2>ล่าสุด<span>เรียงจากใหม่ไปเก่า</span></h2><ul class="feed" id="feed"><li><span></span><p class="empty">รอดูว่า AI ทำอะไรต่อ</p></li></ul></section>
+    <section class="panel grow"><h2>ล่าสุด<span class="hint" tabindex="0" data-tip="สิ่งที่ AI เพิ่งทำ ใหม่อยู่บน ใต้เส้นประคือเวลาเริ่มและหยุดของแต่ละงานวันนี้" aria-label="เกี่ยวกับล่าสุด"></span></h2><ul class="feed" id="feed"><li class="none"><p class="empty">รอดูว่า AI ทำอะไรต่อ</p></li></ul></section>
   </aside>
 
-  <section class="panel time"><h2>วันนี้ทำอะไรตอนไหน<span>แถบคือช่วงที่ AI ทำงาน แถบสว่างคืองานที่ยังเปิดอยู่</span></h2><div class="tl" id="timeline"></div></section>
+  <section class="panel time"><h2>วันนี้ทำอะไรตอนไหน<span class="tl-tools"><button type="button" class="tl-more" id="tlMore" hidden></button><span class="hint" tabindex="0" data-tip="แถบคือช่วงที่ AI ทำงาน แถบสว่างคืองานที่ยังเปิดอยู่ แถวบนสุดรวมทุกโปรเจค เส้นขาวคือตอนนี้ กดแถบของงานที่เปิดอยู่เพื่อดูการ์ด" aria-label="เกี่ยวกับไทม์ไลน์"></span></span></h2><div class="tl" id="timeline"></div></section>
 </div>
 <script src="tiny-pal.js"></script>
 <script src="qa.js"></script>
@@ -214,13 +234,15 @@
 <script>
 // page-only panels; the hologram, orbs and polling come from tiny-pal.js
 const $ = id => document.getElementById(id);
-const COLOR = { working: "#39FF9E", waiting: "#FF7A3D", done: "#FFE45C", sleeping: "#7C86C4" };
+document.querySelectorAll(".hint").forEach(h => h.innerHTML = icon("info"));
+const COLOR = DOT; // one set of state colours, from tiny-pal.js
 const fmt = sec => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} ชม. ${m % 60} นาที` : `${m} นาที`; };
 
 function tickClock() {
   const d = new Date();
   $("clock").textContent = d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false });
-  $("date").textContent = d.toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short" });
+  const wide = innerWidth > 1180;
+  $("date").textContent = `${d.toLocaleDateString("th-TH", { weekday: "long" }).replace(/^วัน/, "")} ${d.toLocaleDateString("th-TH", wide ? { day: "numeric", month: "long", year: "numeric" } : { day: "numeric", month: "short", year: "2-digit" })}`;
 }
 tickClock(); setInterval(tickClock, 10000);
 
@@ -234,11 +256,10 @@ function logChanges(list) {
     seen.set(p.key, sig);
     if (was === sig) continue;
     let what;
-    if (p.st === "waiting") what = `<b style="color:${COLOR.waiting}">${sayOf(p)}อยู่</b>`;
-    else if (p.st === "done") what = `<b style="color:${COLOR.done}">เสร็จแล้ว</b>`;
+    if (p.st === "waiting") what = `${mark("waiting")}${sayOf(p)}อยู่`;
+    else if (p.st === "done") what = `${mark("done")}เสร็จแล้ว`;
     else if (p.st === "working" && p.task) {
-      const [verb, rest] = taskParts(p.task);
-      what = verb ? `<b style="color:${COLOR.working}">${esc(verb)}</b> ${esc(rest)}` : esc(rest);
+      what = taskHTML(p.task);
     } else continue;
     feed.unshift({ t, what, who: p.name, fresh: true });
   }
@@ -246,32 +267,34 @@ function logChanges(list) {
   drawFeed();
 }
 function drawFeed() {
-  const row = (f, cls) => `<li class="${cls}"><time>${f.t}</time><span class="what">${f.what}</span><span class="who">${esc(f.who)}</span></li>`;
+  const row = (f, cls) => `<li class="${cls}"><time>${f.t}</time><span class="what">${f.what}</span>${f.who ? `<span class="who">${esc(f.who)}</span>` : ""}</li>`;
   const live = feed.map(f => row(f, f.fresh ? "new" : "")).join("");
   const past = history.map(f => row(f, "past")).join("");
-  $("feed").innerHTML = live + (live && past ? '<li class="sep" aria-hidden="true"></li>' : "") + past || '<li><span></span><p class="empty">รอดูว่า AI ทำอะไรต่อ</p></li>';
+  $("feed").innerHTML = live + (live && past ? '<li class="sep" aria-hidden="true"></li>' : "") + past || '<li class="none"><p class="empty">รอดูว่า AI ทำอะไรต่อ</p></li>';
   feed.forEach(f => f.fresh = false);
 }
 
 window.onLive = (_people, detail) => {
   const list = [...detail.values()];
   logChanges(list);
+  const openSig = list.filter(p => p.st !== "sleeping").map(p => p.key).sort().join();
+  if (openSig !== lastOpen) { lastOpen = openSig; drawTimeline(); } // which bars are lit follows the live jobs, not the 30 s day poll
   const count = st => list.filter(p => p.st === st).length;
-  $("status").innerHTML = [["working", "กำลังทำ"], ["waiting", "รอ"], ["done", "เพิ่งเสร็จ"], ["sleeping", "พัก"]].map(([st, label]) =>
-    `<i style="background:${COLOR[st]}"></i>${label} ${count(st)}`).join("");
+  $("status").innerHTML = [["working", "กำลังทำ"], ["waiting", "รอคน"], ["done", "เพิ่งเสร็จ"], ["sleeping", "พัก"]].map(([st, label]) =>
+    `<span class="st" aria-label="${label} ${count(st)} งาน"><b>${mark(st)}${count(st)}</b><small>${label}</small></span>`).join("");
   $("jobsN").textContent = `${list.length} งาน`;
   const busy = list.filter(p => p.st !== "sleeping"), rest = list.filter(p => p.st === "sleeping");
-  const row = p => { const [verb, what] = taskParts(p.task); return `<li data-key="${esc(p.key)}">
-      <i style="background:${COLOR[p.st]};box-shadow:0 0 6px ${COLOR[p.st]}"></i><b title="${esc(p.name)}">${esc(p.name)}</b>
-      <small style="color:${COLOR[p.st]}">${sayOf(p)}${p.subs ? ` · ตัวช่วย ${p.subs}` : ""}${p.full ? ` · ความจำ ${p.atp}%` : ""}</small>
-      <span class="task">${verb ? `<em>${esc(verb)}</em> ${esc(what)}` : esc(what) || "-"}</span></li>`; };
-  const restRow = p => `<li class="rest" data-key="${esc(p.key)}"><i style="background:${COLOR.sleeping}"></i><b title="${esc(p.name)}">${esc(p.name)}</b><small></small></li>`;
+  const row = p => { return `<li data-key="${esc(p.key)}">
+      ${mark(p.st)}<b title="${esc(p.name)}">${esc(p.name)}</b>
+      <small>${p.subs ? `<span class="sub" data-tip="ตัวช่วย ${p.subs} ตัว">${icon("agent")}${p.subs}</span>` : ""}${p.full ? `<span class="sub" data-tip="ความจำใช้ไป ${p.atp}%">${p.atp}%</span>` : ""}</small>
+      <span class="task">${p.task ? taskHTML(p.task) : "-"}</span></li>`; };
+  const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${esc(p.name)}</b><small></small></li>`;
   $("jobs").innerHTML = !list.length ? '<p class="empty">ไม่มีงานเปิดอยู่</p>'
-    : busy.map(row).join("") + (rest.length ? `<li class="rest-head">พักอยู่ ${rest.length} งาน</li>` + rest.map(restRow).join("") : "");
+    : busy.map(row).join("") + (rest.length ? `<li class="rest-head">พัก ${rest.length}</li>` + rest.map(restRow).join("") : "");
   const waits = list.filter(p => p.st === "waiting"), clash = window.tinyPalConflicts || [], full = list.filter(p => p.full);
   const n = waits.length + clash.length + full.length;
   $("alert").classList.toggle("on", n > 0);
-  $("alertN").textContent = n ? `${n} เรื่อง` : "ไม่มีเรื่องต้องดู";
+  $("alertN").textContent = n ? `${n} เรื่อง` : "ไม่มี";
   // a conflict: two or more open jobs edited the same file lately; the button opens the one that edited it last
   const clashRow = c => `<div class="ask"><span title="${esc(c.path)}">แก้ ${esc(c.file)} ชนกัน<small>${esc(c.names.join(" กับ "))}</small></span><button type="button" data-key="${esc(c.keys[0])}">ไปดู</button></div>`;
   const fullRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>ความจำใกล้เต็ม ใช้ไป ${p.atp}% สั่ง /compact ได้</small></span><button type="button" data-key="${esc(p.key)}">ไปดู</button></div>`;
@@ -299,34 +322,67 @@ async function loadToday() {
     <circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="8" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 60 60)" style="filter:drop-shadow(0 0 4px #00E5FF)"/>
     <text x="60" y="60" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="24" fill="#fff">${hours.toFixed(1)}</text>
     <text x="60" y="78" text-anchor="middle" font-family="Anuphan" font-size="11" fill="#7FA8BF">ชั่วโมง</text>`;
-  $("stats").innerHTML = `<div><span>งาน</span><b>${d.sessions.length}</b></div><div><span>ใช้เครื่องมือ</span><b>${d.tools}</b></div><div><span>โปรเจค</span><b>${d.places.length}</b></div>`;
+  const stat = (label, n) => `<div><b>${n}</b><span>${label}</span></div>`;
+  $("stats").innerHTML = stat("งาน", d.sessions.length) + stat("ครั้งที่ใช้เครื่องมือ", d.tools) + stat("โปรเจค", d.places.length);
+  $("start").textContent = d.first ? `เริ่มงาน ${d.first}` : "ยังไม่เริ่มงานวันนี้";
   // history lines for the log: start and stop of each job today, newest first (a job still running has no stop)
   const mins = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
   const nowM = mins(new Date().toTimeString().slice(0, 5));
   const ev = [];
   d.sessions.forEach(s => {
-    ev.push({ t: s.from, what: "เริ่มงาน", who: s.name });
-    if (nowM - mins(s.to) > 5 && s.to !== s.from) ev.push({ t: s.to, what: "หยุด", who: s.name });
+    ev.push({ t: s.from, what: `<span class="verb" data-tip="เริ่มงาน">${icon("start", "เริ่มงาน")}</span>${esc(s.name)}`, who: "" });
+    if (nowM - mins(s.to) > 5 && s.to !== s.from) ev.push({ t: s.to, what: `<span class="verb dim" data-tip="หยุด">${icon("stop", "หยุด")}</span>${esc(s.name)}`, who: "" });
   });
   history = ev.sort((a, b) => b.t.localeCompare(a.t)).slice(0, 20);
   drawFeed();
 
-  // timeline: one row per project (most time first), its jobs as bars across 24 hours
+  // timeline: a row for all work together, then one row per project (most time first), jobs as bars across 24 hours
+  lastDay = d; drawTimeline();
+}
+let lastDay = null, tlAll = false, lastOpen = "";
+try { tlAll = localStorage.getItem("tinyPal.timelineAll") === "1"; } catch {}
+function drawTimeline() {
+  const d = lastDay;
+  if (!d) return;
+  const mins = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+  const nowM = mins(new Date().toTimeString().slice(0, 5));
   const open = new Set([...liveDetail.values()].filter(p => p.st !== "sleeping").map(p => p.key));
   const pct = hm => mins(hm) / 1440 * 100, nowPct = nowM / 1440 * 100;
-  const places = [...d.places].sort((a, b) => b.active - a.active), shown = places.slice(0, innerHeight <= 820 && innerWidth > 900 ? 3 : 5);
+  const bar = (a, b, extra = "") => `<i ${extra} style="left:${pct(a)}%;width:${Math.max(.2, pct(b) - pct(a))}%"></i>`;
+  const nowLine = `<span class="now" style="left:${nowPct}%"></span>`;
+  const places = [...d.places].sort((a, b) => b.active - a.active);
+  const limit = innerHeight <= 820 && innerWidth > 900 ? 3 : 5;
+  const shown = tlAll ? places : places.slice(0, limit);
+  // all projects together: merge every stretch of work into one line, so gaps are real breaks
+  const spans = d.sessions.flatMap(s => s.spans || [[s.from, s.to]]).map(([a, b]) => [mins(a), mins(b)]).sort((x, y) => x[0] - y[0]);
+  const merged = [];
+  for (const [a, b] of spans) { const last = merged[merged.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else merged.push([a, b]); }
+  const hm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const allRow = merged.length ? `<span class="tl-name all"><b>รวม</b><small>${fmt(d.wall ?? d.active)}</small></span><div class="tl-track all">${merged.map(([a, b]) => bar(hm(a), hm(b), `title="${hm(a)}–${hm(b)}"`)).join("")}${nowLine}</div>` : "";
   const rows = shown.map(p => {
     const jobs = d.sessions.filter(s => s.place === p.place);
-    const bars = jobs.flatMap(s => (s.spans || [[s.from, s.to]]).map(([a, b]) => `<i class="${open.has(s.key) ? "on" : ""}" style="left:${pct(a)}%;width:${Math.max(.2, pct(b) - pct(a))}%" title="${esc(s.name)} ${a}–${b}"></i>`)).join("");
-    return `<span class="tl-name"><b title="${esc(p.place)}">${esc(p.place)}</b><small>${fmt(p.active)}</small></span><div class="tl-track">${bars}<span class="now" style="left:${nowPct}%"></span></div>`;
+    const bars = jobs.flatMap(s => (s.spans || [[s.from, s.to]]).map(([a, b]) =>
+      bar(a, b, `class="${open.has(s.key) ? "on" : ""}" ${liveDetail.has(s.key) ? `data-key="${esc(s.key)}"` : ""} title="${esc(s.name)} ${a}–${b}"`))).join("");
+    return `<span class="tl-name"><b title="${esc(p.place)}">${esc(p.place)}</b><small>${fmt(p.active)}</small></span><div class="tl-track">${bars}${nowLine}</div>`;
   }).join("");
-  const more = places.length > shown.length ? `<span class="tl-name"><small>และอีก ${places.length - shown.length} โปรเจค</small></span><span></span>` : "";
   // tools' own sessions (claude-mem observer and the like): one quiet line, not counted above
   const bg = (d.background || []).map(b => `${esc(b.background === "headless" ? "สคริปต์" : b.background)} ${b.sessions} งาน ${fmt(b.active)}`).join(" · ");
   const bgRow = bg ? `<span class="tl-name"><small title="งานที่เครื่องมือรันเอง ไม่ได้นับรวมด้านบน">เบื้องหลัง: ${bg}</small></span><span></span>` : "";
-  const axis = `<span></span><div class="tl-axis">${[0, 3, 6, 9, 12, 15, 18, 21, 24].map(h => `<span style="left:${h / 24 * 100}%">${String(h).padStart(2, "0")}:00</span>`).join("")}</div>`;
-  $("timeline").innerHTML = rows ? rows + more + bgRow + axis : '<p class="empty">วันนี้ยังไม่มีงาน</p>';
+  const ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24].filter(h => Math.abs(h * 60 - nowM) > 45);
+  const axis = `<span></span><div class="tl-axis">${ticks.map(h => `<span class="${h === 0 ? "first" : h === 24 ? "last" : ""}" style="left:${h / 24 * 100}%">${String(h).padStart(2, "0")}:00</span>`).join("")}<span class="now-t" style="left:${nowPct}%">${hm(nowM)}</span></div>`;
+  $("timeline").innerHTML = rows ? allRow + rows + bgRow + axis : '<p class="empty">วันนี้ยังไม่มีงาน</p>';
+  // more projects than fit: a button shows them all (remembered on this browser)
+  const more = $("tlMore"), hidden = places.length - Math.min(places.length, limit);
+  more.hidden = hidden <= 0;
+  more.innerHTML = tlAll ? `ย่อ ${icon("up")}` : `อีก ${hidden} โปรเจค ${icon("down")}`;
+  more.setAttribute("aria-expanded", String(tlAll));
 }
+$("tlMore").onclick = () => { tlAll = !tlAll; try { localStorage.setItem("tinyPal.timelineAll", tlAll ? "1" : "0"); } catch {} drawTimeline(); };
+// a bar of a job that is still open opens the same card as its orb
+$("timeline").addEventListener("click", e => {
+  const i = e.target.closest("i[data-key]");
+  if (i && liveDetail.has(i.dataset.key)) openCard(window.tinyPalLive, liveDetail.get(i.dataset.key));
+});
 loadToday(); setInterval(loadToday, 30000);
 let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(loadToday, 300); }); // timeline rows follow the window height
 
@@ -335,10 +391,13 @@ const fsBtn = $("fsBtn");
 if (document.fullscreenEnabled) {
   fsBtn.hidden = false;
   fsBtn.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
-  document.addEventListener("fullscreenchange", () => {
-    fsBtn.textContent = document.fullscreenElement ? "ออกจากเต็มจอ" : "เต็มจอ";
-    fsBtn.classList.toggle("on", !!document.fullscreenElement);
-  });
+  const paintFs = () => {
+    const on = !!document.fullscreenElement, tip = on ? "ออกจากเต็มจอ (Esc)" : "เต็มจอ ซ่อนแถบเบราว์เซอร์";
+    fsBtn.innerHTML = icon(on ? "shrink" : "expand");
+    fsBtn.dataset.tip = tip; fsBtn.setAttribute("aria-label", tip);
+  };
+  paintFs();
+  document.addEventListener("fullscreenchange", paintFs);
 }
 </script>
 </body>

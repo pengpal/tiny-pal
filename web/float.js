@@ -8,7 +8,9 @@
   let pip = null, spot = null;
 
   const paint = () => buttons.forEach(b => {
-    b.textContent = pip ? "เรียกกลับมา" : "ลอยบนจอ";
+    const tip = !b.disabled ? (pip ? "เรียก P.A.L. กลับมาที่หน้านี้" : "ลอย P.A.L. ไว้บนสุดของจอ") : b.dataset.tip;
+    b.innerHTML = icon("float");
+    b.dataset.tip = tip; b.setAttribute("aria-label", tip);
     b.classList.toggle("on", !!pip);
   });
 
@@ -52,8 +54,8 @@
   document.querySelectorAll("[data-voice]").forEach(host => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "float-btn";
-    if (!can) { b.disabled = true; b.title = "ใช้ได้ใน Chrome หรือ Edge"; }
+    b.className = "float-btn ic-btn";
+    if (!can) { b.disabled = true; b.dataset.tip = "ลอยบนจอใช้ได้ใน Chrome หรือ Edge"; }
     b.onclick = () => pip ? pip.close() : open();
     host.before(b);
     buttons.push(b);

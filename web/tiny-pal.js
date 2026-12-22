@@ -3,8 +3,8 @@ const HOLO = {
   work: ["#E9FEFF", "#5CEBFF", "#0B6F92"], done: ["#FFFCE6", "#FFE45C", "#8F7408"],
   wait: ["#FFF1E8", "#FF9A66", "#962F0A"], sleep: ["#E2E6FF", "#8C96D8", "#34407A"],
 };
-const BEAM = { work: "#00E5FF", done: "#FFE45C", wait: "#FF7A3D", sleep: "#5E6AA8" };
-const LAMP = { work: "#39FF9E", done: "#FFE45C", wait: "#FF7A3D", sleep: "#5E6AA8" };
+const BEAM = { work: "#00E5FF", done: "#FFE45C", wait: "#FF7A3D", sleep: "#7C86C4" };
+const LAMP = { work: "#39FF9E", done: "#FFE45C", wait: "#FF7A3D", sleep: "#7C86C4" };
 const NS = "http://www.w3.org/2000/svg";
 
 // window edge: neon outline with heavier HUD corners, follows the cut corners
@@ -169,6 +169,9 @@ document.head.append(style);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const orbs = [];
 const DOT = { working: "#39FF9E", waiting: "#FF7A3D", done: "#FFE45C", sleeping: "#7C86C4" };
+// a state mark that differs by shape as well as colour, so people who cannot tell orange from green or yellow still can:
+// working diamond · waiting triangle · done circle · resting short bar
+const mark = st => `<i class="mk mk-${st}" style="--k:${DOT[st] || DOT.sleeping}" aria-hidden="true"></i>`;
 const SAY = { working: "กำลังทำ", waiting: "รอตอบ", done: "เพิ่งเสร็จ", sleeping: "พัก" };
 // waiting comes in two kinds: a question to answer, or a tool call to allow (wf = "approval")
 const sayOf = s => s.st === "waiting" && s.wf === "approval" ? "รอกดอนุญาต" : SAY[s.st];
@@ -179,10 +182,82 @@ const taskParts = task => {
   if (m) return [VERB[m[1]] || m[1], m[2]];
   return /^[\w.-]+_[\w.-]+$/.test(t) ? ["ใช้เครื่องมือ", t] : ["", t]; // a bare tool name such as some_tool_name
 };
+// line icons in the HUD's angular style (square caps, mitred corners), drawn inline so nothing loads from the web
+const ICON_PATHS = {
+  expand: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+  shrink: "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5",
+  float: "M3 5h18v14H3zM12 12h6v4h-6z",
+  sound: "M4 9h4l5-4v14l-5-4H4zM16.5 9.5q1.5 1.2 1.5 2.5t-1.5 2.5M18.5 6.5q3 2.3 3 5.5t-3 5.5",
+  mute: "M4 9h4l5-4v14l-5-4H4zM16 9.5l5 5M21 9.5l-5 5",
+  settings: "M4 7h9M17 7h3M4 17h3M11 17h9M13 5h4v4h-4zM7 15h4v4H7z",
+  chat: "M7 4h13v11h-9l-5 4v-4H4V7zM8 9h8M8 12h5",
+  info: "M12 3l9 9-9 9-9-9zM12 11v5M12 7.5v1",
+  close: "M6 6l12 12M18 6L6 18",
+  down: "M6 9l6 6 6-6", up: "M6 15l6-6 6 6",
+  jobs: "M4 6h16M4 12h16M4 18h10",
+  bolt: "M13 3L5 14h6l-1 7 8-11h-6z",
+  folder: "M3 6h6l2 2h10v11H3z",
+  read: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7",
+  search: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM15.5 15.5L21 21",
+  edit: "M4 20l1-5L15 5l4 4L9 19zM13 7l4 4",
+  write: "M6 3h9l4 4v14H6zM14 3v5h5M12.5 11v6M9.5 14h6",
+  run: "M3 5h18v14H3zM7 10l3 2-3 2M12 15h5",
+  web: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3q4 4 4 9t-4 9q-4-4-4-9t4-9z",
+  agent: "M9 2h6v5H9zM3 17h6v5H3zM15 17h6v5h-6zM12 7v5M6 17v-3h12v3",
+  todo: "M4 6l2 2 3-3M11 7h9M4 15l2 2 3-3M11 16h9",
+  skill: "M12 3v5M12 16v5M3 12h5M16 12h5M7 7l2.5 2.5M14.5 14.5L17 17M17 7l-2.5 2.5M9.5 14.5L7 17",
+  start: "M7 5l12 7-12 7z", stop: "M6 6h12v12H6z",
+};
+const icon = (name, label = "") =>
+  `<svg class="ic" viewBox="0 0 24 24" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><path d="${ICON_PATHS[name] || ICON_PATHS.bolt}"/></svg>`;
+const VERB_ICON = { Read: "read", Grep: "search", Glob: "search", WebSearch: "search", Edit: "edit", Write: "write", Bash: "run", WebFetch: "web", Task: "agent", Agent: "agent", TodoWrite: "todo", Skill: "skill", AskUserQuestion: "chat", ToolSearch: "search" };
+// "Edit: menu.html" as an icon (its name on hover) and the target, for lists where words pile up
+const taskHTML = task => {
+  const t = String(task || ""), m = t.match(/^(\w+):\s*(.*)$/);
+  const [verb, rest] = taskParts(t);
+  if (!verb) return esc(rest);
+  const ic = m ? VERB_ICON[m[1]] || "bolt" : "bolt";
+  return `<span class="verb" data-tip="${esc(verb)}">${icon(ic, esc(verb))}</span>${esc(rest)}`;
+};
 const taskText = task => { const [v, rest] = taskParts(task); return v ? `${v} ${rest}`.trim() : rest; };
 const goLabel = s => s.st !== "waiting" ? "ไปที่ thread" : s.wf === "approval" ? "ไปอนุญาต" : "ไปตอบ";
 const kTok = n => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}K`; // 88K, 400K, 1M
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// bottom strip: what the character is busy with in words, then a count per state with its shape mark
+// (the small window keeps only the counts, and names the most urgent one)
+const STRIP = { wait: s => s?.wf === "approval" ? "รออนุญาต" : "รอคนตอบ", done: () => "เพิ่งเสร็จ", work: () => "กำลังทำ", sleep: () => "พักอยู่" };
+const ORDER = ["waiting", "done", "working", "sleeping"];
+const SHORT = { waiting: "รอตอบ", done: "เสร็จ", working: "ทำอยู่", sleeping: "พัก" };
+function paintStrip(win, sessions) {
+  const hud = win.querySelector(".hud");
+  if (!hud) return;
+  const count = st => sessions.filter(o => o.st === st).length;
+  const sts = ORDER.filter(count);
+  hud.innerHTML = `<span class="say">${(STRIP[win.dataset.state] || STRIP.sleep)(sessions[0])}</span>`
+    + `<span class="n" aria-label="${sts.map(st => `${SAY[st]} ${count(st)}`).join(" ")}">${sts.map((st, i) => `<span>${mark(st)}${count(st)}${i === 0 ? `<small>${SHORT[st]}</small>` : ""}</span>`).join("")}</span>`;
+}
+// large window: the open jobs beside the character, waiting ones first; a row opens the same card as its orb
+function paintSide(win, sessions) {
+  if (win.dataset.layout === "full") return;
+  let side = win.querySelector(".jobs-side");
+  if (!side) {
+    side = document.createElement("div");
+    side.className = "jobs-side";
+    side.addEventListener("click", e => {
+      const li = e.target.closest("li[data-key]");
+      const s = li && (win._sessions || []).find(o => o.key === li.dataset.key);
+      if (s) openCard(win, win === live ? liveDetail.get(s.key) || s : s);
+    });
+    win.append(side);
+  }
+  const rank = o => ORDER.indexOf(o.st);
+  const busy = sessions.filter(o => o.st !== "sleeping").sort((a, b) => rank(a) - rank(b)), rest = sessions.length - busy.length, MAX = 5;
+  const row = o => `<li class="${o.st === "waiting" ? "w" : ""}" data-key="${esc(o.key)}" title="${esc(o.name)}">${mark(o.st)}<b>${esc(o.name)}</b><span class="t">${o.st === "waiting" ? sayOf(o) : o.task ? taskHTML(o.task) : SAY[o.st]}</span></li>`;
+  side.innerHTML = `<h3>งานที่เปิดอยู่<span>${sessions.length} งาน</span></h3>`
+    + (busy.length ? `<ul>${busy.slice(0, MAX).map(row).join("")}</ul>${busy.length > MAX ? `<div class="more">อีก ${busy.length - MAX} งาน</div>` : ""}` : '<div class="more none">ไม่มีงานที่ทำอยู่</div>')
+    + (rest ? `<div class="rest">${mark("sleeping")} พัก ${rest} งาน</div>` : "");
+}
 
 function setup(win, wi) {
   const state = win.dataset.state;
@@ -190,6 +265,10 @@ function setup(win, wi) {
   stage.querySelector(".body").innerHTML = nebula(state, wi, win.dataset.mood || "");
 
   const sessions = JSON.parse(win.dataset.sessions || "[]");
+  sessions.forEach((s, i) => { s.key ??= `demo${wi}-${i}`; });
+  win._sessions = sessions;
+  paintStrip(win, sessions);
+  paintSide(win, sessions);
   const back = document.createElementNS(NS, "svg");
   const front = document.createElementNS(NS, "svg");
   [back, front].forEach(el => { el.setAttribute("class", "layer"); el.setAttribute("width", 1); el.setAttribute("height", 1); });
@@ -223,8 +302,7 @@ function setup(win, wi) {
 
   // projector pedestal and light beam, always the furthest-back layer
   const c = BEAM[state];
-  const n = sessions.length, busy = sessions.filter(o => o.st === "working").length;
-  const big = `${busy}/${n}`, label = "ACTIVE";
+  const n = sessions.length;
   // gauge split into one segment per session, coloured by its state
   // one segment per session, except that all resting sessions share one grey stretch at the end
   const ord = [...sessions.filter(o => o.st !== "sleeping"), ...sessions.filter(o => o.st === "sleeping")];
@@ -251,13 +329,11 @@ function setup(win, wi) {
     <ellipse cx="0" cy="70" rx="59" ry="11.4" fill="none" stroke="${c}" stroke-width="4" opacity=".1"/>
     ${segs}
     <!-- accent sweep and inner segmented ring turning the other way -->
-    <ellipse class="sweep" cx="0" cy="70" rx="51" ry="9.9" fill="none" stroke="${state === "wait" ? "#fff" : "#FF6A3D"}" stroke-width="2.5" pathLength="100" stroke-dasharray="7 93" filter="url(#pglow${wi})"/>
+    <ellipse class="sweep" cx="0" cy="70" rx="51" ry="9.9" fill="none" stroke="#fff" stroke-width="2.5" pathLength="100" stroke-dasharray="7 93" filter="url(#pglow${wi})"/>
     <ellipse class="rev" cx="0" cy="69" rx="42" ry="8.1" fill="none" stroke="${c}" stroke-width="1.6" pathLength="100" stroke-dasharray="9 3.5" opacity=".9"/>
     <ellipse cx="0" cy="68" rx="30" ry="5.8" fill="${c}" opacity=".85" filter="url(#pglow${wi})"/>
     <ellipse cx="0" cy="68" rx="18" ry="3.2" fill="#fff" opacity=".85"/>
-    <text x="-80" y="75" text-anchor="end" font-family="Chakra Petch" font-weight="700" font-size="15" fill="${c}">${big}</text>
-    <text x="-80" y="88" text-anchor="end" font-family="Chakra Petch" font-size="10" fill="${c}" opacity=".7" letter-spacing=".08em">${label}</text>
-    <text class="rate" x="-80" y="101" text-anchor="end" font-family="Chakra Petch" font-size="10" fill="${c}" opacity=".7">${win.dataset.rate ? `${win.dataset.rate} ครั้ง/นาที` : ""}</text>`;
+    <text class="rate" x="-80" y="90" text-anchor="end" font-family="Chakra Petch" font-size="10" fill="${c}" opacity=".7">${win.dataset.rate ? `${win.dataset.rate} ครั้ง/นาที` : ""}</text>`;
   stage.prepend(pad);
 
   const fx = stage.querySelector(".fx");
@@ -309,7 +385,6 @@ function liveView(people, conflicts = []) {
     work: working > 1 ? `ทำอยู่ ${working} งาน${subs ? ` มีตัวช่วยอีก ${subs} ตัว` : ""}` : `${main.name}${subs ? ` เรียกตัวช่วยมา ${subs} ตัว` : ""}`,
     sleep: oldDone ? `${main.name} เสร็จไปแล้ว พักก่อนนะ` : "ไม่มีงานเหลือ พักก่อนนะ",
   }[state];
-  const hud = { work: "SYS ONLINE", done: "TASK COMPLETE", wait: main?.wf === "approval" ? "APPROVAL REQUIRED" : "INPUT REQUIRED", sleep: "STANDBY" }[state];
   const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp, age, model }) => ({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp, age, model }));
   return {
     state, sessions, waitKey: main && main.st === "waiting" ? main.key : "",
@@ -317,7 +392,7 @@ function liveView(people, conflicts = []) {
     sig: JSON.stringify([state, say, moodOf(sessions, conflicts).key, sessions.map(({ name, st, subs, key, wf }) => [name, st, subs, key, wf])]),
     html: `<div class="bubble"><span class="txt">${esc(say)}</span>${state === "wait" ? `<button type="button" data-key="${esc(main.key)}">${goLabel(main)}</button>` : ""}</div>
       <div class="stage">${state === "wait" ? '<div class="ring"></div><div class="ring r2"></div>' : ""}${state === "done" ? '<svg class="layer fx" width="1" height="1"></svg>' : ""}${state === "sleep" ? '<span class="z">z</span><span class="z b">z</span><span class="z c">Z</span>' : ""}<div class="body"></div></div>
-      <div class="hud"><span>${hud}</span><span>${waiting ? `รอ ${waiting} งาน` : `${list.length} งาน`}</span></div>`,
+      <div class="hud"></div>`,
   };
 }
 
@@ -331,12 +406,13 @@ function paintLive(v) {
   // the reason can change while the mood stays (more hours, today's numbers just loaded): update it every poll
   window.tinyPalMood = v.mood;
   const moodLine = document.getElementById("mood"); // full screen: shown under today's numbers
-  if (moodLine && v.mood) moodLine.innerHTML = `<b>อารมณ์วันนี้: ${esc(v.mood.name)}</b> ${esc(v.mood.why)}`;
+  if (moodLine && v.mood) moodLine.innerHTML = `<b>อารมณ์ตอนนี้: ${esc(v.mood.name)}</b> ${esc(v.mood.why)}`;
   const openKey = live.querySelector(".card.pop")?.dataset.key;
   if (v.sig === lastSig) {
     setScan(live, v.scanning, lead?.task, lead?.name);
     const open = liveDetail.get(openKey), dd = live.querySelector(".card.pop .wrap");
     if (open && dd) dd.textContent = taskText(open.task) || "-"; // keep the open card current
+    paintSide(live, v.sessions); // and the list beside the character (large window)
     return;
   }
   if (+(live.dataset.hold || 0) > Date.now()) return; // an answer is on screen: repaint on a later poll
@@ -368,8 +444,8 @@ function setScan(win, on, task, name) {
   const short = what.length > 16 ? what.slice(0, 15) + "…" : what;
   win.querySelectorAll(".scantext").forEach(t => t.textContent = short);
   win.querySelectorAll(".scantool").forEach(t => t.textContent = tool.toUpperCase());
-  const hud = win.querySelector(".hud span");
-  if (hud) hud.textContent = "SCANNING";
+  const hud = win.querySelector(".hud .say");
+  if (hud) hud.textContent = /Grep|Glob|Search/.test(tool) ? "กำลังค้น" : "กำลังอ่าน";
   const txt = win.querySelector(".bubble .txt");
   if (txt && name && !txt.dataset.orig) txt.textContent = `${name} ${/Grep|Glob|Search/.test(tool) ? "กำลังค้น" : "กำลังอ่าน"} ${what}`;
 }
@@ -389,7 +465,7 @@ async function pollPace() {
     const d = await (await fetch("/api/today", { cache: "no-store" })).json();
     today = d;
     const moodLine = document.getElementById("mood"); // today's numbers just came in: give the mood line its real reason now, not on the next poll
-    if (moodLine && liveDetail.size) { const m = moodOf([...liveDetail.values()], window.tinyPalConflicts || []); window.tinyPalMood = m; moodLine.innerHTML = `<b>อารมณ์วันนี้: ${esc(m.name)}</b> ${esc(m.why)}`; }
+    if (moodLine && liveDetail.size) { const m = moodOf([...liveDetail.values()], window.tinyPalConflicts || []); window.tinyPalMood = m; moodLine.innerHTML = `<b>อารมณ์ตอนนี้: ${esc(m.name)}</b> ${esc(m.why)}`; }
     const now = Date.now();
     toolSamples.push([now, d.tools]);
     while (toolSamples.length > 2 && now - toolSamples[1][0] >= 60000) toolSamples.shift();
@@ -463,14 +539,15 @@ function introduce() {
   const txt = live.querySelector(".bubble .txt");
   if (!txt) return;
   txt.textContent = INTRO;
+  live.classList.add("aside"); // a greeting: hide the go button until the real status comes back
   live.dataset.hold = String(Date.now() + 6000);
-  setTimeout(() => { lastSig = ""; }, 6000); // repaint with the real status on the next poll
+  setTimeout(() => { lastSig = ""; live.classList.remove("aside"); poll(); }, 6000); // repaint with the real status on the next poll
 }
 if (live) { poll().then(introduce); setInterval(poll, 4000); pollPace(); setInterval(pollPace, 4000); }
 window.tinyPalPoll = () => { poll(); pollPace(); }; // float.js runs this from the floating window, whose timers are not slowed down
 
 // ---- tap an orb: detail card, or a one-line note in the bubble on a narrow screen ----
-const NARROW = 300;
+const NARROW = 300, WIDE = 500;
 async function goTo(key, note) {
   if (!key) { note("ร่างตัวอย่าง ยังไม่มี thread จริง"); return; }
   try {
@@ -574,12 +651,15 @@ function drawLeader(leader) {
 const sizeLabel = document.querySelector(".now-size");
 const onResize = entries => entries.forEach(({ target: win }) => {
   const w = win.clientWidth, h = win.clientHeight;
-  win.dataset.tier = w < NARROW ? "small" : "medium";
-  win.style.setProperty("--k", Math.max(.6, Math.min(+(win.dataset.kmax || 1.3), w / 340, h / 260)).toFixed(3));
+  const tier = w < NARROW ? "small" : w >= WIDE && h >= 300 && win.dataset.layout !== "full" ? "large" : "medium";
+  win.dataset.tier = tier;
+  // large: the character has the left 60%, so it scales to that part and its orbs stay clear of the list
+  const kw = tier === "large" ? w * .6 : w, kmax = tier === "large" ? 1.05 : +(win.dataset.kmax || 1.3);
+  win.style.setProperty("--k", Math.max(.6, Math.min(kmax, kw / 340, h / 260)).toFixed(3));
   if (win.dataset.tier === "small") win.querySelector(".card.pop")?.remove();
   const callout = win.querySelector(".card.callout");
   if (callout) placeCard(win, callout);
-  if (win === live && sizeLabel) sizeLabel.textContent = `ตอนนี้ ${w}×${h} · ${w < NARROW ? "จอเล็ก" : "จอกลาง"}`;
+  if (win === live && sizeLabel) sizeLabel.textContent = `ตอนนี้ ${w}×${h} · ${{ small: "จอเล็ก", medium: "จอกลาง", large: "จอใหญ่" }[tier]}`;
 });
 const ro = new ResizeObserver(onResize);
 window.tinyPalOnResize = onResize;
@@ -599,7 +679,7 @@ doc.addEventListener("click", e => {
 doc.addEventListener("pointerup", e => {
   if (e.button !== 0) return;
   const win = e.target.closest(".win");
-  if (!win || e.target.closest(".card.pop, .bubble, .live-box .sizes")) return;
+  if (!win || e.target.closest(".card.pop, .bubble, .live-box .sizes, .jobs-side")) return;
   const st = win.querySelector(".stage").getBoundingClientRect();
   const k = st.width || 1; // the stage is 1px wide, so its rendered width is the scale
   const px = (e.clientX - st.left) / k, py = (e.clientY - st.top) / k;

@@ -15,20 +15,20 @@
     <div class="sizes" role="group" aria-label="ขนาดจอ">
       <span>ขนาดจอ</span>
       <button type="button" data-w="260" data-h="220">เล็ก 260×220</button>
-      <button type="button" data-w="420" data-h="270">กลาง 420×270</button>
-      <button type="button" data-w="560" data-h="340">กลางใหญ่ 560×340</button>
+      <button type="button" data-w="360" data-h="300">กลาง 360×300</button>
+      <button type="button" data-w="560" data-h="340">ใหญ่ 560×340</button>
       <span class="now-size"></span>
       <span data-voice></span>
     </div>
     <div class="resizer"><div class="win s-sleep" id="live" data-state="sleep"></div></div>
-    <p class="live-cap"><b>ของจริง</b><span class="live-tag">LIVE</span> ลากมุมขวาล่างเพื่อย่อขยาย เหมือนหน้าต่าง PiP · กว้างไม่ถึง 300px เป็นจอเล็ก: ตัวละครย่อลง ไม่มีตัวเลขข้างแท่น กดลูกแสงแล้วชื่องานขึ้นในกล่องข้อความ · 300px ขึ้นไปเป็นจอกลาง: กดลูกแสงแล้วเปิดการ์ด · ข้อมูลจาก log ของเครื่องนี้ทุก 4 วินาที ตัวละครพูดถึงงานที่ด่วนสุด ปุ่มไปตอบเปิด thread ใน T3</p>
+    <p class="live-cap"><b>ของจริง</b><span class="live-tag">LIVE</span> ลากมุมขวาล่างเพื่อย่อขยาย เหมือนหน้าต่าง PiP · กว้างไม่ถึง 300px เป็นจอเล็ก: กล่องข้อความบรรทัดเดียว แถบล่างเหลือแค่ตัวนับ กดลูกแสงแล้วชื่องานขึ้นในกล่องข้อความ · 300px ขึ้นไปเป็นจอกลาง: แถบล่างบอกสถานะเป็นคำกับตัวนับ กดลูกแสงแล้วเปิดการ์ด · กว้าง 500px และสูง 300px ขึ้นไปเป็นจอใหญ่: ตัวละครชิดซ้าย ข้างตัวมีรายการงานที่เปิดอยู่ กดแถวแล้วเปิดการ์ด · ข้อมูลจาก log ของเครื่องนี้ทุก 4 วินาที ตัวละครพูดถึงงานที่ด่วนสุด ปุ่มไปตอบเปิด thread ใน T3</p>
   </section>
   <div class="grid">
     <figure>
       <div class="win s-work" style="--pace:1.6" data-rate="14" data-state="work" data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "working", "subs": 2, "task": "Edit: หน้าเมนู", "app": "t3-code"}, {"name": "สมุดสูตรอาหาร", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}, {"name": "จดบัญชีบ้าน", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
         <div class="bubble"><span class="txt">ทำอยู่ 3 งาน มีตัวช่วยอีก 2 ตัว</span></div>
         <div class="stage"><div class="body"></div></div>
-        <div class="hud"><span>SYS ONLINE</span><span>3 งาน</span></div>
+        <div class="hud"></div>
       </div>
       <figcaption><b>ทำงานอยู่</b> มี 3 งาน ลูกแสงเขียว 3 ลูกวนรอบตัว งานแรกมีตัวช่วย 2 ตัวเป็นประกายจิ๋ววนรอบลูกของมัน</figcaption>
     </figure>
@@ -36,7 +36,7 @@
       <div class="win s-work scanning" style="--pace:2.2" data-rate="22" data-state="work" data-sessions='[{"name":"เว็บร้านกาแฟ","st":"working","subs":0,"task":"Read: menu.html","app":"t3-code"},{"name":"สมุดสูตรอาหาร","st":"working","subs":0,"task":"Edit: สารบัญ","app":"t3-code"}]'>
         <div class="bubble"><span class="txt">เว็บร้านกาแฟ กำลังอ่านไฟล์</span></div>
         <div class="stage"><div class="body"></div></div>
-        <div class="hud"><span>SCANNING</span><span>2 งาน</span></div>
+        <div class="hud"></div>
       </div>
       <figcaption><b>อ่านไฟล์ (โหมดสแกน)</b> งานที่ตัวละครดูอยู่กำลังอ่านไฟล์หรือค้นข้อมูล ตัวละครฉายจอโฮโลแกรมออกมาข้างตัว บนจอเป็นหน้าเอกสาร มีแถบแสงสแกนกวาดขึ้นลง ตัวหยุดกระโดดเหมือนตั้งใจอ่าน</figcaption>
     </figure>
@@ -44,7 +44,7 @@
       <div class="win s-work" style="--pace:3.2" data-rate="34" data-state="work" data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "working", "subs": 5, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
         <div class="bubble"><span class="txt">เว็บร้านกาแฟ เรียกตัวช่วยมา 5 ตัว</span></div>
         <div class="stage"><div class="body"></div></div>
-        <div class="hud"><span>SYS ONLINE</span><span>1 งาน</span></div>
+        <div class="hud"></div>
       </div>
       <figcaption><b>ตัวช่วยเยอะ</b> งานเดียวแต่เรียกตัวช่วย 5 ตัว ประกายรอบลูกแสงเยอะจนวุ่น</figcaption>
     </figure>
@@ -52,7 +52,7 @@
       <div class="win s-done" style="--pace:1" data-rate="7" data-state="done" data-sessions='[{"name": "สมุดสูตรอาหาร", "st": "done", "subs": 0, "task": "จัดหน้าพิมพ์ A6 เสร็จ", "app": "t3-code"}, {"name": "เว็บร้านกาแฟ", "st": "working", "subs": 1, "task": "Edit: หน้าเมนู", "app": "t3-code"}, {"name": "จดบัญชีบ้าน", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
         <div class="bubble"><span class="txt">สมุดสูตรอาหาร เสร็จแล้ว!</span></div>
         <div class="stage"><svg class="layer fx" width="1" height="1"></svg><div class="body"></div></div>
-        <div class="hud"><span>TASK COMPLETE</span><span>เหลือ 2 งาน</span></div>
+        <div class="hud"></div>
       </div>
       <figcaption><b>งานเสร็จ</b> ตีลังกา ลูกของงานที่เสร็จเป็นสีเหลืองและใหญ่ขึ้น อีกสองงานยังเขียว</figcaption>
     </figure>
@@ -60,7 +60,7 @@
       <div class="win s-wait" style="--pace:0.6" data-rate="2" data-state="wait" data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "waiting", "subs": 0, "task": "ถามว่าใช้สีหลักสีไหนดี", "app": "t3-code"}, {"name": "สมุดสูตรอาหาร", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
         <div class="bubble"><span class="txt">เว็บร้านกาแฟ รอตอบอยู่</span><button type="button">ไปตอบ</button></div>
         <div class="stage"><div class="ring"></div><div class="ring r2"></div><div class="body"></div></div>
-        <div class="hud"><span>INPUT REQUIRED</span><span>รอ 1 งาน</span></div>
+        <div class="hud"></div>
       </div>
       <figcaption><b>รอตอบ</b> ตัวละครชูลูกแสงสีส้มของงานที่รอตอบไว้ข้างหน้า ตัวพองสั่น ขอบจอกะพริบ กดปุ่มแล้วไปที่ thread นั้น</figcaption>
     </figure>
@@ -68,7 +68,7 @@
       <div class="win s-sleep" style="--pace:0.4" data-rate="0" data-state="sleep" data-sessions='[{"name": "สมุดสูตรอาหาร", "st": "sleeping", "subs": 0, "task": "", "app": "t3-code"}, {"name": "จดบัญชีบ้าน", "st": "sleeping", "subs": 0, "task": "", "app": "t3-code"}]'>
         <div class="bubble"><span class="txt">ไม่มีงานเหลือ พักก่อนนะ</span></div>
         <div class="stage"><span class="z">z</span><span class="z b">z</span><span class="z c">Z</span><div class="body"></div></div>
-        <div class="hud"><span>STANDBY</span><span>ว่าง</span></div>
+        <div class="hud"></div>
       </div>
       <figcaption><b>ว่าง</b> งานที่พักเป็นลูกเล็กสีหม่นจาง ๆ ลอยอยู่ไกล ๆ ตัวละครหลับ</figcaption>
     </figure>
@@ -76,7 +76,7 @@
       <div class="win s-work" style="--pace:1.6" data-rate="14" data-state="work" data-sessions='[{"name":"เว็บร้านกาแฟ","st":"working","subs":1,"task":"Edit: หน้าเมนู","app":"t3-code"},{"name":"จดบัญชีบ้าน","st":"working","subs":0,"task":"Read: บัญชีเดือนนี้","app":"t3-code"}]'>
         <div class="bubble"><span class="txt">ทำอยู่ 2 งาน</span></div>
         <div class="stage"><div class="body"></div></div>
-        <div class="hud"><span>SYS ONLINE</span><span>2 งาน</span></div>
+        <div class="hud"></div>
       </div>
       <figcaption><b>จอแคบ</b> กว้างไม่ถึง 300px กดลูกแสงแล้วไม่เปิดการ์ด ชื่องานกับสถานะขึ้นในกล่องข้อความด้านบนแทน</figcaption>
     </figure>
