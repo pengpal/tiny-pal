@@ -43,6 +43,20 @@ python3 server.py
 
 ปิด server ด้วย Ctrl+C
 
+### ให้เปิดเองตอนเปิดเครื่อง (macOS)
+
+ไม่ต้องเปิด Terminal ค้างไว้ เปิดเครื่องแล้ว P.A.L. พร้อมใช้เลย ถ้า server ล่มก็เปิดใหม่เอง (ใช้ launchd ของ macOS)
+
+```sh
+sh launchd/install.sh          # ติดตั้ง ย้ายโฟลเดอร์แล้วรันซ้ำได้
+sh launchd/install.sh remove   # เลิกใช้ กลับไปเปิดเองใน Terminal
+```
+
+- ปิด server ที่เปิดใน Terminal ก่อน ไม่งั้นสคริปต์จะบอกว่า port 8743 ไม่ว่าง
+- log อยู่ที่ `~/Library/Logs/tiny-pal.log`
+- อัปเดตเองด้วย `git pull` แล้วสั่ง `launchctl kickstart -k gui/$(id -u)/com.tiny-pal.server` ให้ server เปิดใหม่
+- ถ้าวางโฟลเดอร์ไว้ใน Documents, Desktop, Downloads หรือ iCloud macOS อาจไม่ให้โปรแกรมเบื้องหลังอ่านไฟล์ในนั้น ถ้าหน้าไม่ขึ้นให้ดู log หรือย้ายโฟลเดอร์ไปที่อื่น เช่น `~/tiny-pal` แล้วรันสคริปต์ใหม่
+
 `python3 agent_log.py` พิมพ์งานที่เปิดอยู่ในหน้าต่าง terminal ครั้งเดียว
 
 ## ตั้งค่า (ไม่ตั้งก็ได้)
@@ -62,4 +76,5 @@ cp config.example.json config.json
 
 - `server.py` ส่งหน้าเว็บกับข้อมูล (`/api/status` งานที่เปิดอยู่ · `/api/today` สรุปวันนี้)
 - `agent_log.py` อ่าน log
+- `launchd/` ให้ server เปิดเองตอนเปิดเครื่องบน macOS
 - `web/` หน้าเว็บ: `tiny-pal.js` ตัวละคร ลูกแสง การ์ด · `voice.js` เสียงกับช่องถาม · `float.js` หน้าต่างลอย
