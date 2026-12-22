@@ -19,6 +19,16 @@
   addEventListener("pointerdown", unlock, { capture: true });
   addEventListener("keydown", unlock, { capture: true });
   const ready = () => ctx && ctx.state === "running";
+  // every sound goes through one master gain, so turning sound off also silences what is already queued
+  let master = null;
+  const masterOut = () => {
+    if (!master) { master = ctx.createGain(); master.gain.value = cfg.on ? 1 : 0; master.connect(ctx.destination); }
+    return master;
+  };
+  function applyOn() {
+    if (master) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(cfg.on ? 1 : 0, ctx.currentTime); }
+    if (!cfg.on) busyUntil = 0;
+  }
 
   // how each mood sounds: base pitch (Hz), gap between syllables (s), pitch drift across the sentence
   const MOOD = {
@@ -81,7 +91,7 @@
     }
     const m = MOOD[mood] || MOOD.work, n = syllables(text);
     let t0 = Math.max(ctx.currentTime + .02, busyUntil);
-    const out = ctx.createGain(); out.gain.value = cfg.volume * .35; out.connect(ctx.destination);
+    const out = ctx.createGain(); out.gain.value = cfg.volume * .35; out.connect(masterOut());
     if (signal) t0 += chime(mood, t0, out);
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400; lp.Q.value = .7; lp.connect(out);
     for (let i = 0; i < n; i++) {
@@ -322,17 +332,30 @@
   window.companionAsk = ask; // for testing from the console
 
   // ---- settings: one button plus a small panel, wherever the page puts [data-voice] ----
+  function syncInputs() {
+    document.querySelectorAll(".voice-panel [data-k]").forEach(el => {
+      const k = el.dataset.k;
+      if (el.type === "checkbox") el.checked = !!cfg[k]; else el.value = cfg[k];
+    });
+  }
+  // another tab of tiny-pal changed the settings (sound off in the full screen, say): follow it here too
+  addEventListener("storage", e => {
+    if (e.key !== KEY) return;
+    try { cfg = { ...DEFAULTS, ...JSON.parse(e.newValue || "{}") }; } catch { return; }
+    applyOn(); syncInputs(); paintButton();
+  });
   let btn = null;
   function paintButton(needTap = false) {
     if (!btn) return;
     btn.textContent = !cfg.on ? "เสียง: ปิด" : ready() ? "เสียง: เปิด" : "เสียง: แตะจอหนึ่งครั้ง";
     btn.classList.toggle("off", !cfg.on);
+    btn.setAttribute("aria-pressed", String(cfg.on));
     if (needTap) btn.classList.add("nudge"), setTimeout(() => btn.classList.remove("nudge"), 1200);
   }
   function mount(host) {
     const wrap = document.createElement("div");
     wrap.className = "voice";
-    wrap.innerHTML = `<button type="button" class="voice-btn" aria-expanded="false"></button>
+    wrap.innerHTML = `<button type="button" class="voice-btn"></button><button type="button" class="voice-more" aria-expanded="false" aria-label="ตั้งค่าเสียง" title="ตั้งค่าเสียง">ตั้งค่า</button>
       <div class="voice-panel" hidden>
         <label><input type="checkbox" data-k="on"> เปิดเสียง</label>
         <label class="row">ความดัง <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
@@ -366,13 +389,22 @@
       await ask(q);
     };
     btn = wrap.querySelector(".voice-btn");
-    const panel = wrap.querySelector(".voice-panel");
-    btn.onclick = () => { panel.hidden = !panel.hidden; btn.setAttribute("aria-expanded", String(!panel.hidden)); };
+    const panel = wrap.querySelector(".voice-panel"), more = wrap.querySelector(".voice-more");
+    // the main button turns sound on or off; the small one next to it opens the settings
+    // while it still says "tap the screen once", the tap only starts audio; it does not turn sound off
+    let justUnlock = false;
+    btn.onpointerdown = () => { justUnlock = cfg.on && !ready(); };
+    btn.onclick = () => {
+      if (justUnlock) { justUnlock = false; return; }
+      cfg.on = !cfg.on; save(); applyOn(); syncInputs(); paintButton();
+    };
+    more.onclick = () => { panel.hidden = !panel.hidden; more.setAttribute("aria-expanded", String(!panel.hidden)); };
     wrap.querySelectorAll("[data-k]").forEach(el => {
       const k = el.dataset.k;
       if (el.type === "checkbox") el.checked = !!cfg[k]; else el.value = cfg[k];
       el.oninput = () => {
         cfg[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; save(); paintButton();
+        if (k === "on") applyOn();
         if (k === "popup" && cfg.popup) askPopupPermission();
       };
     });
