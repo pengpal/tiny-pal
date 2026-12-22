@@ -40,4 +40,4 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 - With launchd: it starts at login by itself; `sh launchd/install.sh remove` turns that off. Without it: the server does not start again after a restart, so give the one command that starts it again.
 - tiny-pal checks GitHub for a new release once an hour and shows an "update" button. Setting `"update"` in `config.json` to `"auto"` installs new releases on its own, and `"off"` stops the check.
 - Settings are optional. `config.example.json` lists them. To use them, copy it to `config.json` and restart the server.
-- tiny-pal has been tested with Claude Code in the terminal and in T3 Code. With the desktop app, IDE extensions or other apps (for example Orca), sessions may not show up. If that happens, report it at https://github.com/pspapleng/tiny-pal/issues
+- tiny-pal has been tested with Claude Code in the terminal, in T3 Code and in the Code tab of the Claude desktop app (on a Mac). With IDE extensions or other apps (for example Orca), sessions may not show up. If that happens, report it at https://github.com/pspapleng/tiny-pal/issues

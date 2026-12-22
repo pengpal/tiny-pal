@@ -583,9 +583,9 @@ async function goTo(key, note) {
   if (!key) { note("ร่างตัวอย่าง ยังไม่มี thread จริง"); return; }
   try {
     const r = await (await fetch(`/open?key=${encodeURIComponent(key)}`, { method: "POST" })).json();
-    if (r.opened) { note("เปิด thread ใน T3 แล้ว"); return; }
+    if (r.opened) { note(r.app === "desktop" ? "เปิดในแอป Claude แล้ว" : "เปิด thread ใน T3 แล้ว"); return; }
     await navigator.clipboard.writeText(r.resume);
-    note("ไม่ได้เปิดใน T3 คัดลอกคำสั่ง resume ให้แล้ว");
+    note("หางานนี้ใน T3 หรือแอป Claude ไม่เจอ คัดลอกคำสั่ง resume ให้แล้ว");
   } catch { note("เปิดไม่ได้ ต้องเปิดหน้านี้ผ่าน server.py"); }
 }
 

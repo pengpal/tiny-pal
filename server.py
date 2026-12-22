@@ -32,6 +32,14 @@ T3 = Path.home() / ".t3" / "userdata"
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 # T3 thread ids: a plain uuid, or newer ones such as thread:project:<uuid>:<uuid> and thread:subagent:<hex>
 THREAD_ID = re.compile(r"^[0-9a-zA-Z:_-]{8,200}$")
+# the Claude desktop app keeps one small file per Claude Code session it started (Electron userData)
+if sys.platform == "darwin":
+    DESKTOP = Path.home() / "Library" / "Application Support" / "Claude"
+elif sys.platform == "win32":
+    DESKTOP = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "Claude"
+else:
+    DESKTOP = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "Claude"
+DESKTOP_ID = re.compile(r"^local_[A-Za-z0-9-]{1,64}$")  # the form the app's claude:// handler accepts
 
 
 # ---------- data for the pages ----------
@@ -265,7 +273,7 @@ def ask_claude(question, mood, model=None, effort=None, name=None):
 
 # ---------- T3 Code (optional) ----------
 def open_link(link):
-    """Hand a t3code:// link to the OS so the app that registered it opens."""
+    """Hand a t3code:// or claude:// link to the OS so the app that registered it opens."""
     try:
         if sys.platform == "darwin":
             subprocess.run(["open", link], check=False)
@@ -294,6 +302,26 @@ def thread_link(session_id):
     if not row or not UUID.match(env) or not THREAD_ID.match(row[0] or ""):
         return None
     return f"t3code://threads/{env}/{quote(row[0], safe='')}"
+
+
+# ---------- Claude desktop app (optional) ----------
+def desktop_link(session_id):
+    """claude:// link that opens this Claude Code session in the Claude desktop app, or None.
+    The app's files map its own session id (local_...) to the Claude Code session id (cliSessionId).
+    These links are what the app's own menus use; they are not documented, so a session the app ran
+    but that cannot be matched falls back to the app's list of sessions waiting for a person."""
+    if not UUID.match(session_id or ""):
+        return None
+    for f in (DESKTOP / "claude-code-sessions").glob("*/*/local_*.json"):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict) and d.get("cliSessionId") == session_id and DESKTOP_ID.match(d.get("sessionId") or ""):
+            return f"claude://code/continue?session={d['sessionId']}"
+    if (agent_log.live_sessions() or {}).get(session_id, {}).get("app") == "claude-desktop":
+        return "claude://code/needs-input"
+    return None
 
 
 def pending_requests():
@@ -358,12 +386,16 @@ class Handler(SimpleHTTPRequestHandler):
             return self.update()
         if url.path != "/open":
             return self.send_error(404)
-        # open the T3 thread of a session: POST /open?key=<session id>
+        # open a session where it runs: POST /open?key=<session id>
+        # T3 thread first, then the Claude desktop app; otherwise the page copies a resume command
         key = parse_qs(url.query).get("key", [""])[0]
-        link = thread_link(key)
+        link, app = thread_link(key), "t3"
+        if not link:
+            link, app = desktop_link(key), "desktop"
         if link:
             open_link(link)
-        self.send_json({"opened": bool(link), "resume": f"claude --resume {key}" if UUID.match(key) else ""})
+        self.send_json({"opened": bool(link), "app": app if link else "",
+                        "resume": f"claude --resume {key}" if UUID.match(key) else ""})
 
     def notify(self):
         # Mac notification when the browser cannot show one: POST /notify {"title", "body"}
