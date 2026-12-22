@@ -678,10 +678,12 @@ async function goTo(key, note) {
   if (!key) { note("ร่างตัวอย่าง ยังไม่มี thread จริง"); return; }
   try {
     const r = await (await fetch(`/open?key=${encodeURIComponent(key)}`, { method: "POST" })).json();
-    if (r.opened) { note(r.app === "desktop" ? "เปิดในแอป Claude แล้ว" : "เปิด thread ใน T3 แล้ว"); return; }
+    if (r.opened) { note({ desktop: "เปิดในแอป Claude แล้ว", vscode: "เปิดใน VS Code แล้ว" }[r.app] || "เปิด thread ใน T3 แล้ว"); return; }
     // could not open it where it runs: say why, so a link that stopped working after an app update gets noticed
-    const app = { "t3-code": "T3", "claude-desktop": "แอป Claude" }[r.from];
-    const why = app ? `เปิดใน ${app} ไม่ได้ (ลิงก์ของแอปอาจเปลี่ยน แจ้งได้ที่ Issues)` : "งานนี้เปิดให้ตรงไม่ได้";
+    const app = { "t3-code": "T3", "claude-desktop": "แอป Claude" }[r.from] || (/vscode/.test(r.from || "") ? "VS Code" : "");
+    // VS Code opens the link in the focused window, so it is tried only with one window open on the job's folder
+    const why = app === "VS Code" ? "เปิดใน VS Code ให้ตรงได้ตอนเปิด VS Code หน้าต่างเดียวที่โฟลเดอร์ของงานนี้"
+      : app ? `เปิดใน ${app} ไม่ได้ (ลิงก์ของแอปอาจเปลี่ยน แจ้งได้ที่ Issues)` : "งานนี้เปิดให้ตรงไม่ได้";
     if (!r.resume) { note(why); return; }
     try { await navigator.clipboard.writeText(r.resume); note(`${why} คัดลอกคำสั่ง resume ให้แทนแล้ว`); }
     catch { note(`${why} ใช้คำสั่ง ${r.resume}`); }

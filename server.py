@@ -230,11 +230,56 @@ def desktop_link(session_id):
     return None
 
 
+def session_meta(session_id):
+    """(app, folder) of a session as Claude Code writes them: the app ("t3-code", "claude-desktop", "cli", ...)
+    from the running session's file or the first lines of its log, the folder from the log. "" when unknown."""
+    app = ((agent_log.live_sessions() or {}).get(session_id) or {}).get("app") or ""
+    cwd = ""
+    for f in agent_log.PROJECTS.glob(f"*/{session_id}.jsonl"):
+        try:
+            with f.open(encoding="utf-8") as fh:
+                for _, line in zip(range(50), fh):
+                    if '"entrypoint"' in line or '"cwd"' in line:
+                        d = json.loads(line)
+                        app = app or d.get("entrypoint") or ""
+                        cwd = cwd or d.get("cwd") or ""
+                    if app and cwd:
+                        break
+        except (OSError, ValueError):
+            pass
+    return app, cwd
+
+
 def started_in(session_id):
-    """Which app runs this session, as Claude Code writes it ("t3-code", "claude-desktop", "cli", ...):
-    from the running session's file, else from the first lines of its log. "" when unknown."""
+    return session_meta(session_id)[0] if UUID.match(session_id or "") else ""
+
+
+# ---------- VS Code extension (optional) ----------
+IDE_DIR = Path.home() / ".claude" / "ide"  # <port>.lock per editor window running the Claude Code extension, written by the extension
+
+
+def vscode_link(session_id):
+    """vscode:// link (documented by Claude Code) that resumes this session in a VS Code tab, or None.
+    The link opens in whichever VS Code window has focus and starts an empty chat if the session is not
+    from that window's folder, so it is used only for a session the extension ran, while exactly one
+    VS Code window is open and that window has the session's folder."""
     if not UUID.match(session_id or ""):
-        return ""
+        return None
+    app, cwd = session_meta(session_id)
+    if "vscode" not in app or not cwd:
+        return None
+    windows = []
+    for f in IDE_DIR.glob("*.lock"):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict) and d.get("ideName") == "Visual Studio Code" and agent_log.pid_alive(d.get("pid")):
+            windows.append([str(Path(w).resolve()) for w in d.get("workspaceFolders") or [] if isinstance(w, str)])
+    here = str(Path(cwd).resolve())
+    if len(windows) != 1 or not any(here == w or here.startswith(w + os.sep) for w in windows[0]):
+        return None
+    return f"vscode://anthropic.claude-code/open?session={session_id}"
     app = ((agent_log.live_sessions() or {}).get(session_id) or {}).get("app")
     if app:
         return app
@@ -295,11 +340,13 @@ class Handler(SimpleHTTPRequestHandler):
         if url.path != "/open":
             return self.send_error(404)
         # open a session where it runs: POST /open?key=<session id>
-        # T3 thread first, then the Claude desktop app; otherwise the page copies a resume command
+        # T3 thread first, then the Claude desktop app, then VS Code; otherwise the page copies a resume command
         key = parse_qs(url.query).get("key", [""])[0]
         link, app = thread_link(key), "t3"
         if not link:
             link, app = desktop_link(key), "desktop"
+        if not link:
+            link, app = vscode_link(key), "vscode"
         if link:
             open_link(link)
         self.send_json({"opened": bool(link), "app": app if link else "", "from": started_in(key),
