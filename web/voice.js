@@ -2,9 +2,11 @@
 // load after tiny-pal.js; built with Web Audio only, nothing leaves the machine
 (() => {
   const KEY = "companion.voice";
-  const DEFAULTS = { name: "", on: true, volume: 0.6, narrate: false, morning: true, diary: true, rest: true, askClaude: false, askModel: "haiku", askEffort: "low", tap: true, quiet: false, quietFrom: "00:00", quietTo: "07:00", popup: false };
+  const DEFAULTS = { name: "", on: true, volume: 0.6, askClaude: false, askModel: "haiku", askEffort: "low", popup: false };
   let cfg = { ...DEFAULTS };
-  try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
+  // only the settings that still exist: values saved by older versions (quiet hours, say) are dropped
+  const load = raw => { const o = JSON.parse(raw || "{}"); return Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, o[k] ?? DEFAULTS[k]])); };
+  try { cfg = load(localStorage.getItem(KEY)); } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
 
   // ---- sound ----
@@ -43,13 +45,6 @@
     const plain = String(text).replace(THAI_MARKS, "").replace(/\s+/g, "");
     return Math.max(3, Math.min(18, Math.round(plain.length / 2.6)));
   };
-  const quietNow = () => {
-    if (!cfg.quiet) return false;
-    const m = d => { const [h, mm] = d.split(":").map(Number); return h * 60 + mm; };
-    const n = new Date(), now = n.getHours() * 60 + n.getMinutes(), a = m(cfg.quietFrom), b = m(cfg.quietTo);
-    return a <= b ? now >= a && now < b : now >= a || now < b;
-  };
-
   // a short signal before the babble, one tune per event, so it is clear without looking
   // done: three bell notes going up · wait: a doorbell "ding-dong" twice · stuck: two low notes going down
   const CHIME = {
@@ -81,11 +76,10 @@
   }
 
   let busyUntil = 0;
-  function speak(win, text, mood = "work", { force = false, signal = false } = {}) {
+  function speak(win, text, mood = "work", { signal = false } = {}) {
     if (!cfg.on || !text) return;
-    if (!force && quietNow()) return;
     if (!ready()) { // first tap of the page: the browser is still starting audio
-      if (ctx) ctx.resume().then(() => { paintButton(); if (ready()) speak(win, text, mood, { force, signal }); }).catch(() => {});
+      if (ctx) ctx.resume().then(() => { paintButton(); if (ready()) speak(win, text, mood, { signal }); }).catch(() => {});
       else paintButton(true);
       return;
     }
@@ -145,7 +139,7 @@
 
   // ---- what to say, and when ----
   const doing = taskText; // tiny-pal.js
-  let prev = null, prevClash = new Set(), lastNarrate = 0, narrated = "";
+  let prev = null, prevClash = new Set();
   window.onLiveView = v => {
     const live = window.tinyPalLive;
     tabTitle(v);
@@ -179,20 +173,13 @@
     if (rest(live)) return;
     morning(v, live); // again here: on the first look the audio may not have started yet
     diaryDone(live);
-    if (cfg.narrate && v.sessions[0]?.st === "working" && Date.now() - lastNarrate > 8000) {
-      const lead = v.sessions[0];
-      if (lead.task && lead.task !== narrated) {
-        narrated = lead.task; lastNarrate = Date.now();
-        speak(live, `${lead.name} ${doing(lead.task)}`, "work");
-      }
-    }
   };
 
   // first look of the day (from 05:00): how yesterday went, from the diary, and what is open now.
   // Like the rest nudge, it is marked as said only when the voice can speak.
   let morningBusy = false;
   async function morning(v, live) {
-    if (!cfg.morning || !cfg.on || quietNow() || !ready() || morningBusy) return;
+    if (!cfg.on || !ready() || morningBusy) return;
     const day = new Date().toDateString();
     try { if (localStorage.getItem(KEY + ".morning") === day) return; } catch {}
     if (new Date().getHours() < 5) return;
@@ -209,7 +196,7 @@
   // once a day, in the evening after the work has stopped for a while: the diary of today is written
   let diaryBusy = false;
   async function diaryDone(live) {
-    if (!cfg.diary || !cfg.on || quietNow() || !ready() || !today || diaryBusy) return false;
+    if (!cfg.on || !ready() || !today || diaryBusy) return false;
     if (new Date().getHours() < 18 || !today.sessions?.length || (today.idle ?? 0) < 1800) return false;
     const day = new Date().toDateString();
     try { if (localStorage.getItem(KEY + ".diary") === day) return false; } catch {}
@@ -225,10 +212,10 @@
   }
 
   // once a day, after TIRED_HOURS of AI work by the clock: suggest a break.
-  // Marked as said only when the voice can speak (sound on, not quiet hours, audio started by a tap),
+  // Marked as said only when the voice can speak (sound on, audio started by a tap),
   // so it waits for that instead of being lost for the day.
   function rest(live) {
-    if (!cfg.rest || !cfg.on || quietNow() || !ready() || !today) return false;
+    if (!cfg.on || !ready() || !today) return false;
     const h = (today.wall || 0) / 3600;
     if (h < TIRED_HOURS) return false;
     const day = new Date().toDateString();
@@ -244,13 +231,13 @@
     const n = v.sessions.filter(s => s.st === "waiting" || s.stuck || s.full).length + (v.conflicts || []).length;
     document.title = n ? `(${n}) ${baseTitle()}` : baseTitle();
   }
-  function popup(what, s, test = false) {
-    if (!test && (!cfg.popup || quietNow())) return;
-    if (!test && !document.hidden && document.hasFocus()) return; // already looking at the companion
+  function popup(what, s) {
+    if (!cfg.popup) return;
+    if (!document.hidden && document.hasFocus()) return; // already looking at the companion
     const title = `${s.name} ${what}`, body = s.task ? doing(s.task) : "กดเพื่อไปที่ thread";
     if ("Notification" in window && Notification.permission === "granted") {
       const n = new Notification(title, { body, tag: s.key, renotify: true });
-      n.onclick = () => { focus(); if (!test) goTo(s.key, () => {}); n.close(); };
+      n.onclick = () => { focus(); goTo(s.key, () => {}); n.close(); };
       return;
     }
     // the browser cannot show it: ask server.py to post a Mac notification instead (no click-through)
@@ -261,10 +248,9 @@
   }
 
   window.onCharacterTap = win => {
-    if (!cfg.tap) return;
     const text = win.querySelector(".bubble .txt")?.textContent;
     const mood = { wait: "wait", done: "done", sleep: "sleep", work: "work" }[win.dataset.state] || "work";
-    speak(win, text, mood, { force: true });
+    speak(win, text, mood);
   };
 
   // ---- ask by typing; answers come from the data already on this machine ----
@@ -292,7 +278,7 @@
     // any other wording of a prepared question
     const hit = QA && QA.find(q);
     if (hit) return QA.answer(hit);
-    return ["เรื่องนี้ยังตอบไม่ได้ ถามได้เรื่องงานในเครื่องนี้ เช่น ตอนนี้ทำอะไรอยู่ ใครรออยู่ วันนี้ทำไปเท่าไร หรือพิมพ์ชื่องาน ถ้าอยากถามได้ทุกเรื่อง เปิดให้ Claude ช่วยตอบได้ที่ปุ่มตั้งค่า", "sleep"];
+    return ["เรื่องนี้ยังตอบไม่ได้ ถามได้เรื่องงานในเครื่องนี้ เช่น ตอนนี้ทำอะไรอยู่ ใครรออยู่ วันนี้ทำไปเท่าไร หรือพิมพ์ชื่องาน ถ้าอยากถามได้ทุกเรื่อง เปิดให้ Claude ตอบได้ใต้ช่องพิมพ์", "sleep"];
   }
   // typed questions go to the local Claude Code when that setting is on (off by default; the buttons stay local and free):
   // the server sends a short snapshot of the jobs, never chat text; any topic is fine
@@ -344,29 +330,33 @@
       if (txt) txt.textContent = text;
     }
     unlock();
-    speak(win, text, mood, { force: true });
+    speak(win, text, mood);
     return text;
   }
   window.companionAsk = ask; // for testing from the console
 
-  // ---- settings: one button plus a small panel, wherever the page puts [data-voice] ----
+  // ---- settings: the speaker, and a small panel (name, volume, pop-up) wherever the page puts [data-voice] ----
+  // whether Claude answers, and with which model, is set in the chat window where it is used
   function syncInputs() {
-    document.querySelectorAll(".voice-panel [data-k]").forEach(el => {
+    document.querySelectorAll(".voice-panel [data-k], .pal-chat [data-k]").forEach(el => {
       const k = el.dataset.k;
       if (el.type === "checkbox") el.checked = !!cfg[k]; else el.value = cfg[k];
     });
+    document.querySelectorAll(".ask-model").forEach(el => el.hidden = !cfg.askClaude); // the model only matters when Claude answers
   }
   // another tab of tiny-pal changed the settings (sound off in the full screen, say): follow it here too
   addEventListener("storage", e => {
     if (e.key !== KEY) return;
-    try { cfg = { ...DEFAULTS, ...JSON.parse(e.newValue || "{}") }; } catch { return; }
+    try { cfg = load(e.newValue); } catch { return; }
     applyOn(); syncInputs(); paintButton();
   });
   let btn = null;
   function paintButton(needTap = false) {
     if (!btn) return;
     const tip = !cfg.on ? "เสียงปิดอยู่ กดเพื่อเปิด" : ready() ? "เสียงเปิดอยู่ กดเพื่อปิด" : "แตะจอหนึ่งครั้งเพื่อให้มีเสียง";
-    btn.innerHTML = icon(cfg.on ? "sound" : "mute");
+    // swap the icon only when it changes: replacing it mid-press (unlock runs on pointerdown) cancels the click
+    const ic = cfg.on ? "sound" : "mute";
+    if (btn.dataset.icon !== ic) { btn.innerHTML = icon(ic); btn.dataset.icon = ic; }
     btn.dataset.tip = tip; btn.setAttribute("aria-label", tip);
     btn.classList.toggle("need", cfg.on && !ready());
     btn.classList.toggle("off", !cfg.on);
@@ -376,33 +366,25 @@
   function mount(host) {
     const wrap = document.createElement("div");
     wrap.className = "voice";
-    wrap.innerHTML = `<button type="button" class="voice-btn ic-btn"></button><button type="button" class="voice-more ic-btn" aria-expanded="false" aria-label="ตั้งค่าเสียงและการแจ้งเตือน" data-tip="ตั้งค่าเสียงและการแจ้งเตือน">${icon("settings")}</button>
+    wrap.innerHTML = `<button type="button" class="voice-btn ic-btn"></button><button type="button" class="voice-more ic-btn" aria-expanded="false" aria-label="ตั้งค่า" data-tip="ตั้งค่า">${icon("settings")}</button>
       <div class="voice-panel" hidden>
-        <label class="row">ชื่อ <input type="text" data-k="name" maxlength="16" placeholder="ต่อท้าย P.A.L. เช่น โมจิ" aria-label="ตั้งชื่อตัวละคร"></label>
-        <label><input type="checkbox" data-k="on"> เปิดเสียง</label>
-        <label class="row">ความดัง <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
-        <p>พูดเองตอน รอตอบ รอกดอนุญาต เสร็จ ติดอยู่นาน และ</p>
-        <label><input type="checkbox" data-k="narrate"> พากย์ทุกครั้งที่งานเปลี่ยน</label>
-        <label><input type="checkbox" data-k="morning"> ตอนเช้าเล่าว่าเมื่อวานเป็นยังไง</label>
-        <label><input type="checkbox" data-k="diary"> ตอนค่ำบอกเมื่อเขียนไดอารี่ของวันเสร็จ</label>
-        <label><input type="checkbox" data-k="rest"> ชวนพักเมื่อ AI ทำงานเกิน 8 ชั่วโมงในวันเดียว</label>
-        <label><input type="checkbox" data-k="tap"> กดที่ตัวละครแล้วพูด</label>
-        <p>พิมพ์ถามเอง</p>
-        <label><input type="checkbox" data-k="askClaude"> ให้ Claude ตอบ ถามได้ทุกเรื่อง</label>
-        <label class="row">รุ่น <select data-k="askModel"><option value="haiku">Haiku ประหยัดสุด</option><option value="sonnet">Sonnet</option><option value="opus">Opus ใช้โควตามากสุด</option></select></label>
-        <label class="row">คิด <select data-k="askEffort"><option value="low">น้อย เร็ว</option><option value="medium">กลาง</option><option value="high">มาก ช้ากว่า</option></select></label>
-        <p>ส่งคำถามกับสรุปงานไปที่ Anthropic ใช้โควตา Claude ของเครื่องนี้ วันละไม่เกิน 30 ข้อ ปุ่มคำถามสำเร็จรูปตอบในเครื่อง ไม่ใช้โควตา</p>
-        <label><input type="checkbox" data-k="popup"> ป๊อปอัปตอนรอตอบหรือติดอยู่นาน (เมื่อไม่ได้ดูหน้านี้)</label>
-        <label><input type="checkbox" data-k="quiet"> เงียบช่วง</label>
-        <label class="row"><input type="time" data-k="quietFrom"> ถึง <input type="time" data-k="quietTo"></label>
-        <p>ลองฟังเสียงเตือน</p>
-        <div class="row voice-tests"><button type="button" data-try="done">เสร็จ</button><button type="button" data-try="wait">รอตอบ</button><button type="button" data-try="stuck">ติดอยู่นาน</button></div>
+        <label>ชื่อ <input type="text" data-k="name" maxlength="16" placeholder="ต่อท้าย P.A.L. เช่น โมจิ" aria-label="ตั้งชื่อตัวละคร"></label>
+        <label>ความดัง <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
+        <label><input type="checkbox" data-k="popup"> ป๊อปอัปเมื่อมีเรื่องต้องไปดู</label>
       </div>`;
     host.append(wrap);
     const form = document.createElement("form");
     form.className = "ask-bar";
     form.innerHTML = `<ul class="ask-log" hidden></ul>
       <div class="ask-row"><input type="text" placeholder="พิมพ์ถาม เช่น ใครรออยู่" aria-label="ถาม ${esc(palName())}"><button type="submit" class="ask-send">ถาม</button></div>
+      <div class="ask-claude">
+        <label><input type="checkbox" data-k="askClaude"> ให้ Claude ตอบ ถามได้ทุกเรื่อง</label>
+        <div class="ask-model" hidden>
+          <label>รุ่น <select data-k="askModel"><option value="haiku">Haiku</option><option value="sonnet">Sonnet</option><option value="opus">Opus</option></select></label>
+          <label>คิด <select data-k="askEffort"><option value="low">น้อย</option><option value="medium">กลาง</option><option value="high">มาก</option></select></label>
+        </div>
+        <p>ส่งคำถามกับสรุปงานไปที่ Anthropic ใช้โควตา Claude ของเครื่องนี้ วันละไม่เกิน 30 ข้อ</p>
+      </div>
       <div class="ask-chips"></div>
       <span class="ask-msg" aria-live="polite"></span>`;
     // the questions live in a small window that a floating chat button opens and closes, one per page.
@@ -424,7 +406,7 @@
       fab.innerHTML = icon(on ? "close" : "chat");
       fab.classList.toggle("on", on);
       fab.setAttribute("aria-expanded", String(on)); fab.setAttribute("aria-label", tip); fab.dataset.tip = tip;
-      if (on) chat.querySelector("input")?.focus();
+      if (on) chat.querySelector(".ask-row input")?.focus();
     };
     showChat(false);
     fab.onclick = () => showChat(chat.hidden);
@@ -454,8 +436,6 @@
       await ask(q, null, true);
     };
     btn = wrap.querySelector(".voice-btn");
-    const panel = wrap.querySelector(".voice-panel"), more = wrap.querySelector(".voice-more");
-    // the main button turns sound on or off; the small one next to it opens the settings
     // while it still says "tap the screen once", the tap only starts audio; it does not turn sound off
     let justUnlock = false;
     btn.onpointerdown = () => { justUnlock = cfg.on && !ready(); };
@@ -463,34 +443,31 @@
       if (justUnlock) { justUnlock = false; return; }
       cfg.on = !cfg.on; save(); applyOn(); syncInputs(); paintButton();
     };
-    more.onclick = () => {
-      panel.hidden = !panel.hidden; more.setAttribute("aria-expanded", String(!panel.hidden)); more.classList.toggle("on", !panel.hidden);
+    // let go of the volume: one short sound at that level, so it is not set by guessing
+    let volT; // the arrow keys report every step: wait for the last one
+    wrap.querySelector("[data-k=volume]").onchange = () => { clearTimeout(volT); volT = setTimeout(() => speak(window.tinyPalLive, "ดังเท่านี้", "done"), 200); };
+    const panel = wrap.querySelector(".voice-panel"), more = wrap.querySelector(".voice-more");
+    const showPanel = on => {
+      panel.hidden = !on; more.setAttribute("aria-expanded", String(on)); more.classList.toggle("on", on);
       // the panel hangs from the button's right edge: when that runs past the left of the screen, slide it right
       panel.style.right = "";
-      if (!panel.hidden) {
-        const left = panel.getBoundingClientRect().left;
-        if (left < 8) panel.style.right = `${left - 8}px`;
-      }
+      const left = on ? panel.getBoundingClientRect().left : 8;
+      if (left < 8) panel.style.right = `${left - 8}px`;
     };
-    wrap.querySelectorAll("[data-k]").forEach(el => {
+    more.onclick = () => showPanel(panel.hidden);
+    wrap.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) { showPanel(false); more.focus(); } });
+    document.addEventListener("pointerdown", e => { if (!wrap.contains(e.target)) showPanel(false); });
+    [wrap, form].forEach(box => box.querySelectorAll("[data-k]").forEach(el => {
       const k = el.dataset.k;
       if (el.type === "checkbox") el.checked = !!cfg[k]; else el.value = cfg[k];
       el.oninput = () => {
         cfg[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; save(); paintButton();
-        if (k === "on") applyOn();
+        if (el.type === "checkbox") syncInputs();
         if (k === "name") window.tinyPalApplyName?.();
         if (k === "popup" && cfg.popup) askPopupPermission();
       };
-    });
-    const TRY = { done: "เว็บร้านกาแฟ เสร็จแล้ว!", wait: "เว็บร้านกาแฟ รอตอบอยู่นะ", stuck: "เว็บร้านกาแฟ ติดอยู่นาน รอตอบมา 35 นาที" };
-    wrap.querySelectorAll("[data-try]").forEach(b => b.onclick = () => {
-      unlock();
-      const live = window.tinyPalLive, k = b.dataset.try;
-      if (live) live.dataset.hold = String(Date.now() + 6000); // keep the sample line on screen
-      setTimeout(() => speak(live, TRY[k], k, { force: true, signal: true }), 50);
-      if (cfg.popup && k !== "done") setTimeout(() => popup("ลองป๊อปอัป", { key: "test", name: palName(), task: "" }, true), 300);
-    });
-    document.addEventListener("pointerdown", e => { if (!wrap.contains(e.target)) panel.hidden = true; });
+    }));
+    syncInputs();
     paintButton();
   }
   document.querySelectorAll("[data-voice]").forEach(mount);
