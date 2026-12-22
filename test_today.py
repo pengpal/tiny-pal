@@ -1,0 +1,45 @@
+"""python3 test_today.py: a fork or resume that copies an earlier log is not counted twice,
+and sessions side by side count once in clock time"""
+import json, os, tempfile, time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import agent_log as a
+
+root = Path(tempfile.mkdtemp()); a.PROJECTS = root; a.WORKSPACE = None; a.BACKGROUND_DIRS = []
+now = datetime.now(timezone.utc).replace(microsecond=0)
+start = now - timedelta(minutes=30)
+
+
+def line(t, kind, tools=0, n=0):
+    ts = t.isoformat().replace("+00:00", ".000Z")
+    if kind == "user":
+        msg = {"role": "user", "content": f"step {n}"}
+    else:
+        msg = {"id": f"msg_{n}", "role": "assistant", "content": [{"type": "tool_use", "id": f"tu_{n}_{i}", "name": "Bash", "input": {}} for i in range(tools)]}
+    return {"type": kind, "timestamp": ts, "uuid": os.urandom(8).hex(), "cwd": "/w/app", "message": msg}
+
+
+def write(name, lines):
+    d = root / "-w-app"; d.mkdir(exist_ok=True)
+    (d / f"{name}.jsonl").write_text("\n".join(json.dumps(l) for l in lines) + "\n")
+    time.sleep(0.05)  # the copy is created after the original
+
+
+# original: 10 minutes of work, 5 tool calls
+orig = [line(start + timedelta(minutes=m), "user" if m % 2 == 0 else "assistant", 1, m) for m in range(11)]
+write("aaaaaaaa-0000-0000-0000-000000000001", orig)
+# fork: copies every line with new uuids, then 2 more minutes with 1 tool call
+copy = [{**l, "uuid": os.urandom(8).hex()} for l in orig]
+more = [line(start + timedelta(minutes=11), "user", 0, 11), line(start + timedelta(minutes=12), "assistant", 1, 12)]
+write("aaaaaaaa-0000-0000-0000-000000000002", copy + more)
+t = a.today_summary(now)
+assert t["tools"] == 6, t["tools"]                       # 5 + 1, not 5 + 6
+assert round(t["wall"] / 60) == 12, t["wall"]
+assert len(t["sessions"]) == 2
+
+# a second session side by side over the same 12 minutes adds nothing to clock time
+write("bbbbbbbb-0000-0000-0000-000000000003", [line(start + timedelta(minutes=m), "user" if m % 2 == 0 else "assistant", 0, 100 + m) for m in range(13)])
+t = a.today_summary(now)
+assert round(t["wall"] / 60) == 12, t["wall"]
+assert round(t["places"][0]["active"] / 60) == 12, t["places"]   # one place: side by side counts once there too
+print("ok")

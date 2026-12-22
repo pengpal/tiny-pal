@@ -488,7 +488,9 @@ _day_cache = {}
 
 
 def read_day(path, since):
-    """active time and tool calls of one log, counted from since (cached until the file changes)"""
+    """what one log did since `since` (cached until the file changes): title, cwd, and one event per
+    user or assistant line as [key, time, tool calls]. The key spots lines a fork or resume copied
+    from another log: copies keep the timestamp and message but get a new uuid."""
     try:
         st = path.stat()
     except OSError:
@@ -497,7 +499,7 @@ def read_day(path, since):
     hit = _day_cache.get(path)
     if hit and hit[0] == stamp:
         return hit[1]
-    times, tools, cwd, titles, entry, mode, ends = [], 0, "", {}, "", "", []
+    events, cwd, titles, entry, mode, ends = [], "", {}, "", "", []
     turn = {"start": None, "tools": 0, "ended": set()}  # the turn in progress: when the person wrote, tools used since
     try:
         fh = open(path, encoding="utf-8", errors="replace")
@@ -509,9 +511,9 @@ def read_day(path, since):
                 d = json.loads(line)
             except ValueError:
                 continue
-            for key in ("customTitle", "aiTitle", "agentName"):
-                if d.get(key):
-                    titles[key] = d[key]
+            for k in ("customTitle", "aiTitle", "agentName"):
+                if d.get(k):
+                    titles[k] = d[k]
             if d.get("cwd"):
                 cwd = d["cwd"]
             entry = entry or d.get("entrypoint") or ""
@@ -519,39 +521,55 @@ def read_day(path, since):
             ts = parse_ts(d.get("timestamp"))
             if not ts or ts < since or d.get("type") not in ("user", "assistant"):
                 continue
-            times.append(ts)
             msg = d.get("message")
+            body = msg.get("id") or str(msg.get("content"))[:300] if isinstance(msg, dict) else ""
+            key = (d.get("timestamp"), d.get("type"), body)
+            used = 0
             if d.get("type") == "user" and not d.get("isMeta") and isinstance(msg, dict) and user_text(msg) is not None:
                 turn["start"], turn["tools"] = ts, 0  # a person wrote: a new turn begins
             if d.get("type") == "assistant" and isinstance(msg, dict) and isinstance(msg.get("content"), list):
                 used = sum(1 for b in msg["content"] if isinstance(b, dict) and b.get("type") == "tool_use")
-                tools += used
                 turn["tools"] += used
                 # a finished piece of work: the turn used tools and ran 2 minutes or more (a quick chat reply is not counted)
                 # one message can be logged on several lines, so count each message id once
                 if (msg.get("stop_reason") == "end_turn" and msg.get("id") not in turn["ended"] and turn["tools"]
                         and turn["start"] and (ts - turn["start"]).total_seconds() >= 120):
                     turn["ended"].add(msg.get("id"))
-                    ends.append(ts)
+                    ends.append((key, ts))
+            events.append((key, ts, used))
     out = None
-    if times:
-        times.sort()
-        active = sum(gap for gap in ((b - a).total_seconds() for a, b in zip(times, times[1:])) if gap <= GAP_SEC)
-        spans = [[times[0], times[0]]]  # stretches of work: a gap over GAP_SEC starts a new one
-        for t in times[1:]:
-            if (t - spans[-1][1]).total_seconds() <= GAP_SEC:
-                spans[-1][1] = t
-            else:
-                spans.append([t, t])
+    if events:
         out = {"title": titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or "",
-               "cwd": cwd, "background": background_of(cwd, entry, mode), "first": times[0], "last": times[-1], "active": active, "tools": tools, "spans": spans, "ends": ends}
+               "cwd": cwd, "background": background_of(cwd, entry, mode), "events": events, "ends": ends,
+               "born": getattr(st, "st_birthtime", st.st_mtime), **shape(events)}
     _day_cache[path] = (stamp, out)
     return out
 
 
+def shape(events):
+    """first and last time, active seconds, tool calls and stretches of work for a list of events"""
+    times = sorted(t for _, t, _ in events)
+    if not times:
+        return {"first": None, "last": None, "active": 0, "tools": 0, "spans": []}
+    spans = [[times[0], times[0]]]  # stretches of work: a gap over GAP_SEC starts a new one
+    for t in times[1:]:
+        if (t - spans[-1][1]).total_seconds() <= GAP_SEC:
+            spans[-1][1] = t
+        else:
+            spans.append([t, t])
+    active = sum(gap for gap in ((b - a).total_seconds() for a, b in zip(times, times[1:])) if gap <= GAP_SEC)
+    return {"first": times[0], "last": times[-1], "active": active, "tools": sum(u for _, _, u in events), "spans": spans}
+
+
+def clock_time(rows):
+    """clock seconds with at least one of these sessions at work: all their lines on one timeline,
+    gaps up to GAP_SEC count, so sessions side by side count once"""
+    return shape([e for r in rows for e in r["events"]])["active"]
+
+
 def today_summary(now):
     since = now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
-    rows = []
+    found = []
     for f in PROJECTS.glob("*/*.jsonl"):
         if any(k in f.parent.name for k in SKIP_DIRS):
             continue
@@ -561,36 +579,41 @@ def today_summary(now):
         except OSError:
             continue
         day = read_day(f, since)
-        if not day:
-            continue
+        if day:
+            found.append((f, day))
+    # a fork or resume copies the earlier log's lines into a new file: read logs oldest file first
+    # and drop lines already seen, so copied work is not counted twice
+    seen, rows = set(), []
+    for f, day in sorted(found, key=lambda x: (x[1]["born"], x[0].stem)):
+        events = [e for e in day["events"] if e[0] not in seen]
+        seen.update(e[0] for e in day["events"])
+        if not events:
+            continue  # nothing new since the copy
+        own = {e[0] for e in events}
         subs = [read_day(sf, since) for sf in (f.parent / f.stem / "subagents").glob("*.jsonl")]
-        rows.append({**day, "key": f.stem, "place": project_of(day["cwd"]),
-                     "tools": day["tools"] + sum(s["tools"] for s in subs if s)})
+        got = shape(events)
+        rows.append({**day, **got, "events": events, "key": f.stem, "place": project_of(day["cwd"]),
+                     "ends": [t for k, t in day["ends"] if k in own],
+                     "tools": got["tools"] + sum(s["tools"] for s in subs if s)})
     rows.sort(key=lambda r: -r["active"])
     mine = [r for r in rows if not r["background"]]
 
     def group(rs, key):
         out = {}
         for r in rs:
-            g = out.setdefault(r[key], {key: r[key], "sessions": 0, "active": 0, "tools": 0})
+            g = out.setdefault(r[key], {key: r[key], "sessions": 0, "tools": 0, "rows": []})
             g["sessions"] += 1
-            g["active"] += r["active"]
             g["tools"] += r["tools"]
+            g["rows"].append(r)
+        for g in out.values():
+            g["active"] = clock_time(g.pop("rows"))  # sessions side by side in one place count once
         return sorted(out.values(), key=lambda g: -g["active"])
 
-    # wall: clock time with at least one job at work (jobs running side by side count once; "active" adds them up)
-    wall, cur = 0, None
-    for a, b in sorted(s for r in mine for s in r["spans"]):
-        if cur and a <= cur[1]:
-            cur[1] = max(cur[1], b)
-        else:
-            wall += (cur[1] - cur[0]).total_seconds() if cur else 0
-            cur = [a, b]
-    wall += (cur[1] - cur[0]).total_seconds() if cur else 0
     # background sessions (tools' own work) stay out of your totals and places, listed apart by who ran them
     return {"sessions": mine, "places": group(mine, "place"),
             "background": group([r for r in rows if r["background"]], "background"),
-            "active": sum(r["active"] for r in mine), "tools": sum(r["tools"] for r in mine), "wall": wall,
+            "active": sum(r["active"] for r in mine), "tools": sum(r["tools"] for r in mine),
+            "wall": clock_time(mine),  # clock time with at least one job at work; "active" adds jobs up
             "first": min((r["first"] for r in mine), default=None), "last": max((r["last"] for r in mine), default=None),
             "done_hour": sum(1 for r in mine for e in r["ends"] if (now - e).total_seconds() <= 3600)}
 
