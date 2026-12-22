@@ -1,7 +1,7 @@
 """tiny-pal: P.A.L., a small assistant that watches your Claude Code sessions.
 
     python3 server.py
-    then open http://pal.localhost:8743/hologram.html  (or http://127.0.0.1:8743)
+    then open http://pal.localhost:8743/full.html  (or http://127.0.0.1:8743)
 
 Chrome sends any *.localhost name to this machine; the floating window's title bar shows that name.
 Listens on 127.0.0.1 only: logs hold private text. Data comes from agent_log.py, which only reads.
@@ -323,9 +323,9 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Content-Type", "text/javascript; charset=utf-8")
             self.end_headers()
             return self.wfile.write(body)
-        if path == "/":
+        if path in ("/", "/hologram.html"):  # hologram.html: a page from before, still in bookmarks
             self.send_response(302)
-            self.send_header("Location", "/hologram.html")
+            self.send_header("Location", "/full.html")
             return self.end_headers()
         return super().do_GET()
 
@@ -402,7 +402,7 @@ if __name__ == "__main__":
     if not agent_log.PROJECTS.is_dir():
         sys.exit(f"no Claude Code logs at {agent_log.PROJECTS}: is Claude Code installed?")
     tag = updater.current_tag()
-    print(f"tiny-pal{' ' + tag if tag else ''}: http://pal.localhost:{PORT}/hologram.html  (or http://{HOST}:{PORT})")
+    print(f"tiny-pal{' ' + tag if tag else ''}: http://pal.localhost:{PORT}/full.html  (or http://{HOST}:{PORT})")
     updater.start(agent_log.CONFIG.get("update"))
     try:
         ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

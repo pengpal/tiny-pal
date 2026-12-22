@@ -1,4 +1,4 @@
-// shared by hologram.html (drafts) and full.html (full screen)
+// shared by every page that shows the character
 const HOLO = {
   work: ["#E9FEFF", "#5CEBFF", "#0B6F92"], done: ["#FFFCE6", "#FFE45C", "#8F7408"],
   wait: ["#FFF1E8", "#FF9A66", "#962F0A"], sleep: ["#E2E6FF", "#8C96D8", "#34407A"],

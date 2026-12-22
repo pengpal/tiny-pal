@@ -314,7 +314,7 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
 .float-big[hidden] { display: none; }
 .float-big:hover { background: #7DF3FF; }
 .float-big:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
-.float-big:disabled { font-size: 13px; font-weight: 500; padding: 6px 12px; color: #9FB4C8; background: rgba(159, 180, 200, .14); cursor: not-allowed; }
+.float-big:disabled { color: #9FB4C8; background: rgba(159, 180, 200, .14); cursor: not-allowed; }
 .ic-btn:hover { background: rgba(0, 229, 255, .12); }
 .ic-btn.on { background: currentColor; } .ic-btn.on .ic { stroke: #04101A; }
 .ic-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

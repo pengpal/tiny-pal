@@ -39,11 +39,12 @@
   .top .ic-btn:hover { border-color: var(--cyan); }
   .top .ic-btn.on { border-color: var(--cyan); }
   .top .ic-btn.on .ic { stroke: #04101A; }
-  /* the controls in one frame, split into view (full screen, float) and sound (on/off, settings) */
+  /* the controls in one frame, split into view (full screen) and sound (on/off, settings) */
   /* no clip-path here: it would also clip the settings panel that opens below the frame */
   .top .controls { position: relative; display: flex; gap: 4px; align-items: center; padding: 3px; border: 1px solid var(--line); }
   .top .controls::before { content: ""; position: absolute; left: -1px; top: -1px; width: 10px; height: 10px; border-left: 2px solid var(--cyan); border-top: 2px solid var(--cyan); pointer-events: none; }
   .top .controls .voice { gap: 4px; margin-left: 4px; padding-left: 7px; border-left: 1px solid var(--line); }
+  .top .float-big { white-space: nowrap; font-size: 15px; padding: 7px 14px; }
   .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   .col > .panel { flex-shrink: 0; }
   /* a short screen: the lists keep at least a few lines and the column scrolls, instead of a panel shrinking to its title */
@@ -195,6 +196,7 @@
     <div class="status" id="status"></div>
     <div class="tools">
       <span data-update></span>
+      <span data-float></span>
       <span class="controls"><button type="button" class="ic-btn" id="fsBtn" hidden></button><span data-voice></span></span>
     </div>
   </header>

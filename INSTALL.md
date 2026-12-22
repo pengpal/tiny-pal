@@ -35,7 +35,7 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 
 ## Tell the person (a few lines, in their language)
 
-- The two main pages: `/hologram.html`, a small view that can float above other windows (the float button works in Chrome and Edge), and `/full.html`, a full-screen view.
+- The main page: `/full.html`, a full-screen view of every job. Its "ให้ลอยบนจอ" button moves the character into a small window that stays above other apps (Chrome and Edge).
 - How to stop the server: the PID, and the command to stop it.
 - With launchd: it starts at login by itself; `sh launchd/install.sh remove` turns that off. Without it: the server does not start again after a restart, so give the one command that starts it again.
 - tiny-pal checks GitHub for a new release once an hour and shows an "update" button. Setting `"update"` in `config.json` to `"auto"` installs new releases on its own, and `"off"` stops the check.
