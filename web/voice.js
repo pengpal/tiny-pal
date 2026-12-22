@@ -2,7 +2,7 @@
 // load after tiny-pal.js; built with Web Audio only, nothing leaves the machine
 (() => {
   const KEY = "companion.voice";
-  const DEFAULTS = { on: true, volume: 0.6, narrate: false, morning: true, diary: true, rest: true, askClaude: false, askModel: "haiku", askEffort: "low", tap: true, quiet: false, quietFrom: "00:00", quietTo: "07:00", popup: false };
+  const DEFAULTS = { name: "", on: true, volume: 0.6, narrate: false, morning: true, diary: true, rest: true, askClaude: false, askModel: "haiku", askEffort: "low", tap: true, quiet: false, quietFrom: "00:00", quietTo: "07:00", popup: false };
   let cfg = { ...DEFAULTS };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
@@ -238,11 +238,11 @@
   }
 
   // ---- tab title counts what needs a person; a popup when this page is not in view ----
-  const baseTitle = document.title;
+  const baseTitle = () => document.querySelector("title")?.dataset.base?.replace("P.A.L.", palName()) || document.title.replace(/^\(\d+\) /, "");
   function clashWho(c) { return c.names.length > 2 ? `${c.names.length} งาน` : c.names.join(" กับ "); }
   function tabTitle(v) {
     const n = v.sessions.filter(s => s.st === "waiting" || s.stuck || s.full).length + (v.conflicts || []).length;
-    document.title = n ? `(${n}) ${baseTitle}` : baseTitle;
+    document.title = n ? `(${n}) ${baseTitle()}` : baseTitle();
   }
   function popup(what, s, test = false) {
     if (!test && (!cfg.popup || quietNow())) return;
@@ -275,7 +275,7 @@
     const named = s.find(x => Q.includes(norm(x.name)) || norm(x.name).split(/[-_:]/).some(w => w.length >= 3 && Q.includes(w)));
     const SAYST = { working: "กำลังทำ", waiting: "รอตอบอยู่", done: "เพิ่งเสร็จ", sleeping: "พักอยู่" };
     if (/ชื่ออะไร|ชื่อไร|เป็นใคร|คือใคร|แนะนำตัว|whoareyou|yourname|p\.?a\.?l/.test(Q)) {
-      return ["เราชื่อ P.A.L. ย่อจาก Personal Agent Lookout คอยดูว่า AI ในเครื่องนี้ทำอะไร งานไหนเสร็จ งานไหนรอตอบ", "done"];
+      return [`${palIntro()} คอยดูว่า AI ในเครื่องนี้ทำอะไร งานไหนเสร็จ งานไหนรอตอบ`, "done"];
     }
     // prepared questions (qa.js): the exact wording wins over everything below
     const QA = window.tinyPalQA;
@@ -301,7 +301,7 @@
     let d;
     try {
       const r = await fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json", "X-Companion": "1" },
-        body: JSON.stringify({ q, model: cfg.askModel, effort: cfg.askEffort, mood: m ? { name: m.name, why: m.why } : null }) });
+        body: JSON.stringify({ q, name: palOwn(), model: cfg.askModel, effort: cfg.askEffort, mood: m ? { name: m.name, why: m.why } : null }) });
       d = await r.json();
     } catch { d = { error: "failed" }; }
     if (d.answer) return [d.answer, "work"];
@@ -378,6 +378,7 @@
     wrap.className = "voice";
     wrap.innerHTML = `<button type="button" class="voice-btn ic-btn"></button><button type="button" class="voice-more ic-btn" aria-expanded="false" aria-label="ตั้งค่าเสียงและการแจ้งเตือน" data-tip="ตั้งค่าเสียงและการแจ้งเตือน">${icon("settings")}</button>
       <div class="voice-panel" hidden>
+        <label class="row">ชื่อ <input type="text" data-k="name" maxlength="16" placeholder="ต่อท้าย P.A.L. เช่น โมจิ" aria-label="ตั้งชื่อตัวละคร"></label>
         <label><input type="checkbox" data-k="on"> เปิดเสียง</label>
         <label class="row">ความดัง <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
         <p>พูดเองตอน รอตอบ รอกดอนุญาต เสร็จ ติดอยู่นาน และ</p>
@@ -401,7 +402,7 @@
     const form = document.createElement("form");
     form.className = "ask-bar";
     form.innerHTML = `<ul class="ask-log" hidden></ul>
-      <div class="ask-row"><input type="text" placeholder="พิมพ์ถาม เช่น ใครรออยู่" aria-label="ถาม P.A.L."><button type="submit" class="ask-send">ถาม</button></div>
+      <div class="ask-row"><input type="text" placeholder="พิมพ์ถาม เช่น ใครรออยู่" aria-label="ถาม ${esc(palName())}"><button type="submit" class="ask-send">ถาม</button></div>
       <div class="ask-chips"></div>
       <span class="ask-msg" aria-live="polite"></span>`;
     // the questions live in a small window that a floating chat button opens and closes, one per page.
@@ -411,7 +412,7 @@
       const slot = document.querySelector("[data-chat]");
       dock = document.createElement("div");
       dock.className = slot ? "chat-dock in-slot" : "chat-dock";
-      dock.innerHTML = `<section class="pal-chat" hidden aria-label="คุยกับ P.A.L."><header><span>คุยกับ P.A.L.</span></header></section>
+      dock.innerHTML = `<section class="pal-chat" hidden aria-label="คุยกับ ${esc(palName())}"><header><span>คุยกับ <span data-pal-name>${esc(palName())}</span></span></header></section>
         <button type="button" class="chat-fab" aria-expanded="false"></button>`;
       dock.querySelector(".pal-chat").append(form);
       (slot || document.body).append(dock);
@@ -419,7 +420,7 @@
     const chat = dock.querySelector(".pal-chat"), fab = dock.querySelector(".chat-fab");
     const showChat = on => {
       chat.hidden = !on;
-      const tip = on ? "ปิดหน้าต่างคุย" : "คุยกับ P.A.L.";
+      const tip = on ? "ปิดหน้าต่างคุย" : `คุยกับ ${palName()}`;
       fab.innerHTML = icon(on ? "close" : "chat");
       fab.classList.toggle("on", on);
       fab.setAttribute("aria-expanded", String(on)); fab.setAttribute("aria-label", tip); fab.dataset.tip = tip;
@@ -477,6 +478,7 @@
       el.oninput = () => {
         cfg[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; save(); paintButton();
         if (k === "on") applyOn();
+        if (k === "name") window.tinyPalApplyName?.();
         if (k === "popup" && cfg.popup) askPopupPermission();
       };
     });
@@ -486,7 +488,7 @@
       const live = window.tinyPalLive, k = b.dataset.try;
       if (live) live.dataset.hold = String(Date.now() + 6000); // keep the sample line on screen
       setTimeout(() => speak(live, TRY[k], k, { force: true, signal: true }), 50);
-      if (cfg.popup && k !== "done") setTimeout(() => popup("ลองป๊อปอัป", { key: "test", name: "P.A.L.", task: "" }, true), 300);
+      if (cfg.popup && k !== "done") setTimeout(() => popup("ลองป๊อปอัป", { key: "test", name: palName(), task: "" }, true), 300);
     });
     document.addEventListener("pointerdown", e => { if (!wrap.contains(e.target)) panel.hidden = true; });
     paintButton();

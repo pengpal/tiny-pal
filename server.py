@@ -222,7 +222,19 @@ ASK_MODELS = ("haiku", "sonnet", "opus")
 ASK_EFFORTS = ("low", "medium", "high")
 
 
-def ask_claude(question, mood, model=None, effort=None):
+def pal_name(name):
+    """the name the person gave the character in the page, kept short and plain for the prompt"""
+    n = re.sub(r"[<>{}\[\]\n\r\t]", "", str(name or "")).strip()[:16]
+    return n
+
+
+def ask_prompt(name):
+    """the system prompt; a name the person gave goes after P.A.L., which always stays"""
+    text = ASK_PROMPT.read_text(encoding="utf-8")
+    return text.replace("You are P.A.L.,", f"You are P.A.L. {name} (P.A.L. named {name}),", 1) if name else text
+
+
+def ask_claude(question, mood, model=None, effort=None, name=None):
     """{"answer": text} · {"error": why}; model and effort come from the page, checked against short lists"""
     model = model if model in ASK_MODELS else agent_log.CONFIG["ask_model"]
     effort = effort if effort in ASK_EFFORTS else "low"
@@ -234,7 +246,7 @@ def ask_claude(question, mood, model=None, effort=None):
         return stop
     msg = f"<data>\n{json.dumps(ask_data(mood), ensure_ascii=False)}\n</data>\n<question>{question}</question>"
     cmd = [exe, "-p", msg, "--model", model, "--output-format", "json",
-           "--system-prompt", ASK_PROMPT.read_text(encoding="utf-8"),
+           "--system-prompt", ask_prompt(pal_name(name)),
            "--tools", "", "--effort", effort, "--strict-mcp-config", "--setting-sources", "",
            "--no-session-persistence"]  # no log file, so the answer never shows up as a job
     try:
@@ -396,7 +408,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(400)
         m = data.get("mood") if isinstance(data.get("mood"), dict) else None
         mood = m and {"name": str(m.get("name", ""))[:20], "why": str(m.get("why", ""))[:200]}
-        self.send_json(ask_claude(q, mood, data.get("model"), data.get("effort")))
+        self.send_json(ask_claude(q, mood, data.get("model"), data.get("effort"), data.get("name")))
 
     def log_message(self, *args):
         pass

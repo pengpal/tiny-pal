@@ -8,7 +8,7 @@
   let pip = null, spot = null;
 
   const paint = () => buttons.forEach(b => {
-    const tip = !b.disabled ? (pip ? "เรียก P.A.L. กลับมาที่หน้านี้" : "ลอย P.A.L. ไว้บนสุดของจอ") : b.dataset.tip;
+    const tip = !b.disabled ? (pip ? `เรียก ${palName()} กลับมาที่หน้านี้` : `ลอย ${palName()} ไว้บนสุดของจอ`) : b.dataset.tip;
     b.innerHTML = icon("float");
     b.dataset.tip = tip; b.setAttribute("aria-label", tip);
     b.classList.toggle("on", !!pip);
@@ -21,14 +21,14 @@
     const d = pip.document;
     // same look: copy this page's stylesheets and fonts
     document.querySelectorAll('link[rel="stylesheet"], style').forEach(n => d.head.append(n.cloneNode(true)));
-    d.title = "P.A.L.";
+    d.title = palName();
     d.body.className = "pip";
     const box = d.createElement("div");
     box.className = "pip-box";
     // leave a note where the character was, with a way to call it back
     spot = document.createElement("div");
     spot.className = "float-spot";
-    spot.innerHTML = '<p>P.A.L. ลอยอยู่บนจอ</p><button type="button">เรียกกลับมา</button>';
+    spot.innerHTML = `<p>${esc(palName())} ลอยอยู่บนจอ</p><button type="button">เรียกกลับมา</button>`;
     spot.querySelector("button").onclick = () => pip?.close();
     live.before(spot);
     box.append(live);

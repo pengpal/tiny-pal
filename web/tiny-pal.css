@@ -267,7 +267,7 @@
 .voice-panel p { margin: 4px 0 0; color: #7FA8BF; font-size: 12px; }
 .voice-panel label { display: flex; gap: 6px; align-items: center; }
 .voice-panel .row input[type=range] { flex: 1; }
-.voice-panel select { flex: 1; min-width: 0; font: inherit; font-size: 12px; background: #04101E; color: inherit; border: 1px solid #1d3b55; }
+.voice-panel select, .voice-panel input[type=text] { flex: 1; padding: 1px 4px; min-width: 0; font: inherit; font-size: 12px; background: #04101E; color: inherit; border: 1px solid #1d3b55; }
 .voice-panel input[type=time] { font: inherit; font-size: 12px; background: #04101E; color: inherit; border: 1px solid #1d3b55; }
 .voice-tests { display: flex; gap: 6px; }
 .voice-tests button { font: inherit; font-size: 13px; padding: 4px 10px; border: 0; background: #00E5FF; color: #04101A; cursor: pointer; }

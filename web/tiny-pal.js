@@ -16,6 +16,28 @@ document.querySelectorAll(".win").forEach(win => {
   win.append(edge);
 });
 
+// the character's name: the person can give it one in the settings (kept in this browser).
+// P.A.L. always stays in front, like a title: "P.A.L. Mochi"; no name given, just "P.A.L."
+const PAL = "P.A.L.";
+function palOwn() {
+  try { return String(JSON.parse(localStorage.getItem("companion.voice") || "{}").name || "").trim().slice(0, 16); } catch { return ""; }
+}
+const palName = () => palOwn() ? `${PAL} ${palOwn()}` : PAL;
+// "we are ..." in the character's own words
+const palIntro = () => palOwn() ? `เราคือ ${PAL} ชื่อ${palOwn()}` : `เราชื่อ ${PAL} ย่อจาก Personal Agent Lookout`;
+// every [data-pal-name] shows the name, and the tab title follows
+function applyName() {
+  const n = palName();
+  document.querySelectorAll("[data-pal-name]").forEach(el => { el.textContent = n; });
+  const t = document.querySelector("title");
+  if (t && !t.dataset.base) t.dataset.base = t.textContent;
+  if (t) document.title = document.title.replace(/^(\(\d+\) )?.*$/, (_, c) => (c || "") + t.dataset.base.replace(PAL, n));
+}
+window.palName = palName;
+window.tinyPalApplyName = applyName;
+document.addEventListener("DOMContentLoaded", applyName);
+addEventListener("storage", e => { if (e.key === "companion.voice") applyName(); });
+
 function face(state, id, mood = "") {
   const INKF = "#06202E";
   const eye = (x) => {
@@ -543,11 +565,11 @@ async function runUpdate(tag) {
 }
 
 // first paint after the page opens: the character introduces itself for 6 seconds
-const INTRO = "สวัสดี เราชื่อ P.A.L. จะคอยดู AI ในเครื่องนี้ให้นะ";
+const INTRO = () => `สวัสดี ${palOwn() ? `เราคือ ${PAL} ชื่อ${palOwn()}` : `เราชื่อ ${PAL}`} จะคอยดู AI ในเครื่องนี้ให้นะ`;
 function introduce() {
   const txt = live.querySelector(".bubble .txt");
   if (!txt) return;
-  txt.textContent = INTRO;
+  txt.textContent = INTRO();
   live.classList.add("aside"); // a greeting: hide the go button until the real status comes back
   live.dataset.hold = String(Date.now() + 6000);
   setTimeout(() => { lastSig = ""; live.classList.remove("aside"); poll(); }, 6000); // repaint with the real status on the next poll

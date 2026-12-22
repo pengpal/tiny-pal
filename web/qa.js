@@ -43,7 +43,7 @@ const QA = (() => {
   const ago = j => j.age ? ` มา ${mins(j.age)}` : "";
   const askInfo = () => getJSON("/api/ask").catch(() => null);
 
-  const CATS = [["jobs", "งานตอนนี้"], ["today", "วันนี้"], ["claude", "Claude"], ["howto", "ใช้ Claude Code"], ["pal", "เกี่ยวกับ P.A.L."]];
+  const CATS = [["jobs", "งานตอนนี้"], ["today", "วันนี้"], ["claude", "Claude"], ["howto", "ใช้ Claude Code"], ["pal", `เกี่ยวกับ ${palName()}`]];
 
   // q: the question as shown · m: other ways people ask it (on text without spaces) · pri: how much it fits right now (0 = only in the list) · a: the answer
   const LIST = [
@@ -160,7 +160,7 @@ const QA = (() => {
     { cat: "claude", q: "โควตาเหลือเท่าไร", m: /โควตา|quota|limit|เหลือเท่าไร|ใช้ได้อีก/, pri: () => 0,
       a: async () => {
         const k = await askInfo();
-        return [`โควตาของแผน Claude ดูจากตรงนี้ไม่ได้ เพราะ log ไม่มีข้อมูลนี้${k ? ` ส่วนคำถามที่ส่งให้ Claude ผ่าน P.A.L. วันนี้ใช้ไป ${k.used} จาก ${k.limit} ข้อ` : ""}`, "sleep"];
+        return [`โควตาของแผน Claude ดูจากตรงนี้ไม่ได้ เพราะ log ไม่มีข้อมูลนี้${k ? ` ส่วนคำถามที่ส่งให้ Claude ผ่าน ${palName()} วันนี้ใช้ไป ${k.used} จาก ${k.limit} ข้อ` : ""}`, "sleep"];
       } },
     { cat: "claude", q: "Claude Code คืออะไร", m: /claudecodeคือ|claudeคือ|คล็อดคือ/, pri: () => 0,
       a: () => ["Claude Code คือ Claude ที่ทำงานในเครื่อง อ่านไฟล์ แก้โค้ด รันคำสั่ง และใช้เครื่องมืออื่น ๆ ได้เอง แต่ละงานที่เปิดคือหนึ่งลูกแสงรอบตัวเรา", "done"] },
@@ -192,8 +192,8 @@ const QA = (() => {
       a: c => { const ok = waits(c).filter(j => j.wf === "approval"); return [`${ok[0] ? `${ok[0].name} ` : ""}Claude อยากรันคำสั่งหรือแก้ไฟล์ที่ต้องขออนุญาตก่อน กดลูกแสงแล้วกดไปอนุญาต อ่านว่าจะทำอะไรแล้วเลือกยอมหรือไม่ยอม งานจะเดินต่อทันที`, ok.length ? "wait" : "done"]; } },
 
     // ---- about P.A.L. ----
-    { cat: "pal", q: "P.A.L. คืออะไร", m: /ชื่ออะไร|ชื่อไร|เป็นใคร|คือใคร|แนะนำตัว|palคือ|p\.a\.l|whoareyou|yourname|ทำอะไรได้บ้าง/, pri: () => 0,
-      a: () => ["เราชื่อ P.A.L. ย่อจาก Personal Agent Lookout คอยดูว่า AI ในเครื่องนี้ทำอะไร งานไหนเสร็จ งานไหนรอตอบ เตือนตอนติดหรือชนกัน และสรุปให้ว่าวันนี้ทำไปเท่าไร", "done"] },
+    { cat: "pal", q: `${palName()} คืออะไร`, m: /ชื่ออะไร|ชื่อไร|เป็นใคร|คือใคร|แนะนำตัว|palคือ|p\.a\.l|whoareyou|yourname|ทำอะไรได้บ้าง/, pri: () => 0,
+      a: () => [`${palIntro()} คอยดูว่า AI ในเครื่องนี้ทำอะไร งานไหนเสร็จ งานไหนรอตอบ เตือนตอนติดหรือชนกัน และสรุปให้ว่าวันนี้ทำไปเท่าไร`, "done"] },
     { cat: "pal", q: "ข้อมูลมาจากไหน", m: /ข้อมูลมาจาก|รู้ได้ไง|รู้ได้ยังไง|ดูจากไหน/, pri: () => 0,
       a: () => ["อ่านจาก log ที่ Claude Code เขียนไว้ในเครื่อง (~/.claude/projects) แบบอ่านอย่างเดียว ไม่แก้และไม่ลบ ถ้าใช้ T3 Code ก็อ่านฐานข้อมูลของ T3 ด้วยเพื่อรู้ว่างานไหนรอตอบ", "done"] },
     { cat: "pal", q: "ส่งข้อมูลออกนอกเครื่องไหม", m: /ส่งข้อมูล|ออกนอกเครื่อง|ปลอดภัย|ความเป็นส่วนตัว|privacy/, pri: () => 0,
