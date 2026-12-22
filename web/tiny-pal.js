@@ -46,15 +46,23 @@ window.tinyPalApplyName = applyName;
 document.addEventListener("DOMContentLoaded", applyName);
 addEventListener("storage", e => { if (e.key === "companion.voice") applyName(); });
 
+// celebrating or asleep, a glare or a sigh would contradict the pose: those moods wait until the next state
+const moodShown = (state, mood) => (state === "done" && !["proud", "excited", "fresh"].includes(mood))
+  || (state === "sleep" && ["impatient", "tired", "sleepy", "excited"].includes(mood)) ? "" : mood;
+
 function face(state, id, mood = "") {
+  mood = moodShown(state, mood);
   const INKF = "#06202E";
   const eye = (x) => {
     const y = 100;
     if (state === "done") return `<path d="M${x - 6},${y + 2} Q${x},${y - 7} ${x + 6},${y + 2}" stroke="${INKF}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
     if (state === "sleep") return `<path d="M${x - 5},${y} Q${x},${y + 5} ${x + 5},${y}" stroke="${INKF}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
-    if (mood === "tired" || mood === "sleepy") // half-shut: the lower half of the eye under a flat lid line
-      return `<path d="M${x - 6.5},${y} A6.5,5.5 0 0 0 ${x + 6.5},${y} Z" fill="${INKF}"/><circle cx="${x + 2}" cy="${y + 2}" r="1.6" fill="#fff"/>
-        <path d="M${x - 8},${y - .5} L${x + 8},${y - .5}" stroke="${INKF}" stroke-width="2.4" stroke-linecap="round"/>`;
+    if (mood === "tired" || mood === "sleepy") { // half-shut, the lid hanging down at the outer corner: a flat lid looks cross
+      const d = x < 80 ? -1 : 1; // which way is out
+      const bag = mood === "tired" ? `<path d="M${x - 4},${y + 10.5} Q${x},${y + 12.5} ${x + 4},${y + 10.5}" stroke="${INKF}" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".5"/>` : "";
+      return `<path d="M${x - d * 6.5},${y - 2.5} Q${x + d * 2},${y - 2.5} ${x + d * 7},${y + 2.5} Q${x + d * 5},${y + 7.5} ${x},${y + 7} Q${x - d * 6},${y + 6} ${x - d * 6.5},${y - 2.5} Z" fill="${INKF}"/><circle cx="${x + 1}" cy="${y + 2.5}" r="1.7" fill="#fff"/>
+        <path d="M${x - d * 7.5},${y - 3} Q${x + d * 2},${y - 3.5} ${x + d * 8.5},${y + 3}" stroke="${INKF}" stroke-width="2.4" fill="none" stroke-linecap="round"/>${bag}`;
+    }
     const big = state === "wait";
     const rx = big ? 7.5 : 6, ry = big ? 9 : 7.5;
     if (mood === "lonely") // looking down
@@ -67,7 +75,7 @@ function face(state, id, mood = "") {
       ${shine}
       <circle cx="${x - rx * .35}" cy="${y + ry * .35}" r="${rx * .22}" fill="#7FF3FF"/>`;
   };
-  const mouth = {
+  const mouth = mood === "tired" && state === "work" ? `<ellipse cx="80" cy="114" rx="3.6" ry="2.6" fill="${INKF}"/>` : { // tired: a sigh
     work: `<path d="M76.5,111 Q80,114 83.5,111" stroke="${INKF}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
     done: `<path d="M73,109 Q80,120 87,109 Z" fill="${INKF}"/><ellipse cx="80" cy="114.5" rx="3.2" ry="1.8" fill="#FF7FB8"/>`,
     wait: `<ellipse cx="80" cy="115" rx="3.5" ry="4.2" fill="${INKF}"/>`,
@@ -82,7 +90,8 @@ function face(state, id, mood = "") {
     impatient: `<path d="M60,85 L72,88.5" stroke="${INKF}" stroke-width="2.4" stroke-linecap="round"/><path d="M88,88.5 L100,85" stroke="${INKF}" stroke-width="2.4" stroke-linecap="round"/>
       <g class="vein" stroke="#FF7A3D" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M109,66 q3,2 0,5"/><path d="M118,66 q-3,2 0,5"/><path d="M110.5,64.5 q3,3 6,0"/><path d="M110.5,72.5 q3,-3 6,0"/></g>`,
     sleepy: `<text class="zz" x="112" y="70" font-family="Chakra Petch" font-weight="700" font-size="10" fill="#DDE3FF">z</text>`,
-    tired: `<g class="puff" fill="#fff" opacity=".7"><circle cx="95" cy="116" r="2.2"/><circle cx="99" cy="114" r="2.8"/><circle cx="103.5" cy="115.5" r="2.2"/></g>`,
+    tired: `<path d="M60,91 L71,87.5" stroke="${INKF}" stroke-width="2.2" stroke-linecap="round"/><path d="M89,87.5 L100,91" stroke="${INKF}" stroke-width="2.2" stroke-linecap="round"/>
+      <g class="puff" fill="#fff" opacity=".75"><circle cx="88" cy="121" r="1.8"/><circle cx="93" cy="122" r="2.6"/><circle cx="99" cy="121" r="3.2"/></g>`,
     proud: star(48, 66, 5, 0) + star(114, 62, 4, .5) + star(121, 92, 3.5, 1),
     excited: `<g stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"><path d="M36,88 h-6"/><path d="M35,96 h-8"/><path d="M124,88 h6"/><path d="M125,96 h8"/></g>`,
     fresh: `<text class="note" x="110" y="70" font-size="12" fill="#FFF6B0">&#9834;</text>`,
@@ -141,7 +150,8 @@ function scanScreen(state, id) {
       </g></g>`;
 }
 
-function nebula(state, id, mood = "") {
+// ownFace: a face drawn by bodies.js to use instead of the shared one
+function nebula(state, id, mood = "", ownFace = "") {
   const cloud = [[60, 100, 24], [80, 88, 30], [100, 100, 24], [80, 110, 26]];
   const circles = cloud.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("");
   let seed = 7;
@@ -152,17 +162,21 @@ function nebula(state, id, mood = "") {
   }).join("");
   const rim = BEAM[state];
   const furf = `class="fur" fill="url(#furfill${id})" filter="url(#fur${id})"`;
-  const armL = state === "wait"
-    ? `<ellipse cx="44" cy="84" rx="7" ry="10" transform="rotate(-35 44 84)" ${furf}/>`
-    : `<ellipse cx="46" cy="114" rx="7" ry="9" transform="rotate(30 46 114)" ${furf}/>`;
-  const armR = state === "done"
-    ? `<ellipse cx="116" cy="84" rx="7" ry="10" transform="rotate(35 116 84)" ${furf}/>`
-    : `<ellipse cx="114" cy="114" rx="7" ry="9" transform="rotate(-30 114 114)" ${furf}/>`;
+  const STAR = "M80,113 L83.5,120 L91,121 L85.5,126.5 L87,134 L80,130.5 L73,134 L74.5,126.5 L69,121 L76.5,120 Z";
+  const arm = (x, y, rx, ry, turn) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${turn} ${x} ${y})" ${furf}/>`;
+  // waiting: both arms held out for a hug; done: holds its star up over its head
+  const arms = state === "wait" ? `<g class="a-hugL">${arm(32, 98, 8, 15, -68)}</g><g class="a-hugR">${arm(128, 98, 8, 15, 68)}</g>`
+    : ""; // working: the paws are in front, on the panel
   const crown = state === "done"
-    ? `<g filter="url(#neon${id})" fill="#FFE45C">${[62, 71, 89, 98].map((x, i) => `<rect x="${x - 2.5}" y="${60 - [0, 5, 5, 0][i]}" width="5" height="5" transform="rotate(45 ${x} ${62.5 - [0, 5, 5, 0][i]})"/>`).join("")}</g>`
+    ? `<g class="a-star"><path transform="translate(80 45) scale(1.35) translate(-80 -124)" d="${STAR}" fill="#FFFBE0" stroke="#FFFBE0" stroke-width="3" stroke-linejoin="round" filter="url(#neon${id})"/>${arm(51, 64, 5.5, 19, 36)}${arm(109, 64, 5.5, 19, -36)}</g>`
     : "";
-  const limbs = `<ellipse cx="70" cy="132" rx="9" ry="6" ${furf}/><ellipse cx="90" cy="132" rx="9" ry="6" ${furf}/>${armL}${armR}`;
-  return `<svg viewBox="20 36 120 104">
+  const rest = state === "sleep"; // asleep it hugs a small star
+  const limbs = `<ellipse cx="70" cy="132" rx="9" ry="6" ${furf}/><ellipse cx="90" cy="132" rx="9" ry="6" ${furf}/>${rest ? "" : arms}`;
+  const pats = state === "work" ? `<path d="M58,127 L102,127 L108,135 L52,135 Z" fill="#04101E" fill-opacity=".7" stroke="${rim}" stroke-width="1.4"/><path d="M62,131 H98" stroke="${rim}" stroke-width="1.6" stroke-dasharray="5 2.5" opacity=".8"/>
+    <g class="a-patL">${arm(65, 123, 7.5, 6, 10)}</g><g class="a-patR">${arm(95, 123, 7.5, 6, -10)}</g>` : "";
+  const hug = rest ? `<path d="${STAR}" fill="#FFF6B0" stroke="#FFF6B0" stroke-width="3" stroke-linejoin="round" filter="url(#neon${id})"/>
+    <ellipse cx="66" cy="125" rx="9" ry="6" transform="rotate(12 66 125)" ${furf}/><ellipse cx="94" cy="125" rx="9" ry="6" transform="rotate(-12 94 125)" ${furf}/>` : "";
+  return `<svg viewBox="20 36 120 104" class="act act-nebula-${state} feel-${mood || "calm"}">
     <defs>
       <filter id="neon${id}" x="-50%" y="-50%" width="200%" height="200%">
         <feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
@@ -181,6 +195,7 @@ function nebula(state, id, mood = "") {
       <pattern id="lines${id}" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1.1" fill="#02141F" opacity=".45"/></pattern>
       <linearGradient id="band${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
     </defs>
+    <g class="fig">
     <g fill="${rim}" opacity=".5" filter="url(#halo${id})" transform="translate(80 100) scale(1.08) translate(-80 -100)">${circles}</g>
     <path d="M80,62 Q78,52 84,44" stroke="#C9B6FF" stroke-width="2.5" fill="none" stroke-linecap="round"/>
     <g class="${state === "wait" ? "" : ""}"><circle cx="84" cy="42" r="9" fill="${LAMP[state]}" opacity=".3"/><circle cx="84" cy="42" r="4.5" fill="${LAMP[state]}" filter="url(#neon${id})"/></g>
@@ -193,7 +208,9 @@ function nebula(state, id, mood = "") {
       <g style="transform-origin:80px 100px;${state === "work" ? "animation:spin 5s linear infinite" : ""}">${glints}</g>
     </g>
     ${crown}
-    ${face(state, id, mood)}
+    ${rest ? `<g transform="translate(0 -6)">${face(state, id, mood).replace(/<g class="mouth">[^]*?<\/g>/, `<g class="mouth"><path d="M76,110 Q80,114 84,110" stroke="#06202E" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>`)}</g>` : ownFace || face(state, id, mood)}
+    ${hug}${pats}
+    </g>
     ${scanScreen(state, id)}
   </svg>`;
 }
