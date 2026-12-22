@@ -18,7 +18,7 @@ import sys
 import tempfile
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
@@ -102,7 +102,42 @@ def ask_json():
             "claude": bool(claude_bin())}
 
 
-API = {"/api/status": status_json, "/api/today": today_json, "/api/ask": ask_json}
+# ---------- diary: one short entry per day, written by the page from these numbers ----------
+DIARY = Path(__file__).parent / "diary.json"  # finished days, kept so the diary outlives old logs (not in git)
+DIARY_DAYS = 30
+DIARY_VERSION = 2  # kept days written by an older version are read again
+DIARY_BUDGET_SEC = 6  # a past day takes about a second to read; the page asks again for the rest
+diary_lock = threading.Lock()
+
+
+def diary_json(want=DIARY_DAYS):
+    """today live, then past days newest first; past days are read once and kept in diary.json"""
+    with diary_lock:
+        try:
+            kept = json.loads(DIARY.read_text())
+        except (OSError, ValueError):
+            kept = {}
+        now = datetime.now(timezone.utc)
+        midnight = now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+        oldest = agent_log.oldest_log()
+        days, more, added, t0 = [agent_log.diary_day(midnight, now)], False, False, time.monotonic()
+        for k in range(1, min(want, DIARY_DAYS)):
+            start = midnight - timedelta(days=k)
+            key = start.date().isoformat()
+            if kept.get(key, {}).get("v") != DIARY_VERSION:
+                if not oldest or start.timestamp() + 86400 < oldest:
+                    break  # before the first log on this machine
+                if time.monotonic() - t0 > DIARY_BUDGET_SEC:
+                    more = True
+                    break
+                kept[key], added = {**agent_log.diary_day(start, now), "v": DIARY_VERSION}, True
+            days.append(kept[key])
+        if added:
+            DIARY.write_text(json.dumps(kept, ensure_ascii=False))
+        return {"days": days, "more": more}
+
+
+API = {"/api/status": status_json, "/api/today": today_json, "/api/ask": ask_json, "/api/diary": diary_json}
 
 
 # ---------- open questions, answered by the local Claude Code (off unless the page turns it on) ----------
@@ -288,6 +323,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        if path == "/api/diary":  # ?days=2 for today and yesterday only
+            n = parse_qs(urlparse(self.path).query).get("days", [""])[0]
+            return self.send_json(diary_json(int(n) if n.isdigit() else DIARY_DAYS))
         if path in API:
             return self.send_json(API[path]())
         if path == "/pending":

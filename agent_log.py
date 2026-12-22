@@ -12,7 +12,7 @@ import os
 import re
 import sqlite3
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 PROJECTS = Path.home() / ".claude" / "projects"
@@ -491,20 +491,21 @@ def conflicts_of(jobs, now):
 _day_cache = {}
 
 
-def read_day(path, since):
-    """what one log did since `since` (cached until the file changes): title, cwd, and one event per
+def read_day(path, since, until=None):
+    """what one log did from `since` up to `until` (cached until the file changes): title, cwd, and one event per
     user or assistant line as [key, time, tool calls]. The key spots lines a fork or resume copied
     from another log: copies keep the timestamp and message but get a new uuid."""
     try:
         st = path.stat()
     except OSError:
         return None
-    stamp = (st.st_mtime, st.st_size, since)
+    stamp = (st.st_mtime, st.st_size, since, until)
     hit = _day_cache.get(path)
     if hit and hit[0] == stamp:
         return hit[1]
     events, cwd, titles, entry, mode, ends, usage, billed = [], "", {}, "", "", [], [], set()
     before = None  # the last line before `since`: tells work that ran on past midnight
+    asks, waits, edits = {}, [], []  # questions the AI asked, how long each waited for the answer, files edited
     turn = {"start": None, "tools": 0, "ended": set()}  # the turn in progress: when the person wrote, tools used since
     try:
         fh = open(path, encoding="utf-8", errors="replace")
@@ -529,6 +530,8 @@ def read_day(path, since):
             if ts < since:
                 before = ts
                 continue
+            if until and ts >= until:
+                continue  # a later day
             msg = d.get("message")
             body = msg.get("id") or str(msg.get("content"))[:300] if isinstance(msg, dict) else ""
             key = (d.get("timestamp"), d.get("type"), body)
@@ -552,12 +555,24 @@ def read_day(path, since):
                     n = lambda k: u.get(k) or 0
                     usage.append((key, msg["model"], n("input_tokens"),
                                   n("cache_read_input_tokens") + n("cache_creation_input_tokens"), n("output_tokens")))
+            if isinstance(msg, dict) and isinstance(msg.get("content"), list):
+                for b in msg["content"]:
+                    if not isinstance(b, dict):
+                        continue
+                    if b.get("type") == "tool_use" and b.get("name") == "AskUserQuestion":
+                        asks[b.get("id")] = ts
+                    elif b.get("type") == "tool_use" and b.get("name") in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+                        fp = (b.get("input") or {}).get("file_path") or (b.get("input") or {}).get("notebook_path")
+                        if fp:
+                            edits.append((key, ts, fp))
+                    elif b.get("type") == "tool_result" and b.get("tool_use_id") in asks:
+                        waits.append((key, (ts - asks.pop(b["tool_use_id"])).total_seconds()))
             events.append((key, ts, used))
     out = None
     if events:
         out = {"title": titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or "",
                "cwd": cwd, "background": background_of(cwd, entry, mode), "events": events, "ends": ends, "usage": usage,
-               "before": before, "born": getattr(st, "st_birthtime", st.st_mtime), **shape(events)}
+               "before": before, "waits": waits, "edits": edits, "born": getattr(st, "st_birthtime", st.st_mtime), **shape(events)}
     _day_cache[path] = (stamp, out)
     return out
 
@@ -599,18 +614,23 @@ def tell_apart(rows):
                 r["place"] = f"{r['place']} ({parent})"
 
 
-def today_summary(now):
-    since = now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+def today_summary(now, since=None, until=None):
+    """today since local midnight, or one past day from `since` to `until` (the diary)"""
+    since = since or now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
     found = []
     for f in PROJECTS.glob("*/*.jsonl"):
         if any(k in f.parent.name for k in SKIP_DIRS):
             continue
         try:
-            if f.stat().st_mtime < since.timestamp():
+            st = f.stat()
+            if st.st_mtime < since.timestamp():
+                continue
+            # a log begun after that day holds no new work of it (a fork's copied lines are counted in the original)
+            if until and getattr(st, "st_birthtime", 0) > until.timestamp():
                 continue
         except OSError:
             continue
-        day = read_day(f, since)
+        day = read_day(f, since, until)
         if day:
             found.append((f, day))
     # a fork or resume copies the earlier log's lines into a new file: read logs oldest file first
@@ -622,10 +642,11 @@ def today_summary(now):
         if not events:
             continue  # nothing new since the copy
         own = {e[0] for e in events}
-        subs = [read_day(sf, since) for sf in (f.parent / f.stem / "subagents").glob("*.jsonl")]
+        subs = [read_day(sf, since, until) for sf in (f.parent / f.stem / "subagents").glob("*.jsonl")]
         got = shape(events)
         rows.append({**day, **got, "events": events, "key": f.stem, "place": project_of(day["cwd"]),
                      "ends": [t for k, t in day["ends"] if k in own],
+                     "waits": [w for k, w in day["waits"] if k in own], "edits": [(t, fp) for k, t, fp in day["edits"] if k in own],
                      "usage": [u for u in day["usage"] if u[0] in own] + [u for s in subs if s for u in s["usage"]],
                      "tools": got["tools"] + sum(s["tools"] for s in subs if s)})
     for r in rows:  # at work across midnight: its first line today is a carry-on, not a start
@@ -657,6 +678,45 @@ def today_summary(now):
             "last": max((r["last"] for r in mine), default=None),
             "done_hour": sum(1 for r in mine for e in r["ends"] if (now - e).total_seconds() <= 3600),
             "tokens": tokens_by_model(mine)}
+
+
+def diary_day(start, now):
+    """one day for the diary, from local midnight `start`: the numbers the character writes about"""
+    end = start + timedelta(days=1)
+    t = today_summary(min(now, end), since=start, until=end)
+    mine = t["sessions"]
+    hm = lambda d: d and d.astimezone().strftime("%H:%M")
+    return {"date": start.date().isoformat(), "wall": round(t["wall"]), "first": hm(t["first"]), "last": hm(t["last"]),
+            "carried": t["carried"], "sessions": len(mine), "tools": t["tools"], "done": sum(len(r["ends"]) for r in mine),
+            "places": [{"place": p["place"], "active": round(p["active"])} for p in t["places"][:3]],
+            "spans": [[hm(a), hm(b)] for a, b in shape([e for r in mine for e in r["events"]])["spans"]],
+            **waits_and_clashes(mine)}
+
+
+def waits_and_clashes(rows):
+    """the longest a question from the AI waited for its answer, and files two jobs edited within CONFLICT_SEC"""
+    longest, job = 0, ""
+    for r in rows:
+        for w in r["waits"]:
+            if w > longest:
+                longest, job = w, r["place"]
+    by_file = {}
+    for i, r in enumerate(rows):
+        for t, fp in r["edits"]:
+            by_file.setdefault(fp, []).append((t, i))
+    clashed = []
+    for fp, hits in by_file.items():
+        hits.sort()
+        if any(b[1] != a[1] and (b[0] - a[0]).total_seconds() <= CONFLICT_SEC for a, b in zip(hits, hits[1:])):
+            clashed.append(fp)
+    return {"wait_max": round(longest), "wait_place": job, "clashes": len(clashed),
+            "clash_file": Path(clashed[0]).name if clashed else ""}
+
+
+def oldest_log():
+    """when the oldest log still on disk began: the diary does not go back further"""
+    born = [getattr(st, "st_birthtime", st.st_mtime) for f in PROJECTS.glob("*/*.jsonl") for st in [f.stat()]]
+    return min(born, default=None)
 
 
 def tokens_by_model(rows):

@@ -8,3 +8,4 @@ node_modules/
 *.log
 config.json
 ask_count.json
+diary.json

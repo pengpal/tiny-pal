@@ -125,6 +125,11 @@ const QA = (() => {
         const top = [...(c.today?.places || [])].sort((a, b) => b.active - a.active);
         return top[0] ? [`วันนี้ ${top[0].place} ทำนานสุด ${mins(top[0].active)}${top[1] ? ` รองลงมาคือ ${top[1].place} ${mins(top[1].active)}` : ""}`, "done"] : ["วันนี้ยังไม่มีงาน", "sleep"];
       } },
+    { cat: "today", q: "เมื่อวานทำไปเท่าไร", m: /เมื่อวาน/, pri: () => new Date().getHours() < 11 ? 2 : 0,
+      a: async () => {
+        const d = (await (await fetch("/api/diary?days=2")).json()).days[1];
+        return [`${window.tinyPalDiary.brief(d)} อ่านเต็ม ๆ ได้ที่หน้าไดอารี่`, d?.sessions ? "done" : "sleep"];
+      } },
     { cat: "today", q: "วันนี้เริ่มงานกี่โมง", m: /เริ่มกี่โมง|เริ่มงานกี่โมง|เริ่มตอนไหน|เริ่มเมื่อไร/, pri: () => 0,
       // work that ran past midnight starts today at 00:00: say it went on from last night instead
       a: c => c.today?.first ? [`${c.today.carried ? "วันนี้ทำต่อจากเมื่อคืน งานลากข้ามเที่ยงคืนมา" : `วันนี้งานแรกเริ่ม ${c.today.first}`}${c.today.idle != null ? ` งานขยับล่าสุดเมื่อ ${mins(c.today.idle)}ก่อน` : ""}`, "done"] : ["วันนี้ยังไม่มีงาน", "sleep"] },

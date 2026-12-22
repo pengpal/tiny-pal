@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ไดอารี่</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tiny-pal.css">
+<style>
+  main { max-width: 860px; }
+  .days { display: grid; gap: 14px; }
+  .day { display: grid; grid-template-columns: 132px 1fr; gap: 18px; align-items: start; }
+  /* the character of that day on its own little stage: dark glass, neon edge, cut corners */
+  .pal { position: relative; aspect-ratio: 1; background: radial-gradient(circle at 50% 70%, #10264A 0, var(--glass) 70%);
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+  .pal svg { position: absolute; inset: 6% 6% 14%; width: 88%; height: 80%; }
+  .pal::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 9%; height: 7px; border-radius: 50%;
+    background: var(--k); opacity: .55; filter: blur(3px); }
+  .pal .edge { position: absolute; inset: 0; pointer-events: none; }
+  .pal .edge path { fill: none; stroke: var(--k); stroke-width: 1.5; }
+  .day > * { min-width: 0; }
+  .page { background: #fff; border: 1px solid rgba(30, 35, 71, .12); padding: 14px 18px 12px; }
+  .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .date { font-family: "Chakra Petch", "Anuphan", sans-serif; font-weight: 700; font-size: 19px; }
+  .mood { font-size: 13px; font-weight: 600; padding: 0 8px; border: 1px solid currentColor; color: var(--kd); }
+  .text { margin: 6px 0 10px; max-width: 62ch; line-height: 1.75; }
+  /* when the AI was at work: one bar across the day, midnight to midnight */
+  .clock { position: relative; height: 8px; background: #EEF0F8; }
+  .clock i { position: absolute; top: 0; bottom: 0; background: #00B8CC; }
+  .ticks { display: flex; justify-content: space-between; font-family: "Chakra Petch", sans-serif; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .nums { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .nums b { font-family: "Chakra Petch", sans-serif; font-size: 15px; color: var(--ink); margin-right: 3px; }
+  .note { color: var(--muted); max-width: 70ch; }
+  @media (max-width: 560px) {
+    .day { grid-template-columns: 84px 1fr; gap: 10px; }
+    .page { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>ไดอารี่</h1>
+  <p class="lead">ทุกค่ำ <span data-pal-name>P.A.L.</span> เขียนสั้น ๆ ว่าวันนั้น AI ในเครื่องทำอะไรไปบ้าง จากตัวเลขของวันนั้นอย่างเดียว ไม่ถาม AI และเก็บไว้ในเครื่องนี้เท่านั้น</p>
+  <p class="note" id="state"></p>
+  <div class="days" id="days"></div>
+  <p class="note" style="margin-top:32px"><a href="hologram.html">จอลอย</a> · <a href="full.html">จอเต็ม</a> · <a href="qa.html">คำถามทั้งหมด</a> · <a href="guide.html">หน้าอธิบาย</a></p>
+</main>
+<script src="tiny-pal.js"></script>
+<script src="diary.js"></script>
+<script>
+// ?demo shows these made-up days instead of this machine's; spans are when some job was at work
+const FAKE = [
+  { date: "2026-12-22", wall: 30200, first: "00:00", last: "18:40", carried: true, sessions: 16, tools: 2138, done: 14,
+    places: [{ place: "shop-site", active: 21000 }, { place: "blog", active: 6100 }, { place: "notes", active: 2400 }],
+    spans: [["00:00", "01:50"], ["09:10", "12:30"], ["13:20", "18:40"]] },
+  { date: "2026-12-21", wall: 15900, first: "10:05", last: "23:48", sessions: 6, tools: 820, done: 5, wait_max: 2580, wait_place: "landing",
+    places: [{ place: "api-server", active: 9800 }, { place: "landing", active: 4200 }],
+    spans: [["10:05", "12:00"], ["20:30", "23:48"]] },
+  { date: "2026-12-20", wall: 9400, first: "13:30", last: "17:10", sessions: 3, tools: 410, done: 2, wait_max: 5400, wait_place: "blog", clashes: 1, clash_file: "post.md",
+    places: [{ place: "blog", active: 9400 }],
+    spans: [["13:30", "15:00"], ["15:40", "17:10"]] },
+  { date: "2026-12-19", wall: 0, sessions: 0, tools: 0, done: 0, places: [], spans: [] },
+  { date: "2026-12-18", wall: 2300, first: "16:20", last: "17:00", sessions: 1, tools: 96, done: 1,
+    places: [{ place: "notes", active: 2300 }], spans: [["16:20", "17:00"]] },
+];
+const COLOR = { worried: ["#FF7A3D", "#962F0A"], impatient: ["#FF7A3D", "#962F0A"], tired: ["#8C96D8", "#4A5499"], sleepy: ["#8C96D8", "#4A5499"], proud: ["#FFE45C", "#8F7408"], excited: ["#FF3DCB", "#B0128A"],
+  lonely: ["#8C96D8", "#4A5499"], calm: ["#5CEBFF", "#0B6F92"] };
+const STATE = { none: "sleep", worried: "wait", impatient: "wait", tired: "sleep", sleepy: "sleep", lonely: "sleep", proud: "done", excited: "work", calm: "work" };
+const DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัส", "ศุกร์", "เสาร์"];
+const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const dayName = iso => { const d = new Date(iso + "T12:00"); return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+const pct = hm => { const [h, m] = hm.split(":").map(Number); return (h * 60 + m) / 1440 * 100; };
+const D = window.tinyPalDiary;
+
+const draw = list => document.getElementById("days").innerHTML = list.map((d, i) => {
+  const w = D.write(d), [k, kd] = COLOR[w.mood];
+  const bars = d.spans.map(([a, b]) => `<i style="left:${pct(a)}%;width:${Math.max(.6, pct(b) - pct(a))}%"></i>`).join("");
+  return `<article class="day" style="--k:${k};--kd:${kd}">
+    <div class="pal">${nebula(STATE[d.sessions ? w.mood : "none"], "d" + i, w.mood === "calm" ? "" : w.mood)}
+      <svg class="edge" viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M9,0.8 H99.2 V91 L91,99.2 H0.8 V9 Z"/></svg></div>
+    <div class="page">
+      <div class="head"><span class="date">${dayName(d.date)}${i === 0 && !DEMO ? " (วันนี้)" : ""}</span><span class="mood">${esc(w.moodName)}</span></div>
+      <p class="text">${esc(w.text)}</p>
+      ${d.sessions ? `<div class="clock">${bars}</div><div class="ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+      <div class="nums"><span><b>${D.dur(d.wall)}</b></span><span><b>${d.sessions}</b>งาน</span><span><b>${d.done}</b>รอบที่เสร็จ</span><span><b>${d.tools}</b>ครั้งที่ใช้เครื่องมือ</span></div>` : ""}
+    </div></article>`;
+}).join("");
+
+const DEMO = new URLSearchParams(location.search).has("demo");
+const state = document.getElementById("state");
+// past days are read from the logs a few at a time the first time: ask again until all are in
+async function load() {
+  if (DEMO) { state.textContent = "ตัวอย่าง: ทุกวันในหน้านี้เป็นข้อมูลปลอม"; return draw(FAKE); }
+  try {
+    for (;;) {
+      const r = await (await fetch("/api/diary")).json();
+      draw(r.days);
+      if (!r.more) { state.textContent = r.days.length > 1 ? `ย้อนหลัง ${r.days.length - 1} วัน วันนี้ยังเขียนไม่จบ เปลี่ยนตามงานจนเที่ยงคืน` : "วันนี้ยังเขียนไม่จบ เปลี่ยนตามงานจนเที่ยงคืน"; break; }
+      state.textContent = "กำลังอ่านวันก่อน ๆ ครั้งแรกใช้เวลาสักครู่...";
+    }
+  } catch { state.textContent = "ตอนนี้ดึงไดอารี่ไม่ได้ เปิด server อยู่ไหม"; }
+}
+load();
+</script>
+</body>
+</html>

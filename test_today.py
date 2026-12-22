@@ -54,4 +54,26 @@ root = Path(tempfile.mkdtemp()); a.PROJECTS = root
 write("dddddddd-0000-0000-0000-000000000005", [line(midnight - timedelta(hours=1), "user", 0, 300)] +
       [line(midnight + timedelta(minutes=m), "user" if m % 2 == 0 else "assistant", 1, 300 + m) for m in range(20, 24)])
 assert a.today_summary(now)["carried"] is False
+# the diary reads one past day: yesterday's lines only, not today's
+root = Path(tempfile.mkdtemp()); a.PROJECTS = root
+write("eeeeeeee-0000-0000-0000-000000000006", [line(midnight - timedelta(hours=3, minutes=-m), "user" if m % 2 == 0 else "assistant", 1, 400 + m) for m in range(10)] +
+      [line(midnight + timedelta(minutes=30 + m), "user" if m % 2 == 0 else "assistant", 1, 500 + m) for m in range(4)])
+f = root / "-w-app" / "eeeeeeee-0000-0000-0000-000000000006.jsonl"
+t0 = (midnight - timedelta(hours=2)).timestamp()
+os.utime(f, (t0, t0))  # on macOS an earlier mtime moves the birth time back too: a log begun yesterday
+y = a.diary_day(midnight - timedelta(days=1), now)
+assert y["sessions"] == 1 and y["tools"] == 5 and round(y["wall"] / 60) == 9, y
+assert y["spans"] and not y["carried"]
+# a question the AI asked waits 40 minutes for its answer; two jobs edit one file 10 minutes apart
+root = Path(tempfile.mkdtemp()); a.PROJECTS = root
+base = now - timedelta(hours=2)
+ask = line(base, "assistant", 0, 600); ask["message"]["content"] = [{"type": "tool_use", "id": "q1", "name": "AskUserQuestion", "input": {}}]
+ans = line(base + timedelta(minutes=40), "user", 0, 601); ans["message"]["content"] = [{"type": "tool_result", "tool_use_id": "q1", "content": "ok"}]
+def edit_line(t, n):
+    l = line(t, "assistant", 0, n); l["message"]["content"] = [{"type": "tool_use", "id": f"e{n}", "name": "Edit", "input": {"file_path": "/w/app/main.py"}}]
+    return l
+write("ffffffff-0000-0000-0000-000000000007", [ask, ans, edit_line(base + timedelta(minutes=41), 602)])
+write("ffffffff-0000-0000-0000-000000000008", [edit_line(base + timedelta(minutes=51), 603)])
+w = a.waits_and_clashes(a.today_summary(now)["sessions"])
+assert w["wait_max"] == 2400 and w["clashes"] == 1 and w["clash_file"] == "main.py", w
 print("ok")

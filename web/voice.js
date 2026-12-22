@@ -2,7 +2,7 @@
 // load after tiny-pal.js; built with Web Audio only, nothing leaves the machine
 (() => {
   const KEY = "companion.voice";
-  const DEFAULTS = { on: true, volume: 0.6, narrate: false, morning: false, rest: true, askClaude: false, askModel: "haiku", askEffort: "low", tap: true, quiet: false, quietFrom: "00:00", quietTo: "07:00", popup: false };
+  const DEFAULTS = { on: true, volume: 0.6, narrate: false, morning: true, diary: true, rest: true, askClaude: false, askModel: "haiku", askEffort: "low", tap: true, quiet: false, quietFrom: "00:00", quietTo: "07:00", popup: false };
   let cfg = { ...DEFAULTS };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
@@ -177,6 +177,8 @@
       return;
     }
     if (rest(live)) return;
+    morning(v, live); // again here: on the first look the audio may not have started yet
+    diaryDone(live);
     if (cfg.narrate && v.sessions[0]?.st === "working" && Date.now() - lastNarrate > 8000) {
       const lead = v.sessions[0];
       if (lead.task && lead.task !== narrated) {
@@ -186,16 +188,40 @@
     }
   };
 
-  function morning(v, live) {
-    if (!cfg.morning) return;
+  // first look of the day (from 05:00): how yesterday went, from the diary, and what is open now.
+  // Like the rest nudge, it is marked as said only when the voice can speak.
+  let morningBusy = false;
+  async function morning(v, live) {
+    if (!cfg.morning || !cfg.on || quietNow() || !ready() || morningBusy) return;
     const day = new Date().toDateString();
-    let last = "";
-    try { last = localStorage.getItem(KEY + ".morning") || ""; } catch {}
-    if (last === day || new Date().getHours() < 5) return;
+    try { if (localStorage.getItem(KEY + ".morning") === day) return; } catch {}
+    if (new Date().getHours() < 5) return;
+    morningBusy = true;
+    let past = "";
+    try { past = window.tinyPalDiary.brief((await (await fetch("/api/diary?days=2")).json()).days[1]); } catch {}
+    morningBusy = false;
     try { localStorage.setItem(KEY + ".morning", day); } catch {}
     const open = v.sessions.length, waits = v.sessions.filter(s => s.st === "waiting").length;
-    const text = open ? `อรุณสวัสดิ์ เปิดอยู่ ${open} งาน${waits ? ` รอตอบ ${waits} งาน` : ""}` : "อรุณสวัสดิ์ วันนี้ยังไม่มีงาน";
-    setTimeout(() => speak(live, text, waits ? "wait" : "done"), 600);
+    const now = open ? `ตอนนี้เปิดอยู่ ${open} งาน${waits ? ` รอตอบ ${waits} งาน` : ""}` : "";
+    speak(live, ["อรุณสวัสดิ์", past, now].filter(Boolean).join(" "), waits ? "wait" : "done");
+  }
+
+  // once a day, in the evening after the work has stopped for a while: the diary of today is written
+  let diaryBusy = false;
+  async function diaryDone(live) {
+    if (!cfg.diary || !cfg.on || quietNow() || !ready() || !today || diaryBusy) return false;
+    if (new Date().getHours() < 18 || !today.sessions?.length || (today.idle ?? 0) < 1800) return false;
+    const day = new Date().toDateString();
+    try { if (localStorage.getItem(KEY + ".diary") === day) return false; } catch {}
+    diaryBusy = true;
+    try {
+      const d = (await (await fetch("/api/diary?days=1")).json()).days[0];
+      const w = window.tinyPalDiary.write(d);
+      localStorage.setItem(KEY + ".diary", day);
+      speak(live, `เขียนไดอารี่ของวันนี้แล้ว วันนี้${w.moodName} ไปอ่านได้ที่หน้าไดอารี่`, "done", { signal: true });
+    } catch {}
+    diaryBusy = false;
+    return true;
   }
 
   // once a day, after TIRED_HOURS of AI work by the clock: suggest a break.
@@ -356,7 +382,8 @@
         <label class="row">ความดัง <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
         <p>พูดเองตอน รอตอบ รอกดอนุญาต เสร็จ ติดอยู่นาน และ</p>
         <label><input type="checkbox" data-k="narrate"> พากย์ทุกครั้งที่งานเปลี่ยน</label>
-        <label><input type="checkbox" data-k="morning"> สรุปตอนเช้า</label>
+        <label><input type="checkbox" data-k="morning"> ตอนเช้าเล่าว่าเมื่อวานเป็นยังไง</label>
+        <label><input type="checkbox" data-k="diary"> ตอนค่ำบอกเมื่อเขียนไดอารี่ของวันเสร็จ</label>
         <label><input type="checkbox" data-k="rest"> ชวนพักเมื่อ AI ทำงานเกิน 8 ชั่วโมงในวันเดียว</label>
         <label><input type="checkbox" data-k="tap"> กดที่ตัวละครแล้วพูด</label>
         <p>พิมพ์ถามเอง</p>
