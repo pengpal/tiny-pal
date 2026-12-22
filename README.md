@@ -1,51 +1,54 @@
 # tiny-pal
 
-P.A.L. (Personal Agent Lookout) ผู้ช่วยตัวเล็กข้างจอ คอยบอกว่า Claude Code ทุก session ในเครื่องกำลังทำอะไร
-งานไหนรอตอบ งานไหนรอกดอนุญาต งานไหนเพิ่งเสร็จ งานไหนติดอยู่นาน เป็นตัวละครโฮโลแกรมบนแท่นฉาย
-หนึ่งงานคือลูกแสงหนึ่งลูกที่วนรอบตัว
+[ภาษาไทย](README.th.md)
 
-ข้อมูลมาจากไฟล์ที่ Claude Code เขียนไว้ในเครื่องอยู่แล้ว โปรแกรมอ่านอย่างเดียว ไม่แก้ ไม่ลบ ไม่ส่งข้อมูลจาก log ออกไปไหน
-ที่ติดต่อออกนอกเครื่องมีสองอย่าง คือเช็กรุ่นใหม่บน GitHub ชั่วโมงละครั้ง (ปิดได้ ดู "อัปเดต" ข้างล่าง) กับหน้าเว็บที่โหลดฟอนต์จาก Google Fonts
-- `~/.claude/sessions/<pid>.json` บอกว่า session ไหนยังเปิดอยู่ และกำลังทำรอบอยู่หรือไม่
-- `~/.claude/projects/` (log) บอกว่าทำอะไรอยู่ ถามอะไรค้างไว้ไหม มีตัวช่วย (subagent) ไหม
-- ถ้ามี T3 Code ในเครื่อง อ่านฐานข้อมูลของ T3 ด้วย (อ่านอย่างเดียว) เพื่อรู้ว่างานไหนเป็น thread ไหน ปุ่มไปตอบจะเปิด thread นั้นให้ และ thread ที่ T3 ปิดตัว Claude ไปตอนว่างยังขึ้นเป็นงานพัก
-- ถ้าใช้แท็บ Code ในแอป Claude (Desktop) อ่านไฟล์รายชื่อ session ของแอป (อ่านอย่างเดียว) ปุ่มไปตอบจะเปิด session นั้นในแอป และ session ที่ยังไม่ archive แต่แอปปิดตัว Claude ไปแล้วยังขึ้นเป็นงานพัก
-- ถ้าใช้ extension ของ VS Code ปุ่มไปตอบเปิดแท็บของ session นั้นให้ เมื่อเปิด VS Code อยู่หน้าต่างเดียวและเป็นโฟลเดอร์ของงานนั้น
+P.A.L. (Personal Agent Lookout) is a small helper at the side of your screen. It tells you what every Claude Code session on your machine is doing: which jobs are waiting for an answer, which need a permission click, which just finished, and which have been stuck for a while. It appears as a hologram character on a projector base, and each job is an orb of light circling it.
 
-server ฟังแค่ 127.0.0.1 เครื่องอื่นในเน็ตเวิร์กเปิดไม่ได้
+The app's screens and the character's lines are in Thai for now.
 
-## ต้องมี
+The data comes from files Claude Code already writes on your machine. tiny-pal only reads them. It never edits or deletes them, and it never sends log data anywhere.
+Two things do go out to the internet: an hourly check for new versions on GitHub (you can turn it off, see [Updates](#updates)), and the web pages loading fonts from Google Fonts.
 
-- Python 3 (ไม่ต้องลงอะไรเพิ่ม)
-- Claude Code ที่ใช้อยู่ในเครื่อง
-- Chrome หรือ Edge ถ้าอยากให้ P.A.L. ลอยอยู่บนสุดของจอ (เบราว์เซอร์อื่นเปิดหน้าได้ แต่ลอยไม่ได้)
+- `~/.claude/sessions/<pid>.json` shows which sessions are open and whether they are in the middle of a turn.
+- `~/.claude/projects/` (the logs) shows what each session is doing, whether it has an unanswered question, and whether it has subagents.
+- If you have T3 Code, tiny-pal also reads its database (read-only) to match jobs to threads. The button for answering a job opens its thread, and threads whose idle Claude process T3 has closed still show as resting jobs.
+- If you use the Code tab in the Claude desktop app, tiny-pal reads the app's session list (read-only). The answer button opens that session in the app, and sessions that are not archived still show as resting jobs after the app closes their Claude process.
+- If you use the VS Code extension, the answer button opens that session's tab, as long as only one VS Code window is open and it has that job's folder open.
 
-## ลองแล้วกับอะไรบ้าง
+The server listens only on 127.0.0.1, so other machines on your network can't open it.
 
-ลองแล้วบน Mac กับ Claude Code ใน terminal, T3 Code และแท็บ Code ของแอป Claude (Desktop)
+## Requirements
 
-ส่วนที่เขียนโค้ดไว้แล้วแต่เรายังไม่ได้ลองกับของจริง ไม่รับรองว่าใช้ได้
+- Python 3 (no extra packages)
+- Claude Code, in use on the same machine
+- Chrome or Edge if you want P.A.L. to float on top of other windows (other browsers can open the page, but can't float it)
 
-- Windows และ Linux
-- VS Code รวมถึงปุ่มไปตอบที่เปิดแท็บใน VS Code
-- JetBrains และแอปอื่นอย่าง Orca
-- หน้าต่างลอยใน Edge (ลองแล้วใน Chrome)
-- สถานะรอกดอนุญาต ยังไม่เคยเจอคำขอจริงตอนทดสอบ
-- ปุ่มอัปเดต ลองกับ repo จำลองแล้ว แต่ยังไม่เคยลองกับ release จริงบน GitHub
+## What has been tested
 
-ใครใช้อยู่ช่วยลองแล้วบอกผลที่ [Issues](https://github.com/pspapleng/tiny-pal/issues) ได้เลย ทั้งที่ใช้ได้และใช้ไม่ได้
+Tested on a Mac with Claude Code in the terminal, in T3 Code, and in the Code tab of the Claude desktop app.
 
-## ให้ Claude ติดตั้งให้
+The code for these is written, but we haven't tried them for real, so we can't promise they work:
 
-ก๊อปประโยคนี้ไปวางใน Claude Code ที่ใช้อยู่ Claude จะเช็กเครื่อง ติดตั้ง เปิด server แล้วเปิดหน้าอธิบายให้ ขั้นตอนที่มันทำอยู่ใน [INSTALL.md](INSTALL.md)
+- Windows and Linux
+- VS Code, including the answer button that opens a VS Code tab
+- JetBrains and other apps such as Orca
+- The floating window in Edge (tested in Chrome)
+- The "waiting for permission" status: no real request came up during testing
+- The update button: tested against a mock repo, not yet with a real GitHub release
+
+If you use any of these, please tell us how it went in [Issues](https://github.com/pspapleng/tiny-pal/issues), whether it worked or not.
+
+## Let Claude install it
+
+Paste this into Claude Code. Claude checks your machine, installs tiny-pal, starts the server, and opens the guide. The steps it follows are in [INSTALL.md](INSTALL.md).
 
 ```text
 Install tiny-pal on this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md
 ```
 
-ใช้ประโยคเดิมนี้อัปเดตเป็นรุ่นใหม่ได้ด้วย
+The same line also updates an existing install.
 
-## เริ่มใช้ (ติดตั้งเอง)
+## Install it yourself
 
 ```sh
 git clone https://github.com/pspapleng/tiny-pal.git
@@ -53,61 +56,71 @@ cd tiny-pal
 python3 server.py
 ```
 
-แล้วเปิด http://pal.localhost:8743 (หรือ http://127.0.0.1:8743)
+Then open http://pal.localhost:8743 (or http://127.0.0.1:8743).
 
-- **จอเต็ม** `/full.html` หน้าหลัก แบบ HUD มีรายการงาน เวลาทำงานวันนี้ และไทม์ไลน์
-- **จอลอย** กดไอคอนรูปหน้าต่างซ้อนที่มุมขวาบนของจอเต็ม แล้ว P.A.L. ย้ายไปอยู่ในหน้าต่างเล็กที่ลอยทับทุกแอป ลากขอบเพื่อย่อขยายได้
-- **อ่านก่อน** `/guide.html` อธิบายทุกอย่าง: อ่านตัวละครยังไง เสียง การแจ้งเตือน ข้อจำกัด
+- **Full screen** `/full.html`: the main page, a HUD with the job list, today's working time, and a timeline.
+- **Floating window**: click the overlapping-windows icon at the top right of the full screen page. P.A.L. moves into a small window that stays on top of every app. Drag its edges to resize it.
+- **Guide** `/guide.html`: how to read the character, sounds, notifications, and limits (in Thai).
 
-ปิด server ด้วย Ctrl+C
+Press Ctrl+C to stop the server.
 
-### ให้เปิดเองตอนเปิดเครื่อง (macOS)
+### Start at login (macOS)
 
-ไม่ต้องเปิด Terminal ค้างไว้ เปิดเครื่องแล้ว P.A.L. พร้อมใช้เลย ถ้า server ล่มก็เปิดใหม่เอง (ใช้ launchd ของ macOS)
+This uses macOS launchd, so you don't need to keep a Terminal window open. If the server crashes, it restarts by itself.
 
 ```sh
-sh launchd/install.sh          # ติดตั้ง ย้ายโฟลเดอร์แล้วรันซ้ำได้
-sh launchd/install.sh remove   # เลิกใช้ กลับไปเปิดเองใน Terminal
+sh launchd/install.sh          # install; run it again if you move the folder
+sh launchd/install.sh remove   # remove; go back to starting it in Terminal
 ```
 
-- ปิด server ที่เปิดใน Terminal ก่อน ไม่งั้นสคริปต์จะบอกว่า port 8743 ไม่ว่าง
-- ถ้าโฟลเดอร์อยู่ใน Documents, Desktop หรือ Downloads ครั้งแรก macOS จะถามว่าให้ python3 เข้าโฟลเดอร์นั้นไหม ให้กด Allow ถ้าไม่มีใครกด server จะค้างจนกว่าจะกด
-- log อยู่ที่ `~/Library/Logs/tiny-pal.log`
-- อัปเดตเองด้วย `git pull` แล้วสั่ง `launchctl kickstart -k gui/$(id -u)/com.tiny-pal.server` ให้ server เปิดใหม่
-- ถ้าวางโฟลเดอร์ไว้ใน Documents, Desktop, Downloads หรือ iCloud macOS อาจไม่ให้โปรแกรมเบื้องหลังอ่านไฟล์ในนั้น ถ้าหน้าไม่ขึ้นให้ดู log หรือย้ายโฟลเดอร์ไปที่อื่น เช่น `~/tiny-pal` แล้วรันสคริปต์ใหม่
+- Stop any server running in Terminal first, or the script will report that port 8743 is in use.
+- If the folder is in Documents, Desktop, or Downloads, macOS asks the first time whether python3 may access it. Click Allow. The server hangs until someone does.
+- The log is at `~/Library/Logs/tiny-pal.log`.
+- To update by hand, run `git pull`, then `launchctl kickstart -k gui/$(id -u)/com.tiny-pal.server` to restart the server.
+- macOS may stop background programs from reading files in Documents, Desktop, Downloads, or iCloud. If the page doesn't load, check the log, or move the folder somewhere else, such as `~/tiny-pal`, and run the script again.
 
-`python3 agent_log.py` พิมพ์งานที่เปิดอยู่ในหน้าต่าง terminal ครั้งเดียว
+`python3 agent_log.py` prints the open jobs once in the terminal.
 
-## ตั้งค่า (ไม่ตั้งก็ได้)
+## Settings (optional)
 
 ```sh
 cp config.example.json config.json
 ```
 
-- `workspace` โฟลเดอร์ที่เก็บโปรเจค ถ้าตั้งไว้ ชื่อโปรเจคในสรุปวันนี้คือโฟลเดอร์ชั้นแรกใต้โฟลเดอร์นี้ ถ้าไม่ตั้ง ใช้ชื่อโฟลเดอร์ที่ session ทำงานอยู่
-- `close_commands` คำสั่งหรือ skill ที่แปลว่าปิดงาน ใช้แล้วจบรอบ งานออกจากจอจนกว่าจะพิมพ์ต่อใน thread เดิม
-- `context_window` ขนาด context ของรุ่นที่ไม่ได้รับ 1M (ค่าตั้งต้น 200000) รุ่นที่รับ 1M ถ้าไม่ได้ตั้ง `autoCompactWindow` ใน settings ของ Claude Code จะนับว่าย่อที่ 400K ตามค่าตั้งต้นของ Claude Code
-- `context_windows` ขนาดรายรุ่น ใช้ต้นชื่อรุ่นเป็นตัวชี้ เช่น `{"claude-haiku-4": 200000}` ใช้เมื่อรายชื่อในโค้ดไม่ตรง
-- `background_dirs` โฟลเดอร์ที่งานข้างในนับเป็นงานเบื้องหลัง (ค่าตั้งต้น `["~/.claude-mem"]`) ไม่มีลูกแสง ไม่เตือน ไม่นับรวมเวลาวันนี้ งานที่สคริปต์เปิดในโหมด dontAsk ก็นับเป็นงานเบื้องหลังเองอยู่แล้ว
-- `context_warn` ใช้ context ถึงกี่เปอร์เซ็นต์จึงเตือนว่าใกล้เต็ม
-- `update` วิธีอัปเดตเมื่อมี release ใหม่ `"manual"` (ค่าตั้งต้น) ขึ้นปุ่มให้กดเอง · `"auto"` อัปเดตและเปิด server ใหม่เอง · `"off"` ไม่เช็กเลย
+- `workspace`: the folder that holds your projects. If set, project names in today's summary are the first-level folders under it. If not, the name of the folder each session works in is used.
+- `close_commands`: commands or skills that mean a job is closed. After one runs and the turn ends, the job leaves the screen until you type in the same thread again.
+- `context_window`: context size for models that don't get 1M (default 200000). For models that do, if `autoCompactWindow` isn't set in your Claude Code settings, tiny-pal assumes compaction at 400K, Claude Code's default.
+- `context_windows`: context size per model, keyed by the start of the model name, such as `{"claude-haiku-4": 200000}`. Use it when the list in the code is wrong.
+- `background_dirs`: folders whose jobs count as background work (default `["~/.claude-mem"]`). They get no orb and no alerts, and don't count toward today's time. Jobs that scripts start in dontAsk mode already count as background work.
+- `context_warn`: the percentage of context used at which to warn that it is nearly full.
+- `update`: what to do when there is a new release. `"manual"` (default) shows a button, `"auto"` updates and restarts the server by itself, and `"off"` never checks.
 
-## อัปเดต
+## Updates
 
-server เช็ก release ล่าสุดของ repo นี้บน GitHub ชั่วโมงละครั้ง นับเฉพาะ release ที่เผยแพร่แล้ว ไม่นับ draft และ pre-release
-ถ้ามีรุ่นใหม่ หน้า P.A.L. ขึ้นปุ่ม "อัปเดต" กดแล้ว server เปลี่ยนไปใช้โค้ดของ release นั้น (`git checkout <tag>`) แล้วเปิดตัวเองใหม่ หน้าเว็บโหลดใหม่เอง
+The server checks this repo's latest GitHub release once an hour. Only published releases count, not drafts or pre-releases.
+When there is a new version, the P.A.L. page shows an update button (labelled "อัปเดต"). Click it and the server switches to that release's code (`git checkout <tag>`) and restarts, and the page reloads itself.
 
-จะข้ามการอัปเดตและบอกเหตุผลบนหน้าเว็บ ถ้า
-- ติดตั้งโดยไม่ได้ใช้ `git clone`
-- มีไฟล์ที่แก้ค้างไว้ในเครื่อง (ไม่ทับงาน)
-- โฟลเดอร์อยู่บน branch อื่นที่ไม่ใช่ `main` (มีคนกำลังพัฒนาอยู่)
+The update is skipped, with the reason shown on the page, if:
 
-อัปเดตเองใน terminal: `git fetch --tags` แล้ว `git checkout <tag ล่าสุด>` แล้วเปิด server ใหม่ (ถ้าติดตั้งด้วย launchd ใช้ `launchctl kickstart -k gui/$(id -u)/com.tiny-pal.server`)
+- tiny-pal wasn't installed with `git clone`
+- there are uncommitted changes in the folder (your work is never overwritten)
+- the folder is on a branch other than `main` (someone is developing in it)
 
-## ไฟล์
+To update in a terminal, run `git fetch --tags`, then `git checkout <latest tag>`, then restart the server. If you installed with launchd, restart it with `launchctl kickstart -k gui/$(id -u)/com.tiny-pal.server`.
 
-- `updater.py` เช็กและติดตั้ง release ใหม่
-- `server.py` ส่งหน้าเว็บกับข้อมูล (`/api/status` งานที่เปิดอยู่ · `/api/today` สรุปวันนี้)
-- `agent_log.py` อ่าน log
-- `launchd/` ให้ server เปิดเองตอนเปิดเครื่องบน macOS
-- `web/` หน้าเว็บ: `tiny-pal.js` ลูกแสง การ์ด อารมณ์ · `bodies.js` ตัวละครห้าตัว · `qa.js` คำถามกับคำตอบในหน้าต่างคุย · `voice.js` เสียง ตั้งค่า และหน้าต่างคุย · `float.js` หน้าต่างลอย
+## Files
+
+- `updater.py`: checks for and installs new releases
+- `server.py`: serves the web pages and data (`/api/status` for open jobs, `/api/today` for today's summary)
+- `agent_log.py`: reads the logs
+- `launchd/`: starts the server at login on macOS
+- `web/`: the web pages
+  - `tiny-pal.js`: orbs, cards, and moods
+  - `bodies.js`: the five characters
+  - `qa.js`: questions and answers in the chat window
+  - `voice.js`: sound, settings, and the chat window
+  - `float.js`: the floating window
+
+## License
+
+[MIT](LICENSE)
