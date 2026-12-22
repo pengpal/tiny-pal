@@ -1,0 +1,511 @@
+"""tiny-pal: read Claude Code's logs and tell what every open session is doing.
+
+Read only. It looks at ~/.claude/projects/ (the logs), ~/.claude/sessions/ (which sessions are
+running) and, when T3 Code is installed, T3's own database. It never writes, moves or deletes
+anything there.
+
+    python3 agent_log.py        print the open sessions once
+"""
+
+import json
+import os
+import re
+import sqlite3
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+PROJECTS = Path.home() / ".claude" / "projects"
+LIVE_DIR = Path.home() / ".claude" / "sessions"  # <pid>.json for every running session, written by Claude Code
+CLAUDE_SETTINGS = Path.home() / ".claude" / "settings.json"
+T3_DB = Path.home() / ".t3" / "userdata" / "statev2.sqlite"  # T3 Code's own database, if T3 is installed
+CONFIG_FILE = Path(__file__).with_name("config.json")
+
+WORKING_SEC = 2 * 60  # a log line within 2 minutes = working
+LEAVE_SEC = 2 * 60 * 60  # quiet for over 2 hours = gone for the day (still listed until midnight)
+WAIT_LONG_SEC = 30 * 60  # waiting for a reply over 30 minutes = stuck (most replies come within 15)
+TOOL_STUCK_SEC = 10 * 60  # a tool call with no result for over 10 minutes = stuck
+LONG_TOOLS = {"Agent", "Task", "Workflow"}  # tools that wait on helpers and may take long
+SKIP_DIRS = ("t3code-claude-title-",)  # throwaway sessions T3 Code starts to name a thread
+GAP_SEC = 5 * 60  # today summary: gaps up to 5 minutes count as continuous work
+CONFLICT_SEC = 30 * 60  # two open jobs editing the same file within 30 minutes
+EDIT_TOOLS = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
+
+# the last line of a turn ends with a question (English and Thai)
+QUESTION = re.compile(r"(\?|？|ไหม|มั้ย|หรือเปล่า|หรือยัง)\W*$")
+
+DEFAULT_CONFIG = {
+    "workspace": "",                    # folder that holds your projects: its first-level folders name the projects
+                                        # empty = name a project after the folder the session runs in
+    "close_commands": ["end-session"],  # commands or skills that close a job: it leaves the list until you type again
+    "context_window": 200000,           # context size when Claude Code's settings set no autoCompactWindow for the model
+    "context_warn": 80,                 # percent of context used that counts as nearly full
+}
+
+
+def load_config():
+    """config.json next to this file (not in git); defaults when there is none"""
+    cfg = dict(DEFAULT_CONFIG)
+    try:
+        user = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return cfg
+    except ValueError as e:
+        sys.exit(f"cannot read {CONFIG_FILE.name}: {e}")
+    cfg.update({k: v for k, v in user.items() if not k.startswith("_")})
+    return cfg
+
+
+CONFIG = load_config()
+WORKSPACE = Path(CONFIG["workspace"]).expanduser() if CONFIG["workspace"] else None
+CLOSE_COMMANDS = tuple(str(c).lstrip("/") for c in CONFIG["close_commands"] if str(c).strip("/ "))
+CLOSE_TAGS = tuple(f"<command-name>/{c}</command-name>" for c in CLOSE_COMMANDS)
+
+CORE_TOOLS = ("Bash", "Read", "Edit", "Write", "WebSearch", "WebFetch", "Skill",
+              "Artifact", "NotebookEdit", "Agent", "Workflow")
+
+
+def tool_name(raw):
+    """tool names may carry a prefix such as mcp__server__x_Bash: keep the main name"""
+    for core in CORE_TOOLS:
+        if raw == core or raw.endswith("_" + core):
+            return core
+    return raw.split("__")[-1]
+
+
+def touched_path(inp):
+    for key in ("file_path", "path", "notebook_path"):
+        if isinstance(inp.get(key), str):
+            return inp[key]
+    return ""
+
+
+def label(name, inp):
+    """short "Tool: what" line for the latest tool call"""
+    if name == "Bash" and inp.get("description"):
+        return f"Bash: {inp['description']}"
+    path = touched_path(inp)
+    if path:
+        return f"{name}: {Path(path).name}"
+    for key in ("query", "url", "skill", "description"):
+        if isinstance(inp.get(key), str):
+            return f"{name}: {inp[key][:60]}"
+    return name
+
+
+def parse_ts(s):
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except (ValueError, AttributeError):
+        return None
+
+
+def project_of(cwd):
+    """project name of a session: first folder under workspace when set, else the folder name.
+    Worktrees (…/worktrees/<project>/<id>) are named after the project."""
+    if not cwd:
+        return ""
+    p = Path(cwd)
+    if WORKSPACE:
+        try:
+            rel = p.relative_to(WORKSPACE)
+            return rel.parts[0] if rel.parts else WORKSPACE.name
+        except ValueError:
+            pass
+    if "worktrees" in p.parts:
+        i = p.parts.index("worktrees")
+        if i + 1 < len(p.parts):
+            return p.parts[i + 1]
+    return p.name
+
+
+# ---------- one log file ----------
+_cache = {}
+
+
+def read_session(path):
+    """latest state of one session log (cached until the file changes)"""
+    try:
+        st = path.stat()
+    except OSError:
+        return _read_session(path)
+    stamp = (st.st_mtime, st.st_size)
+    hit = _cache.get(path)
+    if hit and hit[0] == stamp:
+        return hit[1]
+    info = _read_session(path)
+    _cache[path] = (stamp, info)
+    return info
+
+
+def user_text(msg):
+    """text the person typed (not a tool result), or None"""
+    content = msg.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        texts = [b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text"]
+        return "\n".join(texts) if texts else None
+    return None
+
+
+def has_block(msg, kind):
+    content = msg.get("content")
+    return isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == kind for b in content)
+
+
+def _read_session(path):
+    info = {"last": None, "cwd": "", "title": "", "label": "", "path": "", "ended": False,
+            "asking": False, "pending": None,
+            "edits": {},  # files edited: full path -> last edit time
+            "tokens": 0, "model": ""}  # context in use = input tokens of the latest turn
+    pending = {}  # tool calls with no result yet: id -> (name, time)
+    titles = {}
+    try:
+        fh = open(path, encoding="utf-8", errors="replace")
+    except OSError:
+        return info
+    with fh:
+        for line in fh:
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            for key in ("customTitle", "aiTitle", "agentName"):
+                if d.get(key):
+                    titles[key] = d[key]
+            ts = parse_ts(d.get("timestamp"))
+            if ts:
+                info["last"] = ts
+            if d.get("cwd"):
+                info["cwd"] = d["cwd"]
+            if d.get("type") == "system" and d.get("subtype") == "compact_boundary":
+                info["tokens"] = (d.get("compactMetadata") or {}).get("postTokens") or 0  # conversation was compacted
+            msg = d.get("message")
+            if not isinstance(msg, dict):
+                continue
+            if d.get("type") == "assistant" and isinstance(msg.get("usage"), dict) and msg.get("model") != "<synthetic>":
+                u = msg["usage"]
+                info["tokens"] = sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+                info["model"] = msg.get("model") or info["model"]
+            # a close command ends the job until the person types again in the same thread
+            if d.get("type") == "user" and not d.get("isMeta"):
+                text = user_text(msg)
+                if text is not None and not text.lstrip().startswith(("<local-command", "<task-notification")):
+                    info["ended"] = any(t in text for t in CLOSE_TAGS)
+                    info["asking"] = False  # the person replied
+                elif has_block(msg, "tool_result"):
+                    info["asking"] = False  # a choice was picked, or a tool finished
+            if d.get("type") == "user" and isinstance(msg.get("content"), list):
+                for b in msg["content"]:
+                    if isinstance(b, dict) and b.get("type") == "tool_result":
+                        pending.pop(b.get("tool_use_id"), None)
+            if d.get("type") != "assistant":
+                continue
+            content = msg.get("content")
+            if not isinstance(content, list):
+                continue
+            # waiting for a reply: the turn ends with a question, or a multiple-choice question is open
+            # (only true or false is kept, never the text)
+            if has_block(msg, "tool_use"):
+                info["asking"] = any(tool_name(b.get("name", "")) == "AskUserQuestion"
+                                     for b in content if isinstance(b, dict) and b.get("type") == "tool_use")
+            elif msg.get("stop_reason") == "end_turn":
+                text = "\n".join(b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text").strip()
+                if text:
+                    info["asking"] = bool(QUESTION.search(text.splitlines()[-1]))
+            for block in content:
+                if not isinstance(block, dict) or block.get("type") != "tool_use":
+                    continue
+                name = tool_name(block.get("name", ""))
+                inp = block.get("input") if isinstance(block.get("input"), dict) else {}
+                if block.get("id") and ts:
+                    pending[block["id"]] = (name, ts)
+                if name == "Skill" and str(inp.get("skill", "")).split(":")[-1] in CLOSE_COMMANDS:
+                    info["ended"] = True
+                info["label"] = label(name, inp)
+                if touched_path(inp):
+                    info["path"] = touched_path(inp)
+                    if name in EDIT_TOOLS and ts:
+                        info["edits"][str(Path(info["cwd"] or "/", info["path"]))] = ts  # relative paths are under cwd
+    info["title"] = titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or ""
+    if pending:
+        info["pending"] = min(pending.values(), key=lambda v: v[1])  # the one waiting longest
+    return info
+
+
+# ---------- which sessions are open ----------
+def pid_alive(pid):
+    try:
+        os.kill(int(pid), 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True  # exists, owned by another user
+    except (OSError, ValueError, TypeError):
+        return False
+    return True
+
+
+def live_sessions():
+    """running sessions from ~/.claude/sessions/<pid>.json -> {sessionId: info}
+    None when that folder does not exist (older Claude Code): then only log times are used"""
+    if not LIVE_DIR.is_dir():
+        return None
+    out = {}
+    for f in LIVE_DIR.glob("*.json"):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(d, dict) or not d.get("sessionId") or not pid_alive(d.get("pid")):
+            continue
+        out[d["sessionId"]] = {
+            "busy": d.get("status") == "busy",
+            "idle": d.get("status") == "idle",  # Claude Code writes busy/idle the moment a turn starts or ends
+            # an interactive session showing a dialog (a permission prompt and the like) writes "waiting" plus what for
+            "dialog": (d.get("waitingFor") or "dialog") if d.get("status") == "waiting" else None,
+            "name": d.get("name") or "",
+            "app": d.get("entrypoint") or "",
+        }
+    return out
+
+
+def t3_open_sessions():
+    """Claude session ids of T3 Code threads that are still open (not settled, archived or deleted).
+    T3 stops the Claude process of an idle thread; the thread is still open and starts again on the
+    next message. Empty when T3 is not installed or its database cannot be read."""
+    if not T3_DB.is_file():
+        return set()
+    try:
+        db = sqlite3.connect(f"file:{T3_DB}?mode=ro", uri=True, timeout=2)
+        rows = db.execute(
+            "select json_extract(p.payload_json, '$.nativeThreadRef.nativeId')"
+            " from orchestration_v2_projection_threads t"
+            " join orchestration_v2_projection_provider_threads p on p.thread_id = t.thread_id"
+            " where t.archived_at is null and t.deleted_at is null"
+            " and json_extract(t.payload_json, '$.settledAt') is null").fetchall()
+        db.close()
+    except sqlite3.Error:
+        return set()
+    return {r[0] for r in rows if r[0]}
+
+
+def ago(sec):
+    if sec < 60:
+        return f"{int(sec)} วิ"
+    if sec < 3600:
+        return f"{int(sec // 60)} นาที"
+    return f"{sec / 3600:.1f} ชม."
+
+
+def stuck_of(p, now):
+    """a job stuck for long: waiting for a reply over 30 minutes, or a tool call with no result over 10 minutes"""
+    if p["overnight"]:
+        return None
+    if p["state"] == "waiting" and p["age"] > WAIT_LONG_SEC:
+        return f"รอตอบมา {ago(p['age'])}"
+    if p["pending"] and not p["subs"]:
+        name, ts = p["pending"]
+        sec = (now - ts).total_seconds()
+        if name not in LONG_TOOLS and name != "AskUserQuestion" and sec > TOOL_STUCK_SEC:
+            return f"{name} ไม่จบมา {ago(sec)} (คำสั่งยังรันอยู่ หรือรอกดอนุญาต)"
+    return None
+
+
+def context_window(model):
+    """context size of this model: autoCompactWindow in Claude Code's settings if set, else the config value"""
+    try:
+        ms = json.loads(CLAUDE_SETTINGS.read_text(encoding="utf-8")).get("modelSettings") or {}
+        win = (ms.get(model) or {}).get("autoCompactWindow")
+        if isinstance(win, (int, float)) and win > 0:
+            return win
+    except (OSError, ValueError, AttributeError):
+        pass
+    return CONFIG["context_window"]
+
+
+def context_pct(info):
+    """percent of context in use (0 = unknown)"""
+    if not info["tokens"]:
+        return 0
+    return min(100, round(info["tokens"] * 100 / context_window(info["model"])))
+
+
+def collect(now):
+    """every open session -> (jobs, closed, conflicts)
+    job state: working · waiting (a person has to reply or allow) · sleeping"""
+    midnight = now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+    cutoff = min(now.timestamp() - LEAVE_SEC, midnight.timestamp())
+    jobs, closed = [], []
+    live = live_sessions()
+    t3_open = t3_open_sessions() if live is not None else set()
+    for f in PROJECTS.glob("*/*.jsonl"):
+        if any(k in f.parent.name for k in SKIP_DIRS):
+            continue
+        me = live.get(f.stem) if live is not None else None
+        parked = live is not None and not me and f.stem in t3_open  # T3 stopped the process, the thread is still open
+        if live is not None and not me and not parked:
+            continue  # the process has ended (or /clear gave it a new id)
+        try:
+            if f.stat().st_mtime < cutoff:
+                continue
+        except OSError:
+            continue
+        info = read_session(f)
+        if not info["last"]:
+            continue
+        age = (now - info["last"]).total_seconds()
+        if me and me["busy"] and not info["asking"]:
+            age = min(age, WORKING_SEC)  # the turn is still running (a long command, say) though the log is quiet
+        asking = info["asking"]
+        waiting_for = "question" if asking else None
+        if me and me["dialog"] and not asking:
+            asking = True  # a dialog is open: someone has to answer before work goes on
+            waiting_for = "question" if me["dialog"] == "input needed" else "approval"
+        overnight = age > LEAVE_SEC
+        if overnight and info["last"] < midnight:
+            continue
+        if asking and not overnight:
+            state = "waiting"
+        elif not overnight and age <= WORKING_SEC and not ((me and me["idle"]) or parked):
+            state = "working"
+        else:
+            state = "sleeping"
+        if info["ended"] and state != "working":
+            closed.append({"key": f.stem, "name": (me and me["name"]) or info["title"] or f.stem[:8]})
+            continue
+        # helpers (subagents) live in <project>/<session>/subagents/*.jsonl
+        subs = []
+        for sf in (f.parent / f.stem / "subagents").glob("*.jsonl"):
+            try:
+                if sf.stat().st_mtime < cutoff:
+                    continue
+            except OSError:
+                continue
+            si = read_session(sf)
+            if si["last"] and (now - si["last"]).total_seconds() <= WORKING_SEC:
+                subs.append(si)
+        if subs and state != "working":
+            state, age = "working", min(age, WORKING_SEC)  # waiting on its helpers: still working
+        job = {**info, "key": f.stem, "name": (me and me["name"]) or info["title"] or f.stem[:8],
+               "app": me["app"] if me else "", "age": age, "state": state, "overnight": overnight,
+               "waiting_for": waiting_for if state == "waiting" else None,
+               "project": project_of(info["cwd"]), "subs": len(subs)}
+        job["stuck"] = stuck_of({**job, "subs": subs}, now)
+        job["context"] = context_pct(info)
+        for s in subs:
+            job["edits"] = {**job["edits"], **s["edits"]}  # a helper edits files for its job
+        jobs.append(job)
+    return jobs, closed, conflicts_of(jobs, now)
+
+
+def conflicts_of(jobs, now):
+    """the same file edited by two or more open jobs within CONFLICT_SEC, newest first"""
+    by_file = {}
+    for j in jobs:
+        for path, ts in j["edits"].items():
+            if (now - ts).total_seconds() <= CONFLICT_SEC:
+                by_file.setdefault(path, []).append((ts, j))
+    out = []
+    for path, hits in by_file.items():
+        if len(hits) < 2:
+            continue
+        hits.sort(key=lambda h: h[0], reverse=True)
+        out.append({"file": Path(path).name, "path": path, "last": hits[0][0],
+                    "keys": [j["key"] for _, j in hits], "names": [j["name"] for _, j in hits]})
+    out.sort(key=lambda c: c["last"], reverse=True)
+    return out
+
+
+# ---------- today: sessions active since midnight, work time and tool calls ----------
+_day_cache = {}
+
+
+def read_day(path, since):
+    """active time and tool calls of one log, counted from since (cached until the file changes)"""
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    stamp = (st.st_mtime, st.st_size, since)
+    hit = _day_cache.get(path)
+    if hit and hit[0] == stamp:
+        return hit[1]
+    times, tools, cwd, titles = [], 0, "", {}
+    try:
+        fh = open(path, encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    with fh:
+        for line in fh:
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            for key in ("customTitle", "aiTitle", "agentName"):
+                if d.get(key):
+                    titles[key] = d[key]
+            if d.get("cwd"):
+                cwd = d["cwd"]
+            ts = parse_ts(d.get("timestamp"))
+            if not ts or ts < since or d.get("type") not in ("user", "assistant"):
+                continue
+            times.append(ts)
+            msg = d.get("message")
+            if d.get("type") == "assistant" and isinstance(msg, dict) and isinstance(msg.get("content"), list):
+                tools += sum(1 for b in msg["content"] if isinstance(b, dict) and b.get("type") == "tool_use")
+    out = None
+    if times:
+        times.sort()
+        active = sum(gap for gap in ((b - a).total_seconds() for a, b in zip(times, times[1:])) if gap <= GAP_SEC)
+        spans = [[times[0], times[0]]]  # stretches of work: a gap over GAP_SEC starts a new one
+        for t in times[1:]:
+            if (t - spans[-1][1]).total_seconds() <= GAP_SEC:
+                spans[-1][1] = t
+            else:
+                spans.append([t, t])
+        out = {"title": titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or "",
+               "cwd": cwd, "first": times[0], "last": times[-1], "active": active, "tools": tools, "spans": spans}
+    _day_cache[path] = (stamp, out)
+    return out
+
+
+def today_summary(now):
+    since = now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+    rows = []
+    for f in PROJECTS.glob("*/*.jsonl"):
+        if any(k in f.parent.name for k in SKIP_DIRS):
+            continue
+        try:
+            if f.stat().st_mtime < since.timestamp():
+                continue
+        except OSError:
+            continue
+        day = read_day(f, since)
+        if not day:
+            continue
+        subs = [read_day(sf, since) for sf in (f.parent / f.stem / "subagents").glob("*.jsonl")]
+        rows.append({**day, "key": f.stem, "place": project_of(day["cwd"]),
+                     "tools": day["tools"] + sum(s["tools"] for s in subs if s)})
+    rows.sort(key=lambda r: -r["active"])
+    places = {}
+    for r in rows:
+        pl = places.setdefault(r["place"], {"place": r["place"], "sessions": 0, "active": 0, "tools": 0})
+        pl["sessions"] += 1
+        pl["active"] += r["active"]
+        pl["tools"] += r["tools"]
+    return {"sessions": rows, "places": sorted(places.values(), key=lambda p: -p["active"]),
+            "active": sum(r["active"] for r in rows), "tools": sum(r["tools"] for r in rows)}
+
+
+if __name__ == "__main__":
+    if not PROJECTS.is_dir():
+        sys.exit(f"no Claude Code logs at {PROJECTS}")
+    now = datetime.now(timezone.utc)
+    jobs, closed, clashes = collect(now)
+    for j in sorted(jobs, key=lambda j: j["age"]):
+        extra = f"  · stuck: {j['stuck']}" if j["stuck"] else ""
+        print(f"{j['state']:<9} {j['name']}  · {j['label'] or '-'}  · {ago(j['age'])}{extra}")
+    if not jobs:
+        print("no open sessions")

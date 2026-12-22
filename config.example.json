@@ -1,0 +1,6 @@
+{
+  "workspace": "~/Projects",
+  "close_commands": ["end-session"],
+  "context_window": 200000,
+  "context_warn": 80
+}

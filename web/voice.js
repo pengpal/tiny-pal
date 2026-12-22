@@ -1,0 +1,372 @@
+// wordless voice: the character babbles one blip per syllable, the real words stay in the bubble
+// load after tiny-pal.js; built with Web Audio only, nothing leaves the machine
+(() => {
+  const KEY = "companion.voice";
+  const DEFAULTS = { on: true, volume: 0.6, narrate: false, morning: false, tap: true, quiet: false, quietFrom: "00:00", quietTo: "07:00", popup: false };
+  let cfg = { ...DEFAULTS };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
+
+  // ---- sound ----
+  let ctx = null;
+  const unlock = () => {
+    try {
+      ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") ctx.resume();
+    } catch {}
+    paintButton();
+  };
+  addEventListener("pointerdown", unlock, { capture: true });
+  addEventListener("keydown", unlock, { capture: true });
+  const ready = () => ctx && ctx.state === "running";
+
+  // how each mood sounds: base pitch (Hz), gap between syllables (s), pitch drift across the sentence
+  const MOOD = {
+    work: { base: 420, gap: .085, slope: 0, end: 0 },
+    done: { base: 540, gap: .075, slope: .25, end: .2 },   // bright, rising
+    wait: { base: 470, gap: .068, slope: 0, end: .45 },    // quick, ends like a question
+    stuck: { base: 250, gap: .11, slope: -.2, end: -.1 },  // low, sinking
+    sleep: { base: 330, gap: .12, slope: -.1, end: 0 },
+  };
+  const THAI_MARKS = /[ัิ-ฺ็-๎]/g;
+  const syllables = text => {
+    const plain = String(text).replace(THAI_MARKS, "").replace(/\s+/g, "");
+    return Math.max(3, Math.min(18, Math.round(plain.length / 2.6)));
+  };
+  const quietNow = () => {
+    if (!cfg.quiet) return false;
+    const m = d => { const [h, mm] = d.split(":").map(Number); return h * 60 + mm; };
+    const n = new Date(), now = n.getHours() * 60 + n.getMinutes(), a = m(cfg.quietFrom), b = m(cfg.quietTo);
+    return a <= b ? now >= a && now < b : now >= a || now < b;
+  };
+
+  // a short signal before the babble, one tune per event, so it is clear without looking
+  // done: three bell notes going up · wait: a doorbell "ding-dong" twice · stuck: two low notes going down
+  const CHIME = {
+    done: [[1047, 0, .5], [1319, .11, .5], [1568, .22, .8]],
+    wait: [[1319, 0, .35], [1047, .26, .5], [1319, .7, .35], [1047, .96, .6]],
+    stuck: [[233, 0, .32], [175, .3, .55]],
+  };
+  function chime(kind, at, out) {
+    const notes = CHIME[kind];
+    if (!notes) return 0;
+    for (const [f, dt, len] of notes) {
+      const s = at + dt;
+      if (kind === "stuck") { // buzzy and dark
+        const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = "sawtooth"; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(f * .94, s + len);
+        lp.type = "lowpass"; lp.frequency.value = 900;
+        g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.55, s + .02); g.gain.exponentialRampToValueAtTime(.001, s + len);
+        o.connect(lp); lp.connect(g); g.connect(out); o.start(s); o.stop(s + len + .05);
+        continue;
+      }
+      for (const [mul, vol] of [[1, .5], [2.76, .12], [5.4, .04]]) { // bell: a tone plus two thin overtones
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.value = f * mul;
+        g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol, s + .006); g.gain.exponentialRampToValueAtTime(.001, s + len / mul ** .3);
+        o.connect(g); g.connect(out); o.start(s); o.stop(s + len + .05);
+      }
+    }
+    return Math.max(...notes.map(([, dt, len]) => dt + len * .6));
+  }
+
+  let busyUntil = 0;
+  function speak(win, text, mood = "work", { force = false, signal = false } = {}) {
+    if (!cfg.on || !text) return;
+    if (!force && quietNow()) return;
+    if (!ready()) { // first tap of the page: the browser is still starting audio
+      if (ctx) ctx.resume().then(() => { paintButton(); if (ready()) speak(win, text, mood, { force, signal }); }).catch(() => {});
+      else paintButton(true);
+      return;
+    }
+    const m = MOOD[mood] || MOOD.work, n = syllables(text);
+    let t0 = Math.max(ctx.currentTime + .02, busyUntil);
+    const out = ctx.createGain(); out.gain.value = cfg.volume * .35; out.connect(ctx.destination);
+    if (signal) t0 += chime(mood, t0, out);
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400; lp.Q.value = .7; lp.connect(out);
+    for (let i = 0; i < n; i++) {
+      const at = t0 + i * m.gap, k = i / Math.max(1, n - 1);
+      const lift = m.slope * k + (i >= n - 2 ? m.end * (i - (n - 3)) / 2 : 0);
+      const f = m.base * Math.pow(2, (Math.random() * 4 - 2) / 12) * (1 + lift);
+      const osc = ctx.createOscillator(), g = ctx.createGain(), bp = ctx.createBiquadFilter();
+      osc.type = i % 3 === 1 ? "square" : "triangle";
+      osc.frequency.setValueAtTime(f, at);
+      osc.frequency.exponentialRampToValueAtTime(f * (1 + (Math.random() - .5) * .12), at + m.gap * .8);
+      bp.type = "bandpass"; bp.frequency.value = 800 + Math.random() * 1400; bp.Q.value = 1.2; // a different "vowel" each blip
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(1, at + .008);
+      g.gain.exponentialRampToValueAtTime(.001, at + m.gap * .9);
+      osc.connect(bp); bp.connect(g); g.connect(lp);
+      osc.start(at); osc.stop(at + m.gap);
+    }
+    const dur = n * m.gap;
+    busyUntil = t0 + dur + .25;
+    animate(win, text, n, m.gap, (t0 - ctx.currentTime) * 1000);
+  }
+
+  // mouth opens on every syllable, the bubble types along with the voice
+  function animate(win, text, n, gap, delayMs) {
+    if (!win) return;
+    const setTimeout = (window.tinyPalTimerHost || window).setTimeout; // the floating window's timers keep pace when this tab is hidden
+    setTimeout(() => {
+      const mouth = win.querySelector(".mouth"), txt = win.querySelector(".bubble .txt");
+      const full = String(text), chars = [...full];
+      if (txt) txt.textContent = "";
+      const aside = win.dataset.say !== undefined && full !== win.dataset.say;
+      win.classList.toggle("aside", aside); // the "go reply" button belongs to the state line, not to this one
+      clearTimeout(win._asideT);
+      if (aside) win._asideT = setTimeout(() => {
+        const t = win.querySelector(".bubble .txt");
+        if (t && t.textContent === full && win.dataset.say) t.textContent = win.dataset.say;
+        win.classList.remove("aside");
+      }, n * gap * 1000 + Math.max(0, delayMs) + 9000);
+      let i = 0;
+      const step = () => {
+        if (i >= n) { if (mouth) mouth.style.transform = ""; if (txt) txt.textContent = full; return; }
+        if (mouth) mouth.style.transform = `scale(1, ${i % 2 ? 1.25 : 1.7})`;
+        if (txt) txt.textContent = chars.slice(0, Math.ceil(chars.length * (i + 1) / n)).join("");
+        i++;
+        setTimeout(() => { if (mouth) mouth.style.transform = "scale(1, 1)"; }, gap * 600);
+        setTimeout(step, gap * 1000);
+      };
+      step();
+    }, Math.max(0, delayMs));
+  }
+
+  // ---- what to say, and when ----
+  const doing = taskText; // tiny-pal.js
+  let prev = null, prevClash = new Set(), lastNarrate = 0, narrated = "";
+  window.onLiveView = v => {
+    const live = window.tinyPalLive;
+    tabTitle(v);
+    const now = new Map(v.sessions.map(s => [s.key, s]));
+    if (prev === null) { // first look after opening: no burst of old news
+      prev = now; prevClash = new Set((v.conflicts || []).map(c => c.path));
+      morning(v, live);
+      return;
+    }
+    const events = [];
+    for (const s of v.sessions) {
+      const was = prev.get(s.key);
+      if (s.st === "waiting" && was?.st !== "waiting") { events.push([`${s.name} ${sayOf(s)}อยู่นะ`, "wait", 0]); popup(sayOf(s), s); }
+      else if (s.st === "done" && s.fresh && was?.st !== "done") events.push([`${s.name} เสร็จแล้ว!`, "done", 1]);
+      if (s.full && was && !was.full) { events.push([`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.ctx}% สั่ง /compact ได้`, "wait", 0]); popup(`ความจำใกล้เต็ม ${s.ctx}%`, s); }
+      if (s.stuck && !was?.stuck) { events.push([`${s.name} ติดอยู่นาน ${s.stuck}`, "stuck", 0]); popup(`ติดอยู่นาน ${s.stuck}`, s); }
+    }
+    for (const c of v.closed || []) if (prev.has(c.key) && !now.has(c.key)) events.push([`${c.name} ปิดงานแล้ว`, "done", 1]);
+    for (const c of v.conflicts || []) if (!prevClash.has(c.path)) {
+      events.push([`${clashWho(c)} แก้ ${c.file} ชนกัน`, "stuck", 0]);
+      const s = now.get(c.keys[0]);
+      if (s) popup(`แก้ ${c.file} ชนกับงานอื่น`, s);
+    }
+    prevClash = new Set((v.conflicts || []).map(c => c.path));
+    prev = now;
+    if (events.length) {
+      events.sort((a, b) => a[2] - b[2]);
+      events.slice(0, 2).forEach(([t, m]) => speak(live, t, m, { signal: true }));
+      return;
+    }
+    if (cfg.narrate && v.sessions[0]?.st === "working" && Date.now() - lastNarrate > 8000) {
+      const lead = v.sessions[0];
+      if (lead.task && lead.task !== narrated) {
+        narrated = lead.task; lastNarrate = Date.now();
+        speak(live, `${lead.name} ${doing(lead.task)}`, "work");
+      }
+    }
+  };
+
+  function morning(v, live) {
+    if (!cfg.morning) return;
+    const day = new Date().toDateString();
+    let last = "";
+    try { last = localStorage.getItem(KEY + ".morning") || ""; } catch {}
+    if (last === day || new Date().getHours() < 5) return;
+    try { localStorage.setItem(KEY + ".morning", day); } catch {}
+    const open = v.sessions.length, waits = v.sessions.filter(s => s.st === "waiting").length;
+    const text = open ? `อรุณสวัสดิ์ เปิดอยู่ ${open} งาน${waits ? ` รอตอบ ${waits} งาน` : ""}` : "อรุณสวัสดิ์ วันนี้ยังไม่มีงาน";
+    setTimeout(() => speak(live, text, waits ? "wait" : "done"), 600);
+  }
+
+  // ---- tab title counts what needs a person; a popup when this page is not in view ----
+  const baseTitle = document.title;
+  function clashWho(c) { return c.names.length > 2 ? `${c.names.length} งาน` : c.names.join(" กับ "); }
+  function tabTitle(v) {
+    const n = v.sessions.filter(s => s.st === "waiting" || s.stuck || s.full).length + (v.conflicts || []).length;
+    document.title = n ? `(${n}) ${baseTitle}` : baseTitle;
+  }
+  function popup(what, s, test = false) {
+    if (!test && (!cfg.popup || quietNow())) return;
+    if (!test && !document.hidden && document.hasFocus()) return; // already looking at the companion
+    const title = `${s.name} ${what}`, body = s.task ? doing(s.task) : "กดเพื่อไปที่ thread";
+    if ("Notification" in window && Notification.permission === "granted") {
+      const n = new Notification(title, { body, tag: s.key, renotify: true });
+      n.onclick = () => { focus(); if (!test) goTo(s.key, () => {}); n.close(); };
+      return;
+    }
+    // the browser cannot show it: ask server.py to post a Mac notification instead (no click-through)
+    fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json", "X-Companion": "1" }, body: JSON.stringify({ title, body }) }).catch(() => {});
+  }
+  function askPopupPermission() {
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+  }
+
+  window.onCharacterTap = win => {
+    if (!cfg.tap) return;
+    const text = win.querySelector(".bubble .txt")?.textContent;
+    const mood = { wait: "wait", done: "done", sleep: "sleep", work: "work" }[win.dataset.state] || "work";
+    speak(win, text, mood, { force: true });
+  };
+
+  // ---- ask by typing; answers come from the data already on this machine ----
+  const norm = t => String(t).toLowerCase().replace(/\s+/g, "");
+  const listJoin = (a, max = 3) => a.length <= max ? a.join(" ") : `${a.slice(0, max).join(" ")} และอีก ${a.length - max} งาน`;
+  const hm = sec => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} ชั่วโมง ${m % 60} นาที` : `${m} นาที`; };
+  async function answer(q) {
+    const s = [...(typeof liveDetail !== "undefined" ? liveDetail.values() : [])];
+    const by = st => s.filter(x => x.st === st);
+    const Q = norm(q);
+    const named = s.find(x => Q.includes(norm(x.name)) || norm(x.name).split(/[-_:]/).some(w => w.length >= 3 && Q.includes(w)));
+    const SAYST = { working: "กำลังทำ", waiting: "รอตอบอยู่", done: "เพิ่งเสร็จ", sleeping: "พักอยู่" };
+    if (/ชื่ออะไร|ชื่อไร|เป็นใคร|คือใคร|แนะนำตัว|whoareyou|yourname|p\.?a\.?l/.test(Q)) {
+      return ["เราชื่อ P.A.L. ย่อจาก Personal Agent Lookout คอยดูว่า AI ในเครื่องนี้ทำอะไร งานไหนเสร็จ งานไหนรอตอบ", "done"];
+    }
+    if (named && /เปิด|ไปที่|ไปหา|พาไป/.test(Q)) {
+      goTo(named.key, () => {});
+      return [`เปิด ${named.name} ให้แล้ว`, "done"];
+    }
+    if (named) {
+      const what = named.st === "working" && named.task ? ` ${doing(named.task)}` : named.st === "waiting" && named.task ? ` เรื่อง ${named.task}` : "";
+      return [`${named.name} ${named.wf === "approval" && named.st === "waiting" ? "รอกดอนุญาตอยู่" : SAYST[named.st]}${what}${named.stuck ? ` ติดอยู่นาน ${named.stuck}` : ""}${named.full ? ` ความจำใกล้เต็ม ${named.ctx}%` : ""}`, { waiting: "wait", done: "done", sleeping: "sleep" }[named.st] || "work"];
+    }
+    if (/ความจำ|context|คอนเท็กซ์|compact|ใกล้เต็ม/.test(Q)) {
+      const f = s.filter(x => x.full), top = [...s].sort((a, b) => b.ctx - a.ctx)[0];
+      return f.length ? [`ความจำใกล้เต็ม ${f.length} งาน ${listJoin(f.map(x => `${x.name} ${x.ctx}%`), 2)} สั่ง /compact ได้`, "wait"]
+        : top?.ctx ? [`ยังไม่มีงานไหนความจำใกล้เต็ม ใช้มากสุดคือ ${top.name} ${top.ctx}%`, "done"] : ["ยังไม่มีงานไหนความจำใกล้เต็ม", "done"];
+    }
+    if (/ชน|ไฟล์เดียวกัน|แก้ซ้ำ|แย่งกัน/.test(Q)) {
+      const cs = window.tinyPalConflicts || [];
+      return cs.length ? [`งานชนกัน ${cs.length} ไฟล์ ${listJoin(cs.map(c => `${c.file} (${clashWho(c)})`), 2)}`, "stuck"] : ["ไม่มีงานแก้ไฟล์ชนกัน", "done"];
+    }
+    if (/ค้าง|ติดอยู่|ติดขัด/.test(Q)) {
+      const st = s.filter(x => x.stuck);
+      return st.length ? [`ติดอยู่นาน ${st.length} งาน ${listJoin(st.map(x => `${x.name} ${x.stuck}`), 2)}`, "stuck"] : ["ไม่มีงานติดอยู่นาน", "done"];
+    }
+    if (/รอตอบ|รออยู่|ใครรอ|ที่รอ|^รอ|ต้องตอบ|ยังไม่ตอบ|อนุญาต|ต้องกด/.test(Q)) { // Thai has no spaces: plain "รอ" also matches "อะไรอยู่"
+      const w = by("waiting");
+      const ok = w.filter(x => x.wf === "approval"), ask = w.filter(x => x.wf !== "approval");
+      const part = (n, arr) => arr.length ? `${n} ${arr.length} งาน ${listJoin(arr.map(x => x.name))}` : "";
+      return w.length ? [[part("รอตอบ", ask), part("รอกดอนุญาต", ok)].filter(Boolean).join(" "), "wait"] : ["ไม่มีงานรอตอบหรือรอกดอนุญาต", "done"];
+    }
+    if (/วันนี้|ชั่วโมง|นานแค่ไหน|ทั้งวัน|กี่งาน/.test(Q)) {
+      try {
+        const d = await (await fetch("/api/today", { cache: "no-store" })).json();
+        const top = [...d.places].sort((a, b) => b.active - a.active)[0];
+        return [`วันนี้ AI ทำงาน ${hm(d.active)} ${d.sessions.length} thread ใช้เครื่องมือ ${d.tools} ครั้ง${top ? ` ทำ ${top.place} นานสุด` : ""}`, "done"];
+      } catch { return ["ตอนนี้ดึงข้อมูลวันนี้ไม่ได้", "stuck"]; }
+    }
+    if (/เสร็จ/.test(Q)) {
+      const d = by("done");
+      return d.length ? [`เพิ่งเสร็จ ${listJoin(d.map(x => x.name))}`, "done"] : ["ช่วงนี้ยังไม่มีงานเพิ่งเสร็จ", "sleep"];
+    }
+    if (/ตัวช่วย|ซับ|subagent/.test(Q)) {
+      const h = s.filter(x => x.subs);
+      return h.length ? [`มีตัวช่วย ${h.reduce((n, x) => n + x.subs, 0)} ตัว อยู่กับ ${listJoin(h.map(x => x.name))}`, "work"] : ["ตอนนี้ไม่มีตัวช่วย", "sleep"];
+    }
+    if (/ทำอะไร|ทำไร|ทำอยู่|ตอนนี้|สถานะ|เป็นไงบ้าง|เป็นยังไงบ้าง|งานเป็นไง|มีอะไรบ้าง|สรุป|ล่าสุด|เมื่อกี้|งานไหน|กี่งาน|ใครทำ|ยุ่ง|ว่างไหม/.test(Q) || !Q) {
+      if (!s.length) return ["ตอนนี้ไม่มีงานเปิดอยู่", "sleep"];
+      const w = by("working"), wt = by("waiting");
+      const lead = w[0];
+      return [`เปิดอยู่ ${s.length} งาน กำลังทำ ${w.length}${wt.length ? ` รอตอบ ${wt.length}` : ""}${lead?.task ? ` ล่าสุด ${lead.name} ${doing(lead.task)}` : ""}`, wt.length ? "wait" : "work"];
+    }
+    return ["เรื่องนี้ยังตอบไม่ได้ ถามได้เรื่องงานในเครื่องนี้ เช่น ตอนนี้ทำอะไรอยู่ ใครรออยู่ วันนี้ทำไปเท่าไร หรือพิมพ์ชื่องาน", "sleep"];
+  }
+  const log = []; // the last few questions and answers, newest first
+  function drawLog() {
+    document.querySelectorAll(".ask-log").forEach(ul => {
+      ul.innerHTML = log.map(x => `<li><span class="q">${esc(x.q)}</span><span class="a">${esc(x.a)}</span></li>`).join("");
+      ul.hidden = !log.length;
+    });
+  }
+  async function ask(q, win) {
+    win ||= window.tinyPalLive || document.querySelector(".win");
+    const [text, mood] = await answer(q);
+    log.unshift({ q: q.trim(), a: text }); log.length = Math.min(log.length, 4); drawLog();
+    if (win) {
+      win.dataset.hold = String(Date.now() + 9000);
+      win.classList.add("answering"); setTimeout(() => win.classList.remove("answering"), 9000);
+      const txt = win.querySelector(".bubble .txt");
+      if (txt) txt.textContent = text;
+    }
+    unlock();
+    speak(win, text, mood, { force: true });
+    return text;
+  }
+  window.companionAsk = ask; // for testing from the console
+
+  // ---- settings: one button plus a small panel, wherever the page puts [data-voice] ----
+  let btn = null;
+  function paintButton(needTap = false) {
+    if (!btn) return;
+    btn.textContent = !cfg.on ? "เสียง: ปิด" : ready() ? "เสียง: เปิด" : "เสียง: แตะจอหนึ่งครั้ง";
+    btn.classList.toggle("off", !cfg.on);
+    if (needTap) btn.classList.add("nudge"), setTimeout(() => btn.classList.remove("nudge"), 1200);
+  }
+  function mount(host) {
+    const wrap = document.createElement("div");
+    wrap.className = "voice";
+    wrap.innerHTML = `<button type="button" class="voice-btn" aria-expanded="false"></button>
+      <div class="voice-panel" hidden>
+        <label><input type="checkbox" data-k="on"> เปิดเสียง</label>
+        <label class="row">ความดัง <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
+        <p>พูดเองตอน รอตอบ รอกดอนุญาต เสร็จ ติดอยู่นาน และ</p>
+        <label><input type="checkbox" data-k="narrate"> พากย์ทุกครั้งที่งานเปลี่ยน</label>
+        <label><input type="checkbox" data-k="morning"> สรุปตอนเช้า</label>
+        <label><input type="checkbox" data-k="tap"> กดที่ตัวละครแล้วพูด</label>
+        <label><input type="checkbox" data-k="popup"> ป๊อปอัปตอนรอตอบหรือติดอยู่นาน (เมื่อไม่ได้ดูหน้านี้)</label>
+        <label><input type="checkbox" data-k="quiet"> เงียบช่วง</label>
+        <label class="row"><input type="time" data-k="quietFrom"> ถึง <input type="time" data-k="quietTo"></label>
+        <p>ลองฟังเสียงเตือน</p>
+        <div class="row voice-tests"><button type="button" data-try="done">เสร็จ</button><button type="button" data-try="wait">รอตอบ</button><button type="button" data-try="stuck">ติดอยู่นาน</button></div>
+      </div>`;
+    host.append(wrap);
+    const form = document.createElement("form");
+    form.className = "ask-bar";
+    form.innerHTML = `<ul class="ask-log" hidden></ul>
+      <div class="ask-row"><input type="text" placeholder="หรือพิมพ์ถาม P.A.L." aria-label="ถาม P.A.L."><button type="submit" class="ask-send">ถาม</button></div>
+      <div class="ask-chips">${["ตอนนี้ทำอะไรอยู่", "ใครรออยู่", "วันนี้ทำไปเท่าไร"].map(q => `<button type="button" data-q="${q}">${q}</button>`).join("")}</div>
+      <span class="ask-msg" aria-live="polite"></span>`;
+    (document.querySelector("[data-ask]") || host).append(form);
+    form.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { unlock(); ask(b.dataset.q); });
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const input = form.querySelector("input");
+      if (!input.value.trim()) return;
+      const q = input.value;
+      input.value = "";
+      form.querySelector(".ask-msg").textContent = "";
+      await ask(q);
+    };
+    btn = wrap.querySelector(".voice-btn");
+    const panel = wrap.querySelector(".voice-panel");
+    btn.onclick = () => { panel.hidden = !panel.hidden; btn.setAttribute("aria-expanded", String(!panel.hidden)); };
+    wrap.querySelectorAll("[data-k]").forEach(el => {
+      const k = el.dataset.k;
+      if (el.type === "checkbox") el.checked = !!cfg[k]; else el.value = cfg[k];
+      el.oninput = () => {
+        cfg[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; save(); paintButton();
+        if (k === "popup" && cfg.popup) askPopupPermission();
+      };
+    });
+    const TRY = { done: "เว็บร้านกาแฟ เสร็จแล้ว!", wait: "เว็บร้านกาแฟ รอตอบอยู่นะ", stuck: "เว็บร้านกาแฟ ติดอยู่นาน รอตอบมา 35 นาที" };
+    wrap.querySelectorAll("[data-try]").forEach(b => b.onclick = () => {
+      unlock();
+      const live = window.tinyPalLive, k = b.dataset.try;
+      if (live) live.dataset.hold = String(Date.now() + 6000); // keep the sample line on screen
+      setTimeout(() => speak(live, TRY[k], k, { force: true, signal: true }), 50);
+      if (cfg.popup && k !== "done") setTimeout(() => popup("ลองป๊อปอัป", { key: "test", name: "P.A.L.", task: "" }, true), 300);
+    });
+    document.addEventListener("pointerdown", e => { if (!wrap.contains(e.target)) panel.hidden = true; });
+    paintButton();
+  }
+  document.querySelectorAll("[data-voice]").forEach(mount);
+})();
