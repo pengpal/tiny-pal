@@ -324,13 +324,14 @@ async function loadToday() {
     <text x="60" y="78" text-anchor="middle" font-family="Anuphan" font-size="11" fill="#7FA8BF">ชั่วโมง</text>`;
   const stat = (label, n) => `<div><b>${n}</b><span>${label}</span></div>`;
   $("stats").innerHTML = stat("งาน", d.sessions.length) + stat("ครั้งที่ใช้เครื่องมือ", d.tools) + stat("โปรเจค", d.places.length);
-  $("start").textContent = d.first ? `เริ่มงาน ${d.first}` : "ยังไม่เริ่มงานวันนี้";
+  $("start").textContent = d.carried ? "ทำต่อจากเมื่อคืน" : d.first ? `เริ่มงาน ${d.first}` : "ยังไม่เริ่มงานวันนี้";
   // history lines for the log: start and stop of each job today, newest first (a job still running has no stop)
   const mins = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
   const nowM = mins(new Date().toTimeString().slice(0, 5));
   const ev = [];
   d.sessions.forEach(s => {
-    ev.push({ t: s.from, what: `<span class="verb" data-tip="เริ่มงาน">${icon("start", "เริ่มงาน")}</span>${esc(s.name)}`, who: "" });
+    const began = s.carried ? "ทำต่อจากเมื่อคืน" : "เริ่มงาน";  // carried: at work across midnight, not a start
+    ev.push({ t: s.from, what: `<span class="verb" data-tip="${began}">${icon("start", began)}</span>${esc(s.name)}`, who: "" });
     if (nowM - mins(s.to) > 5 && s.to !== s.from) ev.push({ t: s.to, what: `<span class="verb dim" data-tip="หยุด">${icon("stop", "หยุด")}</span>${esc(s.name)}`, who: "" });
   });
   history = ev.sort((a, b) => b.t.localeCompare(a.t)).slice(0, 20);

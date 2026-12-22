@@ -79,12 +79,13 @@ def today_json():
         "active": round(t["active"]), "tools": t["tools"],
         # for the mood of the day: clock time with any job at work, when today's work began and last moved, turns finished in the last hour
         "wall": round(t["wall"]), "first": t["first"] and hm(t["first"]),
+        "carried": t["carried"],  # that first work went on from yesterday past midnight
         "idle": t["last"] and round((now - t["last"]).total_seconds()), "done_hour": t["done_hour"],
         "tokens": t["tokens"],  # per model: fresh input, cache read/written, output, messages
         "places": [{**p, "active": round(p["active"])} for p in t["places"]],
         "background": [{**b, "active": round(b["active"])} for b in t["background"]],  # not in active/tools above
         "sessions": [{"key": r["key"], "name": r["title"] or r["key"][:8], "place": r["place"],
-                      "active": round(r["active"]), "tools": r["tools"], "from": hm(r["first"]), "to": hm(r["last"]),
+                      "active": round(r["active"]), "tools": r["tools"], "from": hm(r["first"]), "to": hm(r["last"]), "carried": r["carried"],
                       "spans": [[hm(a), hm(b)] for a, b in r["spans"]]}  # stretches of work, gaps over 5 min split them
                      for r in t["sessions"]],
     }
@@ -174,7 +175,7 @@ def ask_data(mood):
         "jobs": jobs,
         "conflicts": [{"file": c["file"], "jobs": c["names"], "min_ago": round(c["ago"] / 60)} for c in st["conflicts"]],
         "today": {"clock_hours": round(td["wall"] / 3600, 1), "tool_calls": td["tools"],
-                  "turns_done_last_hour": td["done_hour"], "first_work": td["first"],
+                  "turns_done_last_hour": td["done_hour"], "first_work": td["first"], "first_work_carried_from_yesterday": td.get("carried", False),
                   "projects": [{"name": p["place"], "hours": round(p["active"] / 3600, 1)} for p in td["places"][:8]]},
     }
     if mood:

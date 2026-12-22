@@ -504,6 +504,7 @@ def read_day(path, since):
     if hit and hit[0] == stamp:
         return hit[1]
     events, cwd, titles, entry, mode, ends, usage, billed = [], "", {}, "", "", [], [], set()
+    before = None  # the last line before `since`: tells work that ran on past midnight
     turn = {"start": None, "tools": 0, "ended": set()}  # the turn in progress: when the person wrote, tools used since
     try:
         fh = open(path, encoding="utf-8", errors="replace")
@@ -523,7 +524,10 @@ def read_day(path, since):
             entry = entry or d.get("entrypoint") or ""
             mode = mode or d.get("permissionMode") or ""
             ts = parse_ts(d.get("timestamp"))
-            if not ts or ts < since or d.get("type") not in ("user", "assistant"):
+            if not ts or d.get("type") not in ("user", "assistant"):
+                continue
+            if ts < since:
+                before = ts
                 continue
             msg = d.get("message")
             body = msg.get("id") or str(msg.get("content"))[:300] if isinstance(msg, dict) else ""
@@ -553,7 +557,7 @@ def read_day(path, since):
     if events:
         out = {"title": titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or "",
                "cwd": cwd, "background": background_of(cwd, entry, mode), "events": events, "ends": ends, "usage": usage,
-               "born": getattr(st, "st_birthtime", st.st_mtime), **shape(events)}
+               "before": before, "born": getattr(st, "st_birthtime", st.st_mtime), **shape(events)}
     _day_cache[path] = (stamp, out)
     return out
 
@@ -624,6 +628,9 @@ def today_summary(now):
                      "ends": [t for k, t in day["ends"] if k in own],
                      "usage": [u for u in day["usage"] if u[0] in own] + [u for s in subs if s for u in s["usage"]],
                      "tools": got["tools"] + sum(s["tools"] for s in subs if s)})
+    for r in rows:  # at work across midnight: its first line today is a carry-on, not a start
+        r["carried"] = bool(r["before"] and (since - r["before"]).total_seconds() <= GAP_SEC
+                            and (r["first"] - since).total_seconds() <= GAP_SEC)
     tell_apart(rows)
     rows.sort(key=lambda r: -r["active"])
     mine = [r for r in rows if not r["background"]]
@@ -644,7 +651,10 @@ def today_summary(now):
             "background": group([r for r in rows if r["background"]], "background"),
             "active": sum(r["active"] for r in mine), "tools": sum(r["tools"] for r in mine),
             "wall": clock_time(mine),  # clock time with at least one job at work; "active" adds jobs up
-            "first": min((r["first"] for r in mine), default=None), "last": max((r["last"] for r in mine), default=None),
+            "first": min((r["first"] for r in mine), default=None),
+            # the first work today is only the carry-on of a job that ran past midnight
+            "carried": any(r["carried"] for r in mine),
+            "last": max((r["last"] for r in mine), default=None),
             "done_hour": sum(1 for r in mine for e in r["ends"] if (now - e).total_seconds() <= 3600),
             "tokens": tokens_by_model(mine)}
 

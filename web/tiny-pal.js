@@ -83,7 +83,7 @@ function moodOf(sessions, conflicts = []) {
   if (h >= TIRED_HOURS) return m("tired", "เหนื่อย", "เหนื่อยแล้ว", `วันนี้ AI ทำงานมา ${hrs}`);
   if (T.done_hour >= 3) return m("proud", "ภูมิใจ", "ภูมิใจ", `ชั่วโมงที่ผ่านมาทำเสร็จไป ${T.done_hour} รอบ`);
   if (working >= 3 || rate >= 30) return m("excited", "ตื่นเต้น", "ตื่นเต้น", working >= 3 ? `ทำพร้อมกัน ${working} งาน` : `ใช้เครื่องมือ ${rate} ครั้งต่อนาที`);
-  if (T.first) {
+  if (T.first && !T.carried) {  // carried on past midnight: not a fresh start
     const [fh, fm] = T.first.split(":").map(Number), since = hour * 60 + new Date().getMinutes() - (fh * 60 + fm);
     if (since >= 0 && since < 60) return m("fresh", "สดชื่น", "สดชื่น", `เพิ่งเริ่มงานแรกของวันตอน ${T.first}`);
   }

@@ -1,5 +1,5 @@
 """python3 test_today.py: a fork or resume that copies an earlier log is not counted twice,
-and sessions side by side count once in clock time"""
+sessions side by side count once in clock time, and work that ran past midnight is marked carried"""
 import json, os, tempfile, time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -42,4 +42,16 @@ write("bbbbbbbb-0000-0000-0000-000000000003", [line(start + timedelta(minutes=m)
 t = a.today_summary(now)
 assert round(t["wall"] / 60) == 12, t["wall"]
 assert round(t["places"][0]["active"] / 60) == 12, t["places"]   # one place: side by side counts once there too
+assert t["carried"] is False
+
+# a job at work across midnight: today's first line is its carry-on, not a fresh start
+root = Path(tempfile.mkdtemp()); a.PROJECTS = root
+midnight = now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+write("cccccccc-0000-0000-0000-000000000004", [line(midnight + timedelta(minutes=m), "user" if m % 2 == 0 else "assistant", 1, 200 + m) for m in range(-3, 4)])
+assert a.today_summary(now)["carried"] is True
+# a long break before midnight is not carried
+root = Path(tempfile.mkdtemp()); a.PROJECTS = root
+write("dddddddd-0000-0000-0000-000000000005", [line(midnight - timedelta(hours=1), "user", 0, 300)] +
+      [line(midnight + timedelta(minutes=m), "user" if m % 2 == 0 else "assistant", 1, 300 + m) for m in range(20, 24)])
+assert a.today_summary(now)["carried"] is False
 print("ok")

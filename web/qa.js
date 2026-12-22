@@ -112,13 +112,13 @@ const QA = (() => {
       a: c => {
         const d = c.today; if (!d) return ["ตอนนี้ดึงข้อมูลวันนี้ไม่ได้", "stuck"];
         if (!d.sessions?.length) return ["วันนี้ยังไม่มีงาน", "sleep"];
-        return [`วันนี้ AI ทำงาน ${mins(d.wall ?? d.active)} ตั้งแต่ ${d.first} ${d.sessions.length} งาน ใช้เครื่องมือ ${d.tools} ครั้ง ชั่วโมงที่ผ่านมาเสร็จ ${d.done_hour || 0} รอบ`, "done"];
+        return [`วันนี้ AI ทำงาน ${mins(d.wall ?? d.active)} ${d.carried ? "ต่อจากเมื่อคืน" : `ตั้งแต่ ${d.first}`} ${d.sessions.length} งาน ใช้เครื่องมือ ${d.tools} ครั้ง ชั่วโมงที่ผ่านมาเสร็จ ${d.done_hour || 0} รอบ`, "done"];
       } },
     { cat: "today", q: "สรุปวันนี้ให้หน่อย", m: /สรุปวันนี้|สรุปให้|สรุปงาน|วันนี้เป็นไง/, pri: () => new Date().getHours() >= 17 ? 6 : 2,
       a: c => {
         const d = c.today; if (!d?.sessions?.length) return ["วันนี้ยังไม่มีงาน", "sleep"];
         const top = [...d.places].sort((a, b) => b.active - a.active).slice(0, 3).map(p => `${p.place} ${mins(p.active)}`);
-        return [`วันนี้เริ่ม ${d.first} AI ทำงานรวม ${mins(d.wall ?? d.active)} ${d.sessions.length} งาน ทำ ${top.join(" ")} ใช้เครื่องมือ ${d.tools} ครั้ง${c.mood ? ` ตอนนี้${c.mood.name}` : ""}`, "done"];
+        return [`${d.carried ? "วันนี้ทำต่อจากเมื่อคืน" : `วันนี้เริ่ม ${d.first}`} AI ทำงานรวม ${mins(d.wall ?? d.active)} ${d.sessions.length} งาน ทำ ${top.join(" ")} ใช้เครื่องมือ ${d.tools} ครั้ง${c.mood ? ` ตอนนี้${c.mood.name}` : ""}`, "done"];
       } },
     { cat: "today", q: "งานไหนทำนานสุด", m: /นานสุด|นานที่สุด|ทำเยอะสุด|ใช้เวลามากสุด/, pri: () => 2,
       a: c => {
@@ -126,7 +126,8 @@ const QA = (() => {
         return top[0] ? [`วันนี้ ${top[0].place} ทำนานสุด ${mins(top[0].active)}${top[1] ? ` รองลงมาคือ ${top[1].place} ${mins(top[1].active)}` : ""}`, "done"] : ["วันนี้ยังไม่มีงาน", "sleep"];
       } },
     { cat: "today", q: "วันนี้เริ่มงานกี่โมง", m: /เริ่มกี่โมง|เริ่มงานกี่โมง|เริ่มตอนไหน|เริ่มเมื่อไร/, pri: () => 0,
-      a: c => c.today?.first ? [`วันนี้งานแรกเริ่ม ${c.today.first}${c.today.idle != null ? ` งานขยับล่าสุดเมื่อ ${mins(c.today.idle)}ก่อน` : ""}`, "done"] : ["วันนี้ยังไม่มีงาน", "sleep"] },
+      // work that ran past midnight starts today at 00:00: say it went on from last night instead
+      a: c => c.today?.first ? [`${c.today.carried ? "วันนี้ทำต่อจากเมื่อคืน งานลากข้ามเที่ยงคืนมา" : `วันนี้งานแรกเริ่ม ${c.today.first}`}${c.today.idle != null ? ` งานขยับล่าสุดเมื่อ ${mins(c.today.idle)}ก่อน` : ""}`, "done"] : ["วันนี้ยังไม่มีงาน", "sleep"] },
     { cat: "today", q: "ควรพักไหม", m: /ควรพัก|พักได้ยัง|พักดีไหม|เหนื่อยยัง/, pri: c => hours(c) >= tired ? 6 : 0,
       a: c => {
         const h = hours(c);
