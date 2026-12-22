@@ -785,7 +785,7 @@ const onResize = entries => entries.forEach(({ target: win }) => {
   const tier = w < NARROW ? "small" : w >= WIDE && h >= 300 && win.dataset.layout !== "full" ? "large" : "medium";
   win.dataset.tier = tier;
   // large: the character has the left 60%, so it scales to that part and its orbs stay clear of the list
-  const kw = tier === "large" ? w * .6 : w, kmax = tier === "large" ? 1.05 : +(win.dataset.kmax || 1.3);
+  const kw = tier === "large" ? w * .6 : w, kmax = tier === "large" ? 2.6 : +(win.dataset.kmax || 1.3);
   win.style.setProperty("--k", Math.max(.6, Math.min(kmax, kw / 340, h / 260)).toFixed(3));
   if (win.dataset.tier === "small") win.querySelector(".card.pop")?.remove();
   const callout = win.querySelector(".card.callout");
@@ -852,6 +852,7 @@ function tick(t) {
       x = x0 * Math.cos(o.tilt) - y0 * Math.sin(o.tilt);
       y = x0 * Math.sin(o.tilt) + y0 * Math.cos(o.tilt) - 6;
       behind = Math.sin(a) < 0; sc = o.sleepy ? .7 : behind ? .75 : 1.1;
+      if (!behind && !o.sleepy) y += Math.sin(a) * 26; // the front pass dips to the feet, so an orb stays off the eyes
     }
     if (o.blend > 0) { // ease back from the dock into the orbit
       x += (o.back0[0] - x) * o.blend; y += (o.back0[1] - y) * o.blend;
