@@ -497,7 +497,8 @@ def read_day(path, since):
     hit = _day_cache.get(path)
     if hit and hit[0] == stamp:
         return hit[1]
-    times, tools, cwd, titles, entry, mode = [], 0, "", {}, "", ""
+    times, tools, cwd, titles, entry, mode, ends = [], 0, "", {}, "", "", []
+    turn = {"start": None, "tools": 0, "ended": set()}  # the turn in progress: when the person wrote, tools used since
     try:
         fh = open(path, encoding="utf-8", errors="replace")
     except OSError:
@@ -520,8 +521,18 @@ def read_day(path, since):
                 continue
             times.append(ts)
             msg = d.get("message")
+            if d.get("type") == "user" and not d.get("isMeta") and isinstance(msg, dict) and user_text(msg) is not None:
+                turn["start"], turn["tools"] = ts, 0  # a person wrote: a new turn begins
             if d.get("type") == "assistant" and isinstance(msg, dict) and isinstance(msg.get("content"), list):
-                tools += sum(1 for b in msg["content"] if isinstance(b, dict) and b.get("type") == "tool_use")
+                used = sum(1 for b in msg["content"] if isinstance(b, dict) and b.get("type") == "tool_use")
+                tools += used
+                turn["tools"] += used
+                # a finished piece of work: the turn used tools and ran 2 minutes or more (a quick chat reply is not counted)
+                # one message can be logged on several lines, so count each message id once
+                if (msg.get("stop_reason") == "end_turn" and msg.get("id") not in turn["ended"] and turn["tools"]
+                        and turn["start"] and (ts - turn["start"]).total_seconds() >= 120):
+                    turn["ended"].add(msg.get("id"))
+                    ends.append(ts)
     out = None
     if times:
         times.sort()
@@ -533,7 +544,7 @@ def read_day(path, since):
             else:
                 spans.append([t, t])
         out = {"title": titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or "",
-               "cwd": cwd, "background": background_of(cwd, entry, mode), "first": times[0], "last": times[-1], "active": active, "tools": tools, "spans": spans}
+               "cwd": cwd, "background": background_of(cwd, entry, mode), "first": times[0], "last": times[-1], "active": active, "tools": tools, "spans": spans, "ends": ends}
     _day_cache[path] = (stamp, out)
     return out
 
@@ -567,10 +578,21 @@ def today_summary(now):
             g["tools"] += r["tools"]
         return sorted(out.values(), key=lambda g: -g["active"])
 
+    # wall: clock time with at least one job at work (jobs running side by side count once; "active" adds them up)
+    wall, cur = 0, None
+    for a, b in sorted(s for r in mine for s in r["spans"]):
+        if cur and a <= cur[1]:
+            cur[1] = max(cur[1], b)
+        else:
+            wall += (cur[1] - cur[0]).total_seconds() if cur else 0
+            cur = [a, b]
+    wall += (cur[1] - cur[0]).total_seconds() if cur else 0
     # background sessions (tools' own work) stay out of your totals and places, listed apart by who ran them
     return {"sessions": mine, "places": group(mine, "place"),
             "background": group([r for r in rows if r["background"]], "background"),
-            "active": sum(r["active"] for r in mine), "tools": sum(r["tools"] for r in mine)}
+            "active": sum(r["active"] for r in mine), "tools": sum(r["tools"] for r in mine), "wall": wall,
+            "first": min((r["first"] for r in mine), default=None), "last": max((r["last"] for r in mine), default=None),
+            "done_hour": sum(1 for r in mine for e in r["ends"] if (now - e).total_seconds() <= 3600)}
 
 
 if __name__ == "__main__":

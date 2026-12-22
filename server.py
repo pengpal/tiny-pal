@@ -70,6 +70,9 @@ def today_json():
     hm = lambda d: d.astimezone().strftime("%H:%M")
     return {
         "active": round(t["active"]), "tools": t["tools"],
+        # for the mood of the day: clock time with any job at work, when today's work began and last moved, turns finished in the last hour
+        "wall": round(t["wall"]), "first": t["first"] and hm(t["first"]),
+        "idle": t["last"] and round((now - t["last"]).total_seconds()), "done_hour": t["done_hour"],
         "places": [{**p, "active": round(p["active"])} for p in t["places"]],
         "background": [{**b, "active": round(b["active"])} for b in t["background"]],  # not in active/tools above
         "sessions": [{"key": r["key"], "name": r["title"] or r["key"][:8], "place": r["place"],

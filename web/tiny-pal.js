@@ -16,16 +16,25 @@ document.querySelectorAll(".win").forEach(win => {
   win.append(edge);
 });
 
-function face(state, id) {
+function face(state, id, mood = "") {
   const INKF = "#06202E";
   const eye = (x) => {
     const y = 100;
     if (state === "done") return `<path d="M${x - 6},${y + 2} Q${x},${y - 7} ${x + 6},${y + 2}" stroke="${INKF}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
     if (state === "sleep") return `<path d="M${x - 5},${y} Q${x},${y + 5} ${x + 5},${y}" stroke="${INKF}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
+    if (mood === "tired" || mood === "sleepy") // half-shut: the lower half of the eye under a flat lid line
+      return `<path d="M${x - 6.5},${y} A6.5,5.5 0 0 0 ${x + 6.5},${y} Z" fill="${INKF}"/><circle cx="${x + 2}" cy="${y + 2}" r="1.6" fill="#fff"/>
+        <path d="M${x - 8},${y - .5} L${x + 8},${y - .5}" stroke="${INKF}" stroke-width="2.4" stroke-linecap="round"/>`;
     const big = state === "wait";
     const rx = big ? 7.5 : 6, ry = big ? 9 : 7.5;
+    if (mood === "lonely") // looking down
+      return `<ellipse cx="${x}" cy="${y + 1.5}" rx="${rx}" ry="${ry * .8}" fill="${INKF}"/><circle cx="${x + 1.5}" cy="${y + 3.5}" r="${rx * .32}" fill="#fff"/>`;
+    const r = rx * .5, hx = x + rx * .35, hy = y - ry * .4;
+    const shine = mood === "excited" // a star in each eye
+      ? `<path d="M${hx},${hy - r * 1.6} Q${hx},${hy} ${hx + r * 1.6},${hy} Q${hx},${hy} ${hx},${hy + r * 1.6} Q${hx},${hy} ${hx - r * 1.6},${hy} Q${hx},${hy} ${hx},${hy - r * 1.6} Z" fill="#fff"/>`
+      : `<circle cx="${hx}" cy="${hy}" r="${rx * .42}" fill="#fff"/>`;
     return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${INKF}"/>
-      <circle cx="${x + rx * .35}" cy="${y - ry * .4}" r="${rx * .42}" fill="#fff"/>
+      ${shine}
       <circle cx="${x - rx * .35}" cy="${y + ry * .35}" r="${rx * .22}" fill="#7FF3FF"/>`;
   };
   const mouth = {
@@ -34,12 +43,55 @@ function face(state, id) {
     wait: `<ellipse cx="80" cy="115" rx="3.5" ry="4.2" fill="${INKF}"/>`,
     sleep: `<circle cx="80" cy="111" r="1.8" fill="${INKF}"/>`,
   }[state];
+  // mood of the day sits on top of the state face: small marks around the eyes and head, one set per mood
+  const star = (x, y, r, d) => `<path class="twk" style="animation-delay:${d}s" d="M${x},${y - r} Q${x},${y} ${x + r},${y} Q${x},${y} ${x},${y + r} Q${x},${y} ${x - r},${y} Q${x},${y} ${x},${y - r} Z" fill="#FFF6B0"/>`;
+  const dots = [108, 113.5, 119].map((x, k) => `<circle class="dot" style="animation-delay:${k * .3}s" cx="${x}" cy="64" r="1.8" fill="#DDE3FF"/>`).join("");
+  const extra = {
+    worried: `<path d="M59,88 L72,84.5" stroke="${INKF}" stroke-width="2.4" stroke-linecap="round"/><path d="M88,84.5 L101,88" stroke="${INKF}" stroke-width="2.4" stroke-linecap="round"/>
+      <g class="sweat"><path d="M111,74 Q106,82 111,85 Q116,82 111,74 Z" fill="#AFF6FF" stroke="#fff" stroke-width=".8"/><circle cx="109.6" cy="81" r="1" fill="#fff"/></g>`,
+    impatient: `<path d="M60,85 L72,88.5" stroke="${INKF}" stroke-width="2.4" stroke-linecap="round"/><path d="M88,88.5 L100,85" stroke="${INKF}" stroke-width="2.4" stroke-linecap="round"/>
+      <g class="vein" stroke="#FF7A3D" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M109,66 q3,2 0,5"/><path d="M118,66 q-3,2 0,5"/><path d="M110.5,64.5 q3,3 6,0"/><path d="M110.5,72.5 q3,-3 6,0"/></g>`,
+    sleepy: `<text class="zz" x="112" y="70" font-family="Chakra Petch" font-weight="700" font-size="10" fill="#DDE3FF">z</text>`,
+    tired: `<g class="puff" fill="#fff" opacity=".7"><circle cx="95" cy="116" r="2.2"/><circle cx="99" cy="114" r="2.8"/><circle cx="103.5" cy="115.5" r="2.2"/></g>`,
+    proud: star(48, 66, 5, 0) + star(114, 62, 4, .5) + star(121, 92, 3.5, 1),
+    excited: `<g stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"><path d="M36,88 h-6"/><path d="M35,96 h-8"/><path d="M124,88 h6"/><path d="M125,96 h8"/></g>`,
+    fresh: `<text class="note" x="110" y="70" font-size="12" fill="#FFF6B0">&#9834;</text>`,
+    lonely: dots,
+  }[mood] || "";
+  const blush = mood === "proud" || mood === "excited" ? 1 : .75;
   return `<g class="eyes">${eye(67)}${eye(93)}</g><g class="mouth">${mouth}</g>
-    <ellipse cx="55" cy="110" rx="6.5" ry="4" fill="#FF6FC8" opacity=".75" filter="url(#blush${id})"/>
-    <ellipse cx="105" cy="110" rx="6.5" ry="4" fill="#FF6FC8" opacity=".75" filter="url(#blush${id})"/>`;
+    <ellipse cx="55" cy="110" rx="6.5" ry="4" fill="#FF6FC8" opacity="${blush}" filter="url(#blush${id})"/>
+    <ellipse cx="105" cy="110" rx="6.5" ry="4" fill="#FF6FC8" opacity="${blush}" filter="url(#blush${id})"/>
+    <g class="mood">${extra}</g>`;
 }
 
-function nebula(state, id) {
+// mood of the day, from /api/today (polled with the pace) and what the jobs are doing now; the first match wins
+let today = null;
+function moodOf(sessions, conflicts = []) {
+  const T = today || {}, h = (T.wall || 0) / 3600, hour = new Date().getHours();
+  const hrs = h >= 1 ? `${Math.floor(h)} ชั่วโมง${h % 1 >= .5 ? "ครึ่ง" : ""}` : `${Math.round(h * 60)} นาที`;
+  const m = (key, name, lead, why) => ({ key, name, why, say: `${lead} ${why}` });
+  const stuck = sessions.filter(s => s.stuck).length, full = sessions.filter(s => s.full).length;
+  const waits = sessions.filter(s => s.st === "waiting"), long = waits.find(s => s.age >= 600);
+  const working = sessions.filter(s => s.st === "working").length, rate = livePace?.rate || 0;
+  if (stuck || conflicts.length || full)
+    return m("worried", "กังวล", "กังวลนิดหน่อย", [stuck && `มีงานติดอยู่นาน ${stuck} งาน`, conflicts.length && "มีงานแก้ไฟล์ชนกัน", full && "มีงานความจำใกล้เต็ม"].filter(Boolean).join(" "));
+  if (long || waits.length >= 2)
+    return m("impatient", "ใจร้อน", "ใจร้อนแล้ว", long ? `${long.name} รอตอบมา ${Math.floor(long.age / 60)} นาที` : `มีงานรอตอบ ${waits.length} งาน`);
+  if ((hour >= 23 || hour < 5) && h > 0) return m("sleepy", "ง่วง", "ง่วงแล้ว", "ดึกแล้วยังมีงานอยู่");
+  if (h >= 6) return m("tired", "เหนื่อย", "เหนื่อยแล้ว", `วันนี้ AI ทำงานมา ${hrs}`);
+  if (T.done_hour >= 3) return m("proud", "ภูมิใจ", "ภูมิใจ", `ชั่วโมงที่ผ่านมาทำเสร็จไป ${T.done_hour} รอบ`);
+  if (working >= 3 || rate >= 30) return m("excited", "ตื่นเต้น", "ตื่นเต้น", working >= 3 ? `ทำพร้อมกัน ${working} งาน` : `ใช้เครื่องมือ ${rate} ครั้งต่อนาที`);
+  if (T.first) {
+    const [fh, fm] = T.first.split(":").map(Number), since = hour * 60 + new Date().getMinutes() - (fh * 60 + fm);
+    if (since >= 0 && since < 60) return m("fresh", "สดชื่น", "สดชื่น", `เพิ่งเริ่มงานแรกของวันตอน ${T.first}`);
+  }
+  if (today && hour >= 8 && hour < 20 && (T.idle == null || T.idle >= 7200))
+    return m("lonely", "เหงา", "เหงาจัง", T.idle == null ? "วันนี้ยังไม่มีงานเลย" : `ไม่มีงานมา ${Math.floor(T.idle / 3600)} ชั่วโมงแล้ว`);
+  return m("calm", "สบาย ๆ", "สบาย ๆ", h > 0 ? `วันนี้ AI ทำงานไป ${hrs}` : "วันนี้ยังไม่มีงาน");
+}
+
+function nebula(state, id, mood = "") {
   const cloud = [[60, 100, 24], [80, 88, 30], [100, 100, 24], [80, 110, 26]];
   const circles = cloud.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("");
   let seed = 7;
@@ -104,7 +156,7 @@ function nebula(state, id) {
       <g style="transform-origin:80px 100px;${state === "work" ? "animation:spin 5s linear infinite" : ""}">${glints}</g>
     </g>
     ${crown}
-    ${face(state, id)}
+    ${face(state, id, mood)}
     ${wire}
   </svg>`;
 }
@@ -134,7 +186,7 @@ const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 function setup(win, wi) {
   const state = win.dataset.state;
   const stage = win.querySelector(".stage");
-  stage.querySelector(".body").innerHTML = nebula(state, wi);
+  stage.querySelector(".body").innerHTML = nebula(state, wi, win.dataset.mood || "");
 
   const sessions = JSON.parse(win.dataset.sessions || "[]");
   const back = document.createElementNS(NS, "svg");
@@ -232,7 +284,7 @@ const DONE_SAY_SEC = 90, DONE_ORB_SEC = 300;
 const wasWorking = new Set(), doneAt = new Map();
 let lastSig = "", liveDetail = new Map();
 
-function liveView(people) {
+function liveView(people, conflicts = []) {
   const now = Date.now();
   people.forEach(p => {
     if (p.state === "working") { wasWorking.add(p.key); doneAt.delete(p.key); }
@@ -257,10 +309,11 @@ function liveView(people) {
     sleep: oldDone ? `${main.name} เสร็จไปแล้ว พักก่อนนะ` : "ไม่มีงานเหลือ พักก่อนนะ",
   }[state];
   const hud = { work: "SYS ONLINE", done: "TASK COMPLETE", wait: main?.wf === "approval" ? "APPROVAL REQUIRED" : "INPUT REQUIRED", sleep: "STANDBY" }[state];
-  const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp }) => ({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp }));
+  const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp, age }) => ({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp, age }));
   return {
     state, sessions, waitKey: main && main.st === "waiting" ? main.key : "",
-    sig: JSON.stringify([state, say, sessions.map(({ name, st, subs, key, wf }) => [name, st, subs, key, wf])]),
+    mood: moodOf(sessions, conflicts),
+    sig: JSON.stringify([state, say, moodOf(sessions, conflicts).key, sessions.map(({ name, st, subs, key, wf }) => [name, st, subs, key, wf])]),
     html: `<div class="bubble"><span class="txt">${esc(say)}</span>${state === "wait" ? `<button type="button" data-key="${esc(main.key)}">${goLabel(main)}</button>` : ""}</div>
       <div class="stage">${state === "wait" ? '<div class="ring"></div><div class="ring r2"></div>' : ""}${state === "done" ? '<svg class="layer fx" width="1" height="1"></svg>' : ""}${state === "sleep" ? '<span class="z">z</span><span class="z b">z</span><span class="z c">Z</span>' : ""}<div class="body"></div></div>
       <div class="hud"><span>${hud}</span><span>${waiting ? `รอ ${waiting} งาน` : `${list.length} งาน`}</span></div>`,
@@ -274,6 +327,10 @@ function paintLive(v) {
   v.scanning = v.state === "work" && lead && lead.st === "working" && READING.test(lead.task || "");
   if (v.scanning !== live._scan) lastSig = ""; // scan started or stopped: repaint so the bubble and HUD reset
   live._scan = v.scanning;
+  // the reason can change while the mood stays (more hours, today's numbers just loaded): update it every poll
+  window.tinyPalMood = v.mood;
+  const moodLine = document.getElementById("mood"); // full screen: shown under today's numbers
+  if (moodLine && v.mood) moodLine.innerHTML = `<b>อารมณ์วันนี้: ${esc(v.mood.name)}</b> ${esc(v.mood.why)}`;
   const openKey = live.querySelector(".card.pop")?.dataset.key;
   if (v.sig === lastSig) {
     setScan(live, v.scanning, lead?.task, lead?.name);
@@ -286,6 +343,7 @@ function paintLive(v) {
   for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].win === live) orbs.splice(i, 1);
   live.className = `win s-${v.state}`;
   live.dataset.state = v.state;
+  live.dataset.mood = v.mood?.key || "";
   live.dataset.sessions = JSON.stringify(v.sessions);
   live.innerHTML = v.html;
   live.dataset.say = live.querySelector(".bubble .txt")?.textContent || ""; // voice.js puts this line back after it says something else
@@ -328,6 +386,7 @@ function setPace(win, p) {
 async function pollPace() {
   try {
     const d = await (await fetch("/api/today", { cache: "no-store" })).json();
+    today = d;
     const now = Date.now();
     toolSamples.push([now, d.tools]);
     while (toolSamples.length > 2 && now - toolSamples[1][0] >= 60000) toolSamples.shift();
@@ -349,7 +408,7 @@ async function poll() {
     // jobs closed with a close command (/end-session by default) leave the list; voice.js says so once
     // conflicts: open jobs that edited the same file within 30 minutes (server.py finds them)
     window.tinyPalConflicts = city.conflicts || [];
-    paintLive({ ...liveView(people), closed: city.closed || [], conflicts: window.tinyPalConflicts });
+    paintLive({ ...liveView(people, window.tinyPalConflicts), closed: city.closed || [], conflicts: window.tinyPalConflicts });
     window.onLive?.(people, liveDetail);
   } catch {
     const v = liveView([]);

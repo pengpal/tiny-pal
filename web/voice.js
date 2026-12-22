@@ -238,6 +238,10 @@
       const what = named.st === "working" && named.task ? ` ${doing(named.task)}` : named.st === "waiting" && named.task ? ` เรื่อง ${named.task}` : "";
       return [`${named.name} ${named.wf === "approval" && named.st === "waiting" ? "รอกดอนุญาตอยู่" : SAYST[named.st]}${what}${named.stuck ? ` ติดอยู่นาน ${named.stuck}` : ""}${named.full ? ` ความจำใกล้เต็ม ${named.atp}%` : ""}`, { waiting: "wait", done: "done", sleeping: "sleep" }[named.st] || "work"];
     }
+    if (/อารมณ์|รู้สึก|เหนื่อยไหม|โอเคไหม|สบายดี|ง่วง/.test(Q)) {
+      const m = window.tinyPalMood;
+      return m ? [m.say, { proud: "done", excited: "done", fresh: "done", calm: "work", worried: "stuck", impatient: "wait", tired: "sleep", sleepy: "sleep", lonely: "sleep" }[m.key]] : ["สบาย ๆ", "work"];
+    }
     if (/ความจำ|context|คอนเท็กซ์|compact|ใกล้เต็ม/.test(Q)) {
       const f = s.filter(x => x.full), top = [...s].sort((a, b) => b.atp - a.atp)[0];
       return f.length ? [`ความจำใกล้เต็ม ${f.length} งาน ${listJoin(f.map(x => `${x.name} ${x.atp}%`), 2)} สั่ง /compact ได้`, "wait"]
@@ -261,7 +265,7 @@
       try {
         const d = await (await fetch("/api/today", { cache: "no-store" })).json();
         const top = [...d.places].sort((a, b) => b.active - a.active)[0];
-        return [`วันนี้ AI ทำงาน ${hm(d.active)} ${d.sessions.length} thread ใช้เครื่องมือ ${d.tools} ครั้ง${top ? ` ทำ ${top.place} นานสุด` : ""}`, "done"];
+        return [`วันนี้ AI ทำงาน ${hm(d.wall ?? d.active)} ${d.sessions.length} thread ใช้เครื่องมือ ${d.tools} ครั้ง${top ? ` ทำ ${top.place} นานสุด` : ""}`, "done"];
       } catch { return ["ตอนนี้ดึงข้อมูลวันนี้ไม่ได้", "stuck"]; }
     }
     if (/เสร็จ/.test(Q)) {

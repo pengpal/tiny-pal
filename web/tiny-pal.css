@@ -187,6 +187,15 @@
     52% { filter: drop-shadow(-4px 1px 0 var(--magenta)) drop-shadow(4px -1px 0 var(--cyan)); }
     56% { filter: none; }
   }
+  /* mood of the day */
+  .mood .twk { transform-box: fill-box; transform-origin: center; animation: twk 1.6s ease-in-out infinite; }
+  @keyframes twk { 0%, 100% { transform: scale(.4); opacity: .3; } 50% { transform: scale(1); opacity: 1; } }
+  .mood .sweat { animation: sweat 2.2s ease-in infinite; }
+  @keyframes sweat { 0%, 30% { transform: translateY(0); opacity: 1; } 90% { transform: translateY(6px); opacity: 0; } 100% { opacity: 0; } }
+  .mood .dot { animation: twk 1.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .mood .zz, .mood .note, .mood .puff { animation: floaty 2.6s ease-out infinite; }
+  @keyframes floaty { from { transform: translate(0, 0); opacity: 0; } 25% { opacity: 1; } to { transform: translate(5px, -10px); opacity: 0; } }
+  .mood .vein { transform-box: fill-box; transform-origin: center; animation: twk .9s ease-in-out infinite; }
   .s-sleep .body { animation: drift 4s ease-in-out infinite; }
   @keyframes drift { 0%, 100% { transform: scale(.84); opacity: .7; } 50% { transform: translateY(-6px) scale(.84); opacity: .5; } }
 
