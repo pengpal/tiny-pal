@@ -306,10 +306,11 @@ window.onLive = (_people, detail) => {
 };
 // the row of the job whose card is open stays lit, so the card, its orb and its row read as one
 function markJobRow() {
-  const key = $("live").querySelector(":scope > .card.pop")?.dataset.key || "";
+  const key = live.querySelector(":scope > .card.pop")?.dataset.key || "";
   $("jobs").querySelectorAll("li[data-key]").forEach(li => li.classList.toggle("on", !!key && li.dataset.key === key));
 }
-new MutationObserver(markJobRow).observe($("live"), { childList: true });
+// live, not $("live"): the floating window moves the element out of this page
+new MutationObserver(markJobRow).observe(live, { childList: true });
 
 // tapping a row in the list opens the same card as tapping its orb
 $("jobs").addEventListener("click", e => {

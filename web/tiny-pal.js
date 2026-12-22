@@ -514,11 +514,19 @@ async function pollPace() {
 }
 
 async function poll() {
+  let city, pend;
   try {
-    const [r, pend] = await Promise.all([fetch("/api/status", { cache: "no-store" }),
+    const [r, p] = await Promise.all([fetch("/api/status", { cache: "no-store" }),
       fetch("/pending", { cache: "no-store" }).then(r => r.json()).catch(() => ({}))]);
+    city = await r.json(); pend = p;
+  } catch {
+    const v = liveView([]);
+    paintLive({ ...v, sig: "offline", html: v.html.replace("ไม่มีงานเหลือ พักก่อนนะ", "ต่อ server ไม่ได้ รัน python3 server.py ก่อน") });
+    return;
+  }
+  // the server answered: anything that fails from here is a drawing bug, not a lost server
+  try {
     // T3 threads: a pending request in T3 is the surest sign of what the session waits for
-    const city = await r.json();
     const people = (city.people || []).map(p => pend[p.key] ? { ...p, state: "waiting", waiting_for: pend[p.key] } : p);
     // jobs closed with a close command (/end-session by default) leave the list; voice.js says so once
     // conflicts: open jobs that edited the same file within 30 minutes (server.py finds them)
@@ -526,9 +534,10 @@ async function poll() {
     showUpdate(city.update);
     paintLive({ ...liveView(people, window.tinyPalConflicts), closed: city.closed || [], conflicts: window.tinyPalConflicts });
     window.onLive?.(people, liveDetail);
-  } catch {
-    const v = liveView([]);
-    paintLive({ ...v, sig: "offline", html: v.html.replace("ไม่มีงานเหลือ พักก่อนนะ", "ต่อ server ไม่ได้ รัน python3 server.py ก่อน") });
+  } catch (e) {
+    console.error("tiny-pal: drawing failed", e);
+    const txt = live?.querySelector(".bubble .txt");
+    if (txt) txt.textContent = `แสดงผลไม่ได้ (${e?.name || "Error"}: ${String(e?.message || e).slice(0, 80)})`;
   }
 }
 // ---- newer release on GitHub (server.py checks once an hour; config "update") ----
