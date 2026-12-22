@@ -79,7 +79,7 @@ function moodOf(sessions, conflicts = []) {
   if (long || waits.length >= 2)
     return m("impatient", "ใจร้อน", "ใจร้อนแล้ว", long ? `${long.name} รอตอบมา ${Math.floor(long.age / 60)} นาที` : `มีงานรอตอบ ${waits.length} งาน`);
   if ((hour >= 23 || hour < 5) && h > 0) return m("sleepy", "ง่วง", "ง่วงแล้ว", "ดึกแล้วยังมีงานอยู่");
-  if (h >= 6) return m("tired", "เหนื่อย", "เหนื่อยแล้ว", `วันนี้ AI ทำงานมา ${hrs}`);
+  if (h >= 8) return m("tired", "เหนื่อย", "เหนื่อยแล้ว", `วันนี้ AI ทำงานมา ${hrs}`);
   if (T.done_hour >= 3) return m("proud", "ภูมิใจ", "ภูมิใจ", `ชั่วโมงที่ผ่านมาทำเสร็จไป ${T.done_hour} รอบ`);
   if (working >= 3 || rate >= 30) return m("excited", "ตื่นเต้น", "ตื่นเต้น", working >= 3 ? `ทำพร้อมกัน ${working} งาน` : `ใช้เครื่องมือ ${rate} ครั้งต่อนาที`);
   if (T.first) {
