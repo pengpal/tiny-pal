@@ -9,6 +9,7 @@ When T3 Code is installed, it also looks up (read only) which T3 thread runs a s
 so the "go reply" button can open that thread.
 """
 import json
+import os
 import re
 import sqlite3
 import subprocess
@@ -78,6 +79,19 @@ API = {"/api/status": status_json, "/api/today": today_json}
 
 
 # ---------- T3 Code (optional) ----------
+def open_link(link):
+    """Hand a t3code:// link to the OS so the app that registered it opens."""
+    try:
+        if sys.platform == "darwin":
+            subprocess.run(["open", link], check=False)
+        elif sys.platform == "win32":
+            os.startfile(link)
+        else:
+            subprocess.run(["xdg-open", link], check=False)
+    except OSError:
+        pass
+
+
 def thread_link(session_id):
     """t3code:// link for the T3 thread that runs this Claude session, or None."""
     if not UUID.match(session_id or ""):
@@ -156,7 +170,7 @@ class Handler(SimpleHTTPRequestHandler):
         key = parse_qs(url.query).get("key", [""])[0]
         link = thread_link(key)
         if link:
-            subprocess.run(["open", link], check=False)
+            open_link(link)
         self.send_json({"opened": bool(link), "resume": f"claude --resume {key}" if UUID.match(key) else ""})
 
     def notify(self):
