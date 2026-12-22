@@ -232,7 +232,7 @@ window.onLive = (_people, detail) => {
   const busy = list.filter(p => p.st !== "sleeping"), rest = list.filter(p => p.st === "sleeping");
   const row = p => { const [verb, what] = taskParts(p.task); return `<li data-key="${esc(p.key)}">
       <i style="background:${COLOR[p.st]};box-shadow:0 0 6px ${COLOR[p.st]}"></i><b title="${esc(p.name)}">${esc(p.name)}</b>
-      <small style="color:${COLOR[p.st]}">${sayOf(p)}${p.subs ? ` · ตัวช่วย ${p.subs}` : ""}${p.full ? ` · ความจำ ${p.ctx}%` : ""}</small>
+      <small style="color:${COLOR[p.st]}">${sayOf(p)}${p.subs ? ` · ตัวช่วย ${p.subs}` : ""}${p.full ? ` · ความจำ ${p.atp}%` : ""}</small>
       <span class="task">${verb ? `<em>${esc(verb)}</em> ${esc(what)}` : esc(what) || "-"}</span></li>`; };
   const restRow = p => `<li class="rest" data-key="${esc(p.key)}"><i style="background:${COLOR.sleeping}"></i><b title="${esc(p.name)}">${esc(p.name)}</b><small></small></li>`;
   $("jobs").innerHTML = !list.length ? '<p class="empty">ไม่มีงานเปิดอยู่</p>'
@@ -243,7 +243,7 @@ window.onLive = (_people, detail) => {
   $("alertN").textContent = n ? `${n} เรื่อง` : "ไม่มีเรื่องต้องดู";
   // a conflict: two or more open jobs edited the same file lately; the button opens the one that edited it last
   const clashRow = c => `<div class="ask"><span title="${esc(c.path)}">แก้ ${esc(c.file)} ชนกัน<small>${esc(c.names.join(" กับ "))}</small></span><button type="button" data-key="${esc(c.keys[0])}">ไปดู</button></div>`;
-  const fullRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>ความจำใกล้เต็ม ใช้ไป ${p.ctx}% สั่ง /compact ได้</small></span><button type="button" data-key="${esc(p.key)}">ไปดู</button></div>`;
+  const fullRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>ความจำใกล้เต็ม ใช้ไป ${p.atp}% สั่ง /compact ได้</small></span><button type="button" data-key="${esc(p.key)}">ไปดู</button></div>`;
   $("alertBody").innerHTML = n ? waits.map(p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${sayOf(p)}</small></span><button type="button" data-key="${esc(p.key)}">${goLabel(p)}</button></div>`).join("") + clash.map(clashRow).join("") + full.map(fullRow).join("") + '<div class="msg" id="alertMsg"></div>' : "";
 };
 

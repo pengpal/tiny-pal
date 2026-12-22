@@ -43,7 +43,8 @@ cp config.example.json config.json
 
 - `workspace` โฟลเดอร์ที่เก็บโปรเจค ถ้าตั้งไว้ ชื่อโปรเจคในสรุปวันนี้คือโฟลเดอร์ชั้นแรกใต้โฟลเดอร์นี้ ถ้าไม่ตั้ง ใช้ชื่อโฟลเดอร์ที่ session ทำงานอยู่
 - `close_commands` คำสั่งหรือ skill ที่แปลว่าปิดงาน ใช้แล้วจบรอบ งานออกจากจอจนกว่าจะพิมพ์ต่อใน thread เดิม
-- `context_window` ขนาด context ถ้า settings ของ Claude Code ไม่ได้ตั้ง `autoCompactWindow` ของรุ่นนั้นไว้
+- `context_window` ขนาด context ของรุ่นที่ไม่ได้รับ 1M (ค่าตั้งต้น 200000) รุ่นที่รับ 1M ถ้าไม่ได้ตั้ง `autoCompactWindow` ใน settings ของ Claude Code จะนับว่าย่อที่ 400K ตามค่าตั้งต้นของ Claude Code
+- `context_windows` ขนาดรายรุ่น ใช้ต้นชื่อรุ่นเป็นตัวชี้ เช่น `{"claude-haiku-4": 200000}` ใช้เมื่อรายชื่อในโค้ดไม่ตรง
 - `context_warn` ใช้ context ถึงกี่เปอร์เซ็นต์จึงเตือนว่าใกล้เต็ม
 
 ## ไฟล์

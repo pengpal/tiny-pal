@@ -38,7 +38,7 @@ DEFAULT_CONFIG = {
     "workspace": "",                    # folder that holds your projects: its first-level folders name the projects
                                         # empty = name a project after the folder the session runs in
     "close_commands": ["end-session"],  # commands or skills that close a job: it leaves the list until you type again
-    "context_window": 200000,           # context size when Claude Code's settings set no autoCompactWindow for the model
+    "context_window": 200000,           # window of models without a native 1M window
     "context_warn": 80,                 # percent of context used that counts as nearly full
 }
 
@@ -313,23 +313,46 @@ def stuck_of(p, now):
     return None
 
 
-def context_window(model):
-    """context size of this model: autoCompactWindow in Claude Code's settings if set, else the config value"""
+# models with a native 1M window (Claude Code docs, model-config "Default auto-compact thresholds":
+# Fable, Sonnet 5 and later, Haiku 5.5, Opus 4.7 and later). Others fall back to config context_window.
+# hand-kept list, the Models API max_input_tokens is the real source but needs a network call
+NATIVE_1M = re.compile(r"^claude-(fable|mythos)-|^claude-(opus|sonnet)-5|^claude-haiku-5-5|^claude-opus-4-[789]")
+AUTO_1M = 400_000  # `auto` window on native 1M models; compaction runs near 367K
+
+
+def model_window(model):
+    """the model's full context window"""
+    for prefix, size in (CONFIG.get("context_windows") or {}).items():
+        if model.startswith(prefix):
+            return size
+    return 1_000_000 if NATIVE_1M.search(model or "") else CONFIG["context_window"]
+
+
+def compact_window(model):
+    """where Claude Code auto-compacts: modelSettings[model].autoCompactWindow, then top-level
+    autoCompactWindow, else `auto`. Capped at the model's window.
+    Not visible from here: --autocompact, CLAUDE_CODE_AUTO_COMPACT_WINDOW, and an `auto` window
+    Claude Code raises for one conversation (big tool list, resumed past 400K)."""
+    full = model_window(model)
+    win = None
     try:
-        ms = json.loads(CLAUDE_SETTINGS.read_text(encoding="utf-8")).get("modelSettings") or {}
-        win = (ms.get(model) or {}).get("autoCompactWindow")
-        if isinstance(win, (int, float)) and win > 0:
-            return win
+        s = json.loads(CLAUDE_SETTINGS.read_text(encoding="utf-8"))
+        win = ((s.get("modelSettings") or {}).get(model) or {}).get("autoCompactWindow") or s.get("autoCompactWindow")
     except (OSError, ValueError, AttributeError):
         pass
-    return CONFIG["context_window"]
+    if isinstance(win, (int, float)) and win > 0:
+        return min(win, full)
+    return AUTO_1M if full == 1_000_000 else full  # unset or "auto"
 
 
-def context_pct(info):
-    """percent of context in use (0 = unknown)"""
+def context_info(info):
+    """tokens in use, the model window, and the auto-compact window (all 0 when unknown)"""
     if not info["tokens"]:
-        return 0
-    return min(100, round(info["tokens"] * 100 / context_window(info["model"])))
+        return {"context": 0, "tokens": 0, "window": 0, "compact_at": 0, "compact_pct": 0}
+    t, m = info["tokens"], info["model"]
+    win, at = model_window(m), compact_window(m)
+    return {"context": min(100, round(t * 100 / win)), "tokens": t, "window": win,
+            "compact_at": at, "compact_pct": min(100, round(t * 100 / at))}
 
 
 def collect(now):
@@ -393,7 +416,7 @@ def collect(now):
                "waiting_for": waiting_for if state == "waiting" else None,
                "project": project_of(info["cwd"]), "subs": len(subs)}
         job["stuck"] = stuck_of({**job, "subs": subs}, now)
-        job["context"] = context_pct(info)
+        job.update(context_info(info))
         for s in subs:
             job["edits"] = {**job["edits"], **s["edits"]}  # a helper edits files for its job
         jobs.append(job)

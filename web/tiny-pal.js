@@ -128,6 +128,7 @@ const taskParts = task => {
 };
 const taskText = task => { const [v, rest] = taskParts(task); return v ? `${v} ${rest}`.trim() : rest; };
 const goLabel = s => s.st !== "waiting" ? "ไปที่ thread" : s.wf === "approval" ? "ไปอนุญาต" : "ไปตอบ";
+const kTok = n => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}K`; // 88K, 400K, 1M
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 function setup(win, wi) {
@@ -238,7 +239,7 @@ function liveView(people) {
     else if (p.state === "sleeping" && wasWorking.has(p.key)) { wasWorking.delete(p.key); doneAt.set(p.key, now); }
   });
   const list = people.map(p => ({ name: p.name, subs: p.subs || 0, age: p.age, key: p.key, task: p.task || "", app: p.app || "", stuck: p.stuck || null, wf: p.waiting_for || null,
-    ctx: p.context || 0, full: !!p.context_full, // context used (%) and near the auto-compact point
+    ctx: p.context || 0, full: !!p.context_full, tok: p.tokens || 0, win: p.window || 0, at: p.compact_at || 0, atp: p.compact_pct || 0, // context used (%) and near the auto-compact point
     st: p.state === "sleeping" && now - (doneAt.get(p.key) || 0) < DONE_ORB_SEC * 1000 ? "done" : p.state,
     fresh: now - (doneAt.get(p.key) || 0) < DONE_SAY_SEC * 1000 }));
   const rank = o => ({ waiting: 0, done: o.fresh ? 1 : 3, working: 2, sleeping: 4 })[o.st];
@@ -256,7 +257,7 @@ function liveView(people) {
     sleep: oldDone ? `${main.name} เสร็จไปแล้ว พักก่อนนะ` : "ไม่มีงานเหลือ พักก่อนนะ",
   }[state];
   const hud = { work: "SYS ONLINE", done: "TASK COMPLETE", wait: main?.wf === "approval" ? "APPROVAL REQUIRED" : "INPUT REQUIRED", sleep: "STANDBY" }[state];
-  const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full }) => ({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full }));
+  const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp }) => ({ name, st, subs, key, task, app, wf, stuck, fresh, ctx, full, tok, win, at, atp }));
   return {
     state, sessions, waitKey: main && main.st === "waiting" ? main.key : "",
     sig: JSON.stringify([state, say, sessions.map(({ name, st, subs, key, wf }) => [name, st, subs, key, wf])]),
@@ -407,7 +408,7 @@ function openCard(win, s, keep = false) {
   card.style.setProperty("--c", DOT[s.st]);
   card.innerHTML = `<button class="x" type="button" aria-label="ปิด">×</button>
     <h3>${esc(s.name)}<span>${sayOf(s)}</span></h3>
-    <dl><dt>ทำอยู่</dt><dd class="wrap">${esc(taskText(s.task)) || "-"}</dd><dt>ตัวช่วย</dt><dd>${s.subs ? `${s.subs} ตัว` : "ไม่มี"}</dd><dt>แอป</dt><dd>${esc(s.app) || "-"}</dd><dt>ความจำ</dt><dd>${s.ctx ? `ใช้ไป ${s.ctx}%${s.full ? " ใกล้เต็ม" : ""}` : "-"}</dd></dl>
+    <dl><dt>ทำอยู่</dt><dd class="wrap">${esc(taskText(s.task)) || "-"}</dd><dt>ตัวช่วย</dt><dd>${s.subs ? `${s.subs} ตัว` : "ไม่มี"}</dd><dt>แอป</dt><dd>${esc(s.app) || "-"}</dd><dt>ความจำ</dt><dd>${s.at ? `ใช้ไป ${s.atp}% (${kTok(s.tok)} จาก ${kTok(s.at)})${s.full ? " ใกล้เต็ม" : ""}` : "-"}</dd></dl>
     <button class="go" type="button">${goLabel(s)}</button><div class="msg"></div>`;
   card.querySelector(".x").onclick = e => { e.stopPropagation(); card.remove(); };
   // callout: the card opens beside the orb that was tapped, a leader line follows the orb as it circles

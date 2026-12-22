@@ -47,8 +47,11 @@ def status_json():
             "age": round(j["age"]),           # seconds since the last log line
             "subs": j["subs"],                # helpers (subagents) working now
             "stuck": j["stuck"],              # short text when stuck for long, else null
-            "context": j["context"],          # percent of context in use (0 = unknown)
-            "context_full": j["context"] >= warn,
+            "context": j["context"],          # percent of the model's full window in use (0 = unknown)
+            "tokens": j["tokens"], "window": j["window"],
+            "compact_at": j["compact_at"],    # tokens where Claude Code auto-compacts
+            "compact_pct": j["compact_pct"],  # percent of the way to auto-compact
+            "context_full": j["compact_pct"] >= warn,  # warn against the compact point: that is when context is cut
         } for j in jobs],
         "closed": closed,
         "conflicts": [{"file": c["file"], "path": c["path"], "ago": round((now - c["last"]).total_seconds()),

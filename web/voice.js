@@ -150,7 +150,7 @@
       const was = prev.get(s.key);
       if (s.st === "waiting" && was?.st !== "waiting") { events.push([`${s.name} ${sayOf(s)}อยู่นะ`, "wait", 0]); popup(sayOf(s), s); }
       else if (s.st === "done" && s.fresh && was?.st !== "done") events.push([`${s.name} เสร็จแล้ว!`, "done", 1]);
-      if (s.full && was && !was.full) { events.push([`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.ctx}% สั่ง /compact ได้`, "wait", 0]); popup(`ความจำใกล้เต็ม ${s.ctx}%`, s); }
+      if (s.full && was && !was.full) { events.push([`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.atp}% สั่ง /compact ได้`, "wait", 0]); popup(`ความจำใกล้เต็ม ${s.atp}%`, s); }
       if (s.stuck && !was?.stuck) { events.push([`${s.name} ติดอยู่นาน ${s.stuck}`, "stuck", 0]); popup(`ติดอยู่นาน ${s.stuck}`, s); }
     }
     for (const c of v.closed || []) if (prev.has(c.key) && !now.has(c.key)) events.push([`${c.name} ปิดงานแล้ว`, "done", 1]);
@@ -236,12 +236,12 @@
     }
     if (named) {
       const what = named.st === "working" && named.task ? ` ${doing(named.task)}` : named.st === "waiting" && named.task ? ` เรื่อง ${named.task}` : "";
-      return [`${named.name} ${named.wf === "approval" && named.st === "waiting" ? "รอกดอนุญาตอยู่" : SAYST[named.st]}${what}${named.stuck ? ` ติดอยู่นาน ${named.stuck}` : ""}${named.full ? ` ความจำใกล้เต็ม ${named.ctx}%` : ""}`, { waiting: "wait", done: "done", sleeping: "sleep" }[named.st] || "work"];
+      return [`${named.name} ${named.wf === "approval" && named.st === "waiting" ? "รอกดอนุญาตอยู่" : SAYST[named.st]}${what}${named.stuck ? ` ติดอยู่นาน ${named.stuck}` : ""}${named.full ? ` ความจำใกล้เต็ม ${named.atp}%` : ""}`, { waiting: "wait", done: "done", sleeping: "sleep" }[named.st] || "work"];
     }
     if (/ความจำ|context|คอนเท็กซ์|compact|ใกล้เต็ม/.test(Q)) {
-      const f = s.filter(x => x.full), top = [...s].sort((a, b) => b.ctx - a.ctx)[0];
-      return f.length ? [`ความจำใกล้เต็ม ${f.length} งาน ${listJoin(f.map(x => `${x.name} ${x.ctx}%`), 2)} สั่ง /compact ได้`, "wait"]
-        : top?.ctx ? [`ยังไม่มีงานไหนความจำใกล้เต็ม ใช้มากสุดคือ ${top.name} ${top.ctx}%`, "done"] : ["ยังไม่มีงานไหนความจำใกล้เต็ม", "done"];
+      const f = s.filter(x => x.full), top = [...s].sort((a, b) => b.atp - a.atp)[0];
+      return f.length ? [`ความจำใกล้เต็ม ${f.length} งาน ${listJoin(f.map(x => `${x.name} ${x.atp}%`), 2)} สั่ง /compact ได้`, "wait"]
+        : top?.atp ? [`ยังไม่มีงานไหนความจำใกล้เต็ม ใช้มากสุดคือ ${top.name} ${top.atp}%`, "done"] : ["ยังไม่มีงานไหนความจำใกล้เต็ม", "done"];
     }
     if (/ชน|ไฟล์เดียวกัน|แก้ซ้ำ|แย่งกัน/.test(Q)) {
       const cs = window.tinyPalConflicts || [];
