@@ -41,6 +41,6 @@ class Waiting(Case):
         got = states(live, parked=["ask3d"])
         assert {k: j["state"] for k, j in got.items()} == {"ask3h": "waiting", "ask3d": "waiting", "dialog3d": "waiting"}, got
         assert got["dialog3d"]["waiting_for"] == "approval"
-        assert got["ask3d"]["stuck"] == "รอตอบมา 3 วัน", got["ask3d"]["stuck"]
+        assert got["ask3d"]["stuck"]["tool"] is None and got["ask3d"]["stuck"]["sec"] // 3600 == 72, got["ask3d"]["stuck"]
         # no sessions folder: open or closed is unknown, so the 2 hour limit stays
         assert not any(j["state"] == "waiting" for j in states(None).values())

@@ -12,5 +12,6 @@ The first release will be 0.1.0.
 - A button that opens the job in T3 Code, the Claude desktop app or VS Code
 - With several jobs waiting, the character takes turns between them and the other work
 - Five characters, picked at random the first time
+- English and Thai, following the browser until you pick one in settings
 - Reminders to take a short break and to stop for the day
 - Start at login on macOS, and updates from GitHub releases

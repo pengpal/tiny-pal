@@ -43,7 +43,7 @@
   const THAI_MARKS = /[ัิ-ฺ็-๎]/g;
   const syllables = text => {
     const plain = String(text).replace(THAI_MARKS, "").replace(/\s+/g, "");
-    return Math.max(3, Math.min(18, Math.round(plain.length / 2.6)));
+    return Math.max(3, Math.min(18, Math.round(plain.length / tr(2.6, 3.2))));
   };
   // a short signal before the babble, one tune per event, so it is clear without looking
   // done: three bell notes going up · wait: a doorbell "ding-dong" twice · stuck: two low notes going down
@@ -152,17 +152,17 @@
     const events = [];
     for (const s of v.sessions) {
       const was = prev.get(s.key);
-      if (s.st === "waiting" && was?.st !== "waiting") { events.push([palVoice().waitSay(s.name, sayOf(s)), "wait", 0]); popup(sayOf(s), s); }
+      if (s.st === "waiting" && was?.st !== "waiting") { events.push([palVoice().waitSay(s.name, inLine(sayOf(s))), "wait", 0]); popup(sayOf(s), s); }
       else if (s.st === "done" && s.fresh && was?.st !== "done") events.push([palVoice().done(s.name), "done", 1]);
-      if (s.full && was && !was.full) { events.push([`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.atp}% สั่ง /compact ได้`, "wait", 0]); popup(`ความจำใกล้เต็ม ${s.atp}%`, s); }
-      if (s.failed && !was?.failed) { events.push([`${s.name} ${s.trouble}`, "stuck", 0]); popup(s.trouble, s); }
-      if (s.stuck && !was?.stuck) { events.push([`${s.name} ติดอยู่นาน ${s.stuck}`, "stuck", 0]); popup(`ติดอยู่นาน ${s.stuck}`, s); }
+      if (s.full && was && !was.full) { events.push([tr(`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.atp}% สั่ง /compact ได้`, `${s.name} is nearly out of context, ${s.atp}% used. You can run /compact`), "wait", 0]); popup(tr(`ความจำใกล้เต็ม ${s.atp}%`, `Nearly out of context, ${s.atp}%`), s); }
+      if (s.failed && !was?.failed) { events.push([`${s.name}${tr(" ", ": ")}${inLine(s.trouble)}`, "stuck", 0]); popup(s.trouble, s); }
+      if (s.stuck && !was?.stuck) { events.push([tr(`${s.name} ติดอยู่นาน ${s.stuck}`, `${s.name} may be stuck: ${s.stuck}`), "stuck", 0]); popup(tr(`ติดอยู่นาน ${s.stuck}`, `May be stuck: ${s.stuck}`), s); }
     }
-    for (const c of v.closed || []) if (prev.has(c.key) && !now.has(c.key)) events.push([`${c.name} ปิดงานแล้ว`, "done", 1]);
+    for (const c of v.closed || []) if (prev.has(c.key) && !now.has(c.key)) events.push([tr(`${c.name} ปิดงานแล้ว`, `${c.name} is closed`), "done", 1]);
     for (const c of v.conflicts || []) if (!prevClash.has(c.path)) {
-      events.push([`${clashWho(c)} แก้ ${c.file} ชนกัน`, "stuck", 0]);
+      events.push([tr(`${clashWho(c)} แก้ ${c.file} ชนกัน`, `${clashWho(c)} are both editing ${c.file}`.replace(/^(\d+ jobs) are both/, "$1 are")), "stuck", 0]);
       const s = now.get(c.keys[0]);
-      if (s) popup(`แก้ ${c.file} ชนกับงานอื่น`, s);
+      if (s) popup(tr(`แก้ ${c.file} ชนกับงานอื่น`, `Editing ${c.file} at the same time as another job`), s);
     }
     prevClash = new Set((v.conflicts || []).map(c => c.path));
     prev = now;
@@ -221,7 +221,8 @@
     if (h < TIRED_HOURS) return false;
     const run = today.rest_start; // when this run of work began: midnight does not make it a new one
     try { if (localStorage.getItem(KEY + ".rest") === run) return false; localStorage.setItem(KEY + ".rest", run); } catch {}
-    speak(live, `AI ทำงานมา ${Math.floor(h)} ชั่วโมงแล้ว วันนี้พอแค่นี้ก่อนไหม ไปนอนหรือไปทำอย่างอื่นก่อน แล้วค่อยกลับมาทำต่อ`, "sleep", { signal: true });
+    speak(live, tr(`AI ทำงานมา ${Math.floor(h)} ชั่วโมงแล้ว วันนี้พอแค่นี้ก่อนไหม ไปนอนหรือไปทำอย่างอื่นก่อน แล้วค่อยกลับมาทำต่อ`,
+      `AI has worked for ${Math.floor(h)} hours. Shall we call it a day? Get some sleep or do something else, and come back to it later`), "sleep", { signal: true });
     markSit(); // one reminder at a time
     return true;
   }
@@ -235,13 +236,14 @@
   }
   function stretch(live) {
     if (!cfg.on || !ready() || sitHours() < 1 || !markSit()) return false;
-    speak(live, `คุยกับ AI ต่อเนื่องมา ${sitHours()} ชั่วโมงแล้ว ลุกยืดเส้นยืดสาย พักสายตาสัก 10 นาทีนะ`, "sleep", { signal: true });
+    speak(live, tr(`คุยกับ AI ต่อเนื่องมา ${sitHours()} ชั่วโมงแล้ว ลุกยืดเส้นยืดสาย พักสายตาสัก 10 นาทีนะ`,
+      `You have been writing to the AI for ${nOf(sitHours(), "hour")}. Get up, stretch, and rest your eyes for 10 minutes`), "sleep", { signal: true });
     return true;
   }
 
   // ---- tab title counts what needs a person; a popup when this page is not in view ----
   const baseTitle = () => document.querySelector("title")?.dataset.base?.replace("P.A.L.", palName()) || document.title.replace(/^\(\d+\) /, "");
-  function clashWho(c) { return c.names.length > 2 ? `${c.names.length} งาน` : c.names.join(" กับ "); }
+  function clashWho(c) { return c.names.length > 2 ? tr(`${c.names.length} งาน`, `${c.names.length} jobs`) : c.names.join(tr(" กับ ", " and ")); }
   function tabTitle(v) {
     const n = v.sessions.filter(s => s.st === "waiting" || s.stuck || s.failed || s.full).length + (v.conflicts || []).length;
     document.title = n ? `(${n}) ${baseTitle()}` : baseTitle();
@@ -249,7 +251,7 @@
   function popup(what, s) {
     if (!cfg.popup) return;
     if (!document.hidden && document.hasFocus()) return; // already looking at this page
-    const title = `${s.name} ${what}`, body = s.task ? doing(s.task) : "กดเพื่อไปที่ thread";
+    const title = `${s.name}${tr(" ", ": ")}${inLine(what)}`, body = s.task ? doing(s.task) : tr("กดเพื่อไปที่ thread", "Click to open the job");
     if ("Notification" in window && Notification.permission === "granted") {
       const n = new Notification(title, { body, tag: s.key, renotify: true });
       n.onclick = () => { focus(); goTo(s.key, () => {}); n.close(); };
@@ -272,7 +274,7 @@
   const log = []; // questions and answers since the page opened, oldest first
   function drawLog() {
     document.querySelectorAll(".chat-log").forEach(ul => {
-      const hello = `<li class="a">อยากรู้อะไร กดเลือกคำถามข้างล่างได้เลย</li>`;
+      const hello = `<li class="a">${tr("อยากรู้อะไร กดเลือกคำถามข้างล่างได้เลย", "What would you like to know? Pick a question below")}</li>`;
       ul.innerHTML = hello + log.map(x => `<li class="q">${esc(x.q)}</li><li class="a">${esc(x.a)}</li>`).join("");
       ul.scrollTop = ul.scrollHeight;
     });
@@ -303,7 +305,7 @@
   let btn = null;
   function paintButton(needTap = false) {
     if (!btn) return;
-    const tip = !cfg.on ? "เสียงปิดอยู่ กดเพื่อเปิด" : ready() ? "เสียงเปิดอยู่ กดเพื่อปิด" : "แตะจอหนึ่งครั้งเพื่อให้มีเสียง";
+    const tip = !cfg.on ? tr("เสียงปิดอยู่ กดเพื่อเปิด", "Sound is off. Click to turn it on") : ready() ? tr("เสียงเปิดอยู่ กดเพื่อปิด", "Sound is on. Click to turn it off") : tr("แตะจอหนึ่งครั้งเพื่อให้มีเสียง", "Tap the page once to turn on sound");
     // swap the icon only when it changes: replacing it mid-press (unlock runs on pointerdown) cancels the click
     const ic = cfg.on ? "sound" : "mute";
     if (btn.dataset.icon !== ic) { btn.innerHTML = icon(ic); btn.dataset.icon = ic; }
@@ -323,11 +325,11 @@
   function mountChat() {
     const slot = document.querySelector("[data-chat]"), dock = document.createElement("div");
     dock.className = slot ? "chat-dock in-slot" : "chat-dock";
-    dock.innerHTML = `<section class="pal-chat" hidden aria-label="คุยกับ ${esc(palName())}">
-        <header><span class="pal-face"></span><span>คุยกับ <span data-pal-name>${esc(palName())}</span></span></header>
-        <ul class="chat-log" aria-live="polite" tabindex="0" aria-label="บทสนทนา"></ul>
-        <div class="chat-tabs" role="group" aria-label="หมวดคำถาม"></div>
-        <div class="chat-picks" role="group" aria-label="เลือกคำถาม"></div>
+    dock.innerHTML = `<section class="pal-chat" hidden aria-label="${tr("คุยกับ", "Chat with")} ${esc(palName())}">
+        <header><span class="pal-face"></span><span>${tr("คุยกับ", "Chat with")} <span data-pal-name>${esc(palName())}</span></span></header>
+        <ul class="chat-log" aria-live="polite" tabindex="0" aria-label="${tr("บทสนทนา", "Conversation")}"></ul>
+        <div class="chat-tabs" role="group" aria-label="${tr("หมวดคำถาม", "Topics")}"></div>
+        <div class="chat-picks" role="group" aria-label="${tr("เลือกคำถาม", "Pick a question")}"></div>
       </section>
       <button type="button" class="chat-fab" aria-expanded="false"></button>`;
     (slot || document.body).append(dock);
@@ -346,7 +348,7 @@
     const showChat = on => {
       chat.hidden = !on;
       place();
-      const tip = on ? "ปิดหน้าต่างคุย" : `คุยกับ ${palName()}`;
+      const tip = on ? tr("ปิดหน้าต่างคุย", "Close the chat") : `${tr("คุยกับ", "Chat with")} ${palName()}`;
       fab.innerHTML = icon(on ? "close" : "chat");
       fab.classList.toggle("on", on);
       fab.setAttribute("aria-expanded", String(on)); fab.setAttribute("aria-label", tip); fab.dataset.tip = tip;
@@ -369,7 +371,7 @@
         return b;
       }));
     };
-    tabs.replaceChildren(...[["now", "แนะนำ"], ...window.tinyPalQA.CATS].map(([k, t]) => {
+    tabs.replaceChildren(...[["now", tr("แนะนำ", "For now")], ...window.tinyPalQA.CATS].map(([k, t]) => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = t; b.setAttribute("aria-pressed", String(k === view));
       b.onclick = () => {
@@ -384,12 +386,13 @@
   function mount(host) {
     const wrap = document.createElement("div");
     wrap.className = "voice";
-    wrap.innerHTML = `<button type="button" class="voice-btn ic-btn"></button><button type="button" class="voice-more ic-btn" aria-expanded="false" aria-label="ตั้งค่า" data-tip="ตั้งค่า">${icon("settings")}</button>
+    wrap.innerHTML = `<button type="button" class="voice-btn ic-btn"></button><button type="button" class="voice-more ic-btn" aria-expanded="false" aria-label="${tr("ตั้งค่า", "Settings")}" data-tip="${tr("ตั้งค่า", "Settings")}">${icon("settings")}</button>
       <div class="voice-panel" hidden>
-        <div class="pal-pick"><span class="pal-face"></span><span class="pal-who"></span><button type="button" class="pal-again">สุ่มตัวใหม่</button></div>
-        <label>ชื่อ <input type="text" data-k="name" maxlength="16" placeholder="ต่อท้าย P.A.L. เช่น โมจิ" aria-label="ตั้งชื่อตัวละคร"></label>
-        <label>ความดัง <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
-        <label><input type="checkbox" data-k="popup"> ป๊อปอัปเมื่อมีเรื่องต้องไปดู</label>
+        <div class="pal-pick"><span class="pal-face"></span><span class="pal-who"></span><button type="button" class="pal-again">${tr("สุ่มตัวใหม่", "Pick another")}</button></div>
+        <label>${tr("ชื่อ", "Name")} <input type="text" data-k="name" maxlength="16" placeholder="${tr("ต่อท้าย P.A.L. เช่น โมจิ", "After P.A.L., such as Mochi")}" aria-label="${tr("ตั้งชื่อตัวละคร", "Name the character")}"></label>
+        <label>${tr("ความดัง", "Volume")} <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
+        <label><input type="checkbox" data-k="popup"> ${tr("ป๊อปอัปเมื่อมีเรื่องต้องไปดู", "Pop-up when something needs a look")}</label>
+        <div class="pal-lang" role="group" aria-label="ภาษา Language"><span>${tr("ภาษา", "Language")}</span><button type="button" data-lang="th" lang="th">ไทย</button><button type="button" data-lang="en" lang="en">English</button></div>
       </div>`;
     host.append(wrap);
     if (window.tinyPalQA && !document.querySelector(".chat-dock")) mountChat();
@@ -403,7 +406,7 @@
     };
     // let go of the volume: one short sound at that level, so it is not set by guessing
     let volT; // the arrow keys report every step: wait for the last one
-    wrap.querySelector("[data-k=volume]").onchange = () => { clearTimeout(volT); volT = setTimeout(() => speak(window.tinyPalLive, "ดังเท่านี้", "done"), 200); };
+    wrap.querySelector("[data-k=volume]").onchange = () => { clearTimeout(volT); volT = setTimeout(() => speak(window.tinyPalLive, tr("ดังเท่านี้", "This loud"), "done"), 200); };
     const panel = wrap.querySelector(".voice-panel"), more = wrap.querySelector(".voice-more");
     const showPanel = on => {
       panel.hidden = !on; more.setAttribute("aria-expanded", String(on)); more.classList.toggle("on", on);
@@ -421,6 +424,11 @@
       addEventListener("tinypal:character", paintWho);
       pick.querySelector(".pal-again").onclick = () => { B.pickAgain(); window.palRedraw?.(); };
     } else pick.hidden = true;
+    // the language is kept by the server, so every page and browser follows; the page loads again to change it
+    wrap.querySelectorAll("[data-lang]").forEach(b => {
+      b.setAttribute("aria-pressed", String(b.dataset.lang === LANG));
+      b.onclick = () => { if (b.dataset.lang !== LANG) B?.setLang(b.dataset.lang); };
+    });
     wrap.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) { showPanel(false); more.focus(); } });
     document.addEventListener("pointerdown", e => { if (!wrap.contains(e.target)) showPanel(false); });
     wrap.querySelectorAll("[data-k]").forEach(el => {

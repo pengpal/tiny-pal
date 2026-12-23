@@ -53,7 +53,7 @@ class Server(Case):
     def test_pages(self):
         for path in ("/", "/guide", "/characters", "/?demo"):
             status, headers, data = self.reply("GET", path)
-            assert status == 200 and headers["Content-Type"].startswith("text/html") and b"<title>" in data, path
+            assert status == 200 and headers["Content-Type"].startswith("text/html") and b"<title" in data, path
             assert self.ask("HEAD", path) == (200, b""), path
         moved = {"/index.html": "/", "/full.html": "/", "/hologram.html": "/", "/guide.html": "/guide",
                  "/characters.html": "/characters", "/guide/": "/guide"}

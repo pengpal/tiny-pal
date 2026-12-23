@@ -30,6 +30,12 @@ TAG = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 state = {"mode": "manual", "current": None, "latest": None, "available": False,
          "url": None, "note": None, "checked": None}
 _lock = threading.Lock()
+# why an update was skipped or failed, in "note" and in the answer to POST /update: {"why": one of these words, "what": detail}.
+# The page words them (UPDATE_WHY in web/tiny-pal.js).
+
+
+def _why(why, what=""):
+    return {"why": why, "what": str(what)[:120]}
 
 
 def _git(*args):
@@ -54,16 +60,16 @@ def current_tag():
 def blocker():
     """why an update cannot run here, or None"""
     if not (ROOT / ".git").exists():
-        return "ติดตั้งแบบไม่ได้ใช้ git clone อัปเดตเองไม่ได้"
+        return _why("no-clone")
     try:
         _, branch, _ = _git("branch", "--show-current")
         _, dirty, _ = _git("status", "--porcelain", "--untracked-files=no")
     except (OSError, subprocess.TimeoutExpired):
-        return "เรียก git ไม่ได้"
+        return _why("no-git")
     if branch and branch != "main":
-        return f"เครื่องนี้อยู่บน branch {branch} ข้ามการอัปเดต"
+        return _why("branch", branch)
     if dirty:
-        return "มีไฟล์ที่แก้ค้างในเครื่อง ข้ามการอัปเดตเพื่อไม่ทับงาน"
+        return _why("edits")
     return None
 
 
@@ -75,7 +81,7 @@ def check():
             rel = json.load(r)
     except Exception as e:  # offline, rate limited, no release yet (404)
         with _lock:
-            state.update(note=f"เช็กรุ่นใหม่ไม่ได้ ({getattr(e, 'code', None) or type(e).__name__})", checked=time.time())
+            state.update(note=_why("check", getattr(e, "code", None) or type(e).__name__), checked=time.time())
         return
     latest = rel.get("tag_name")
     cur = current_tag()
@@ -86,21 +92,21 @@ def check():
 
 
 def apply(tag):
-    """check out the release tag, then restart. Returns an error text, or None when the restart is on its way."""
+    """check out the release tag, then restart. Returns why not (_why), or None when the restart is on its way."""
     if _version(tag) is None:
-        return "รุ่นไม่ถูกต้อง"
+        return _why("tag")
     why = blocker()
     if why:
         return why
     try:
         code, _, err = _git("fetch", "--quiet", "--force", "--tags", "origin")
         if code:
-            return f"ดึงรุ่นใหม่ไม่ได้: {err[:120]}"
+            return _why("fetch", err)
         code, _, err = _git("checkout", "--quiet", f"refs/tags/{tag}")
         if code:
-            return f"เปลี่ยนเป็นรุ่น {tag} ไม่ได้: {err[:120]}"
+            return _why("checkout", err)
     except (OSError, subprocess.TimeoutExpired) as e:
-        return f"เรียก git ไม่ได้: {e}"
+        return _why("no-git", e)
     threading.Timer(1.0, restart).start()  # let the reply reach the page first
     return None
 

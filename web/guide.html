@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>คู่มือ · P.A.L.</title>
-<meta name="description" content="วิธีใช้ P.A.L. อ่านตัวละคร สี เสียง และการแจ้งเตือน">
+<title data-en="Guide · P.A.L.">คู่มือ · P.A.L.</title>
+<script src="/pal.js"></script>
+<script src="lang.js"></script>
+<meta name="description" data-en-content="How to use P.A.L.: reading the character, colors, sounds and alerts" content="วิธีใช้ P.A.L. อ่านตัวละคร สี เสียง และการแจ้งเตือน">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tiny-pal.css">
@@ -62,14 +64,24 @@
   <div class="hero-bar"><span class="brand" data-pal-name>P.A.L.</span><span><span data-voice></span></span></div>
   <div class="hero"><div class="win s-sleep" id="live" data-state="sleep" data-layout="full" data-kmax="2.6" data-meet="stay"></div></div>
 
+  <div lang="th">
   <h1>เริ่มใช้ P.A.L.</h1>
   <p class="lead">P.A.L. (Personal Agent Lookout) คอยดู Claude Code ทุกงานในเครื่องนี้ แล้วบอกว่างานไหนกำลังทำอะไร งานไหนรอตอบ งานไหนเพิ่งเสร็จ ไม่ต้องสลับไปดูทีละหน้าต่าง ตัวข้างบนคือตัวจริงของเครื่องนี้ ข้อมูลงานไม่ออกจากเครื่อง</p>
 
   <h2>ใช้ได้สองแบบ</h2>
   <p>เปิดหน้าหลักไว้ดูทุกงาน หรือกดให้ตัวละครลอยอยู่มุมจอตอนทำอย่างอื่น</p>
+  </div>
+  <div lang="en">
+  <h1>Getting started with P.A.L.</h1>
+  <p class="lead">P.A.L. (Personal Agent Lookout) watches every Claude Code job on this machine and tells you what each one is doing, which needs a reply and which just finished, so you don't have to check each window. The character above is the live one for this machine. Your job data never leaves it.</p>
+
+  <h2>Two ways to use it</h2>
+  <p>Keep the main page open to see every job, or let the character float in a corner while you do something else.</p>
+  </div>
   <div class="screens">
     <section class="screen">
       <svg viewBox="0 0 240 96" fill="none" stroke="#00E5FF" stroke-width="1.5" aria-hidden="true"><path d="M6 6h228v84H6z"/><path d="M14 18h52v46H14zM174 18h52v46h-52zM14 72h212v11H14z" fill="#0A1A36" opacity=".8"/><circle cx="120" cy="38" r="12" fill="#00E5FF" stroke="none"/><path d="M102 58h36"/><path d="M22 77.5h50M84 77.5h70M166 77.5h30" stroke-width="3"/></svg>
+      <div lang="th">
       <h3>หน้าหลัก</h3>
       <p>ดูทุกงานพร้อมกัน เหมาะกับจอที่สอง</p>
       <ol>
@@ -77,10 +89,21 @@
         <li>ซ้ายบนคือเรื่องที่ต้องไปดู กดปุ่มแล้วไปที่งานนั้น</li>
         <li>แถบล่างบอกว่าวันนี้โปรเจคไหนทำตอนไหน</li>
       </ol>
-      <a class="go" href="/">เปิดหน้าหลัก</a>
+      </div>
+      <div lang="en">
+      <h3>Main page</h3>
+      <p>Every job at once. Good for a second screen.</p>
+      <ol>
+        <li>Open the main page.</li>
+        <li>The top left lists what needs you. Press a button to go to that job.</li>
+        <li>The strip at the bottom shows which project ran when today.</li>
+      </ol>
+      </div>
+      <a class="go" href="/" data-en="Open the main page">เปิดหน้าหลัก</a>
     </section>
     <section class="screen">
       <svg viewBox="0 0 240 96" fill="none" stroke="#00E5FF" stroke-width="1.5" aria-hidden="true"><path d="M6 6h228v84H6z" opacity=".35"/><path d="M20 24h96M20 36h120M20 48h80M20 60h108M20 72h64" opacity=".25"/><path d="M164 30h56v46h-56z" fill="#0A1A36"/><circle cx="192" cy="52" r="9" fill="#00E5FF" stroke="none"/><path d="M180 66h24"/></svg>
+      <div lang="th">
       <h3>จอลอย</h3>
       <p>วางไว้มุมจอระหว่างทำงานอย่างอื่น</p>
       <ol>
@@ -88,16 +111,27 @@
         <li>กดไอคอนรูปหน้าต่างซ้อนที่มุมขวาบน ตัวละครจะลอยอยู่บนสุดของทุกแอป (Chrome กับ Edge)</li>
         <li>ลากไปวางมุมไหนก็ได้ ลากขอบเพื่อย่อขยาย เปิดแท็บหน้าหลักค้างไว้ ปิดแล้วจอลอยปิดตาม</li>
       </ol>
+      </div>
+      <div lang="en">
+      <h3>Floating window</h3>
+      <p>Sits in a corner while you work on something else.</p>
+      <ol>
+        <li>Open the main page.</li>
+        <li>Click the icon with two overlapping windows at the top right. The character floats on top of every app (Chrome and Edge).</li>
+        <li>Drag it to any corner, and drag its edge to resize it. Keep the main page's tab open: closing it closes the floating window too.</li>
+      </ol>
+      </div>
     </section>
   </div>
 
+  <div lang="th">
   <h2>ใช้ทุกวันยังไง</h2>
   <ul>
     <li>สั่งงาน Claude Code ตามปกติ งานจะขึ้นเป็นลูกแสงรอบตัวละครเอง กดลูกแสงเพื่อดูว่างานนั้นทำอะไรอยู่</li>
     <li>ตัวละครเป็นสีส้มแปลว่ามีเรื่องให้ไปดู กด "ไปตอบ" หรือ "ไปดู" เพื่อไปที่งานนั้น สีเหลืองแปลว่าเพิ่งเสร็จ</li>
     <li>แตะหน้าเว็บหนึ่งครั้งหลังเปิด แล้วจะมีเสียงเตือนตอนงานเสร็จ รอตอบ หรือติดอยู่นาน</li>
     <li>กดปุ่มคุยมุมขวาล่าง แล้วเลือกคำถาม เช่น ใครรออยู่</li>
-    <li>เปลี่ยนตัวละคร ตั้งชื่อ ปรับความดัง อยู่ในปุ่มตั้งค่า</li>
+    <li>เปลี่ยนตัวละคร ตั้งชื่อ ปรับความดัง เปลี่ยนภาษา อยู่ในปุ่มตั้งค่า</li>
   </ul>
 
   <p class="lead" style="margin-top:44px">ข้างล่างนี้เป็นรายละเอียด อ่านเมื่ออยากรู้</p>
@@ -115,72 +149,108 @@
   <p>ตัวละครกับชื่อเก็บในเครื่องนี้ เปิดเบราว์เซอร์ไหนก็ได้ตัวเดิม ปิดเครื่องแล้วเปิดใหม่ก็ยังเป็นตัวเดิม อยากได้ตัวอื่นกด "สุ่มตัวใหม่" ในปุ่มตั้งค่า ชื่อที่ตั้งเองไม่เปลี่ยนตามตัว ไม่ได้ตั้งชื่อก็เรียกว่า P.A.L. สีตามสถานะเหมือนกันทุกตัว ส่วนหน้าและท่าต่างกันตามนิสัย ดูทุกตัวได้ที่ <a href="/characters">ตัวละครทั้งห้า</a></p>
 
   <h2>อ่านตัวละครยังไง</h2>
+  </div>
+  <div lang="en">
+  <h2>Day to day</h2>
+  <ul>
+    <li>Use Claude Code as usual. Each job shows up by itself as a light around the character. Click a light to see what that job is doing.</li>
+    <li>An orange character means something needs you. Press "Reply" or "View" to go to that job. Yellow means a job just finished.</li>
+    <li>Tap the page once after opening it, and you will hear a sound when a job finishes, needs a reply or may be stuck.</li>
+    <li>Press the chat button at the bottom right and pick a question, such as "Which jobs are waiting?"</li>
+    <li>The character, its name, the volume and the language are in the settings button.</li>
+  </ul>
+
+  <p class="lead" style="margin-top:44px">The rest of this page is the details, for when you want them.</p>
+
+  <h2>Five characters</h2>
+  <p>There are five characters, all things from space made of the same hologram. Each has its own personality, with its own shape, eyes, moves, voice and words.</p>
+  <ul>
+    <li>Nebby, a nebula: kind and clingy</li>
+    <li>Blip, a UFO: curious, loves to explore</li>
+    <li>Moonmoon, a moon: always sleepy, calm, talks slowly</li>
+    <li>Nova, a little star: cheerful, your cheer squad</li>
+    <li>Pebble, a space rock: shy, quiet, dependable</li>
+  </ul>
+  <p>The first time you open it, P.A.L. picks one at random. It appears on the stage and introduces itself, with a card below: keep it, pick another, or give it a name. Once you choose, the card doesn't come back. If a job needs a reply in the meantime, the main page puts the card away and shows it again the next time you open the page.</p>
+  <p>The character and its name are kept on this machine, so every browser shows the same one, also after a restart. To change it, press "Pick another" in the settings. A name you gave stays when the character changes; without one it is just P.A.L. The status colors are the same for all five, while faces and poses follow the personality. See them all on <a href="/characters">The five characters</a>.</p>
+
+  <h2>Reading the character</h2>
+  </div>
   <div class="grid demo-all">
     <figure>
-      <div class="win s-work" style="--pace:1.6" data-rate="14" data-state="work" data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "working", "subs": 2, "task": "Edit: หน้าเมนู", "app": "t3-code"}, {"name": "สมุดสูตรอาหาร", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}, {"name": "จดบัญชีบ้าน", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
-        <div class="bubble"><span class="txt">ทำอยู่ 3 งาน มีตัวช่วยอีก 2 ตัว</span></div>
+      <div class="win s-work" style="--pace:1.6" data-rate="14" data-state="work" data-en-sessions='[{"name": "Café site", "st": "working", "subs": 2, "task": "Edit: menu page", "app": "t3-code"}, {"name": "Recipe book", "st": "working", "subs": 0, "task": "Edit: menu page", "app": "t3-code"}, {"name": "Home budget", "st": "working", "subs": 0, "task": "Edit: menu page", "app": "t3-code"}]' data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "working", "subs": 2, "task": "Edit: หน้าเมนู", "app": "t3-code"}, {"name": "สมุดสูตรอาหาร", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}, {"name": "จดบัญชีบ้าน", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
+        <div class="bubble"><span class="txt" data-en="Working on 3 jobs with 2 helpers">ทำอยู่ 3 งาน มีตัวช่วยอีก 2 ตัว</span></div>
         <div class="stage"><div class="body"></div></div>
         <div class="hud"></div>
       </div>
-      <figcaption><b>ทำงานอยู่</b> มี 3 งาน ลูกแสงเขียว 3 ลูกวนรอบตัว งานแรกมีตัวช่วย 2 ตัวเป็นประกายจิ๋ววนรอบลูกของมัน</figcaption>
+      <figcaption lang="th"><b>ทำงานอยู่</b> มี 3 งาน ลูกแสงเขียว 3 ลูกวนรอบตัว งานแรกมีตัวช่วย 2 ตัวเป็นประกายจิ๋ววนรอบลูกของมัน</figcaption>
+      <figcaption lang="en"><b>Working</b> 3 jobs, with 3 green lights around the character. The first has 2 helpers, the tiny sparks circling its light</figcaption>
     </figure>
     <figure>
-      <div class="win s-work scanning" style="--pace:2.2" data-rate="22" data-state="work" data-sessions='[{"name":"เว็บร้านกาแฟ","st":"working","subs":0,"task":"Read: menu.html","app":"t3-code"},{"name":"สมุดสูตรอาหาร","st":"working","subs":0,"task":"Edit: สารบัญ","app":"t3-code"}]'>
-        <div class="bubble"><span class="txt">เว็บร้านกาแฟ กำลังอ่านไฟล์</span></div>
+      <div class="win s-work scanning" style="--pace:2.2" data-rate="22" data-state="work" data-en-sessions='[{"name":"Café site","st":"working","subs":0,"task":"Read: menu.html","app":"t3-code"},{"name":"Recipe book","st":"working","subs":0,"task":"Edit: contents","app":"t3-code"}]' data-sessions='[{"name":"เว็บร้านกาแฟ","st":"working","subs":0,"task":"Read: menu.html","app":"t3-code"},{"name":"สมุดสูตรอาหาร","st":"working","subs":0,"task":"Edit: สารบัญ","app":"t3-code"}]'>
+        <div class="bubble"><span class="txt" data-en="Café site: reading a file">เว็บร้านกาแฟ กำลังอ่านไฟล์</span></div>
         <div class="stage"><div class="body"></div></div>
         <div class="hud"></div>
       </div>
-      <figcaption><b>อ่านไฟล์ (โหมดสแกน)</b> งานที่ตัวละครดูอยู่กำลังอ่านไฟล์หรือค้นข้อมูล ตัวละครฉายจอโฮโลแกรมออกมาข้างตัว บนจอเป็นหน้าเอกสาร มีแถบแสงสแกนกวาดขึ้นลง ตัวหยุดกระโดดเหมือนตั้งใจอ่าน</figcaption>
+      <figcaption lang="th"><b>อ่านไฟล์ (โหมดสแกน)</b> งานที่ตัวละครดูอยู่กำลังอ่านไฟล์หรือค้นข้อมูล ตัวละครฉายจอโฮโลแกรมออกมาข้างตัว บนจอเป็นหน้าเอกสาร มีแถบแสงสแกนกวาดขึ้นลง ตัวหยุดกระโดดเหมือนตั้งใจอ่าน</figcaption>
+      <figcaption lang="en"><b>Reading files (scan mode)</b> The job the character is watching is reading files or searching. The character projects a hologram screen beside it, showing a page with a scan line sweeping up and down, and stops hopping, as if reading closely</figcaption>
     </figure>
     <figure>
-      <div class="win s-work" style="--pace:3.2" data-rate="34" data-state="work" data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "working", "subs": 5, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
-        <div class="bubble"><span class="txt">เว็บร้านกาแฟ เรียกตัวช่วยมา 5 ตัว</span></div>
+      <div class="win s-work" style="--pace:3.2" data-rate="34" data-state="work" data-en-sessions='[{"name": "Café site", "st": "working", "subs": 5, "task": "Edit: menu page", "app": "t3-code"}]' data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "working", "subs": 5, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
+        <div class="bubble"><span class="txt" data-en="Café site called in 5 helpers">เว็บร้านกาแฟ เรียกตัวช่วยมา 5 ตัว</span></div>
         <div class="stage"><div class="body"></div></div>
         <div class="hud"></div>
       </div>
-      <figcaption><b>ตัวช่วยเยอะ</b> งานเดียวแต่เรียกตัวช่วย 5 ตัว ประกายรอบลูกแสงเยอะจนวุ่น</figcaption>
+      <figcaption lang="th"><b>ตัวช่วยเยอะ</b> งานเดียวแต่เรียกตัวช่วย 5 ตัว ประกายรอบลูกแสงเยอะจนวุ่น</figcaption>
+      <figcaption lang="en"><b>Many helpers</b> One job that called in 5 helpers, so its light is busy with sparks</figcaption>
     </figure>
     <figure>
-      <div class="win s-done" style="--pace:1" data-rate="7" data-state="done" data-sessions='[{"name": "สมุดสูตรอาหาร", "st": "done", "subs": 0, "task": "จัดหน้าพิมพ์ A6 เสร็จ", "app": "t3-code"}, {"name": "เว็บร้านกาแฟ", "st": "working", "subs": 1, "task": "Edit: หน้าเมนู", "app": "t3-code"}, {"name": "จดบัญชีบ้าน", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
-        <div class="bubble"><span class="txt">สมุดสูตรอาหาร เสร็จแล้ว!</span></div>
+      <div class="win s-done" style="--pace:1" data-rate="7" data-state="done" data-en-sessions='[{"name": "Recipe book", "st": "done", "subs": 0, "task": "A6 pages laid out", "app": "t3-code"}, {"name": "Café site", "st": "working", "subs": 1, "task": "Edit: menu page", "app": "t3-code"}, {"name": "Home budget", "st": "working", "subs": 0, "task": "Edit: menu page", "app": "t3-code"}]' data-sessions='[{"name": "สมุดสูตรอาหาร", "st": "done", "subs": 0, "task": "จัดหน้าพิมพ์ A6 เสร็จ", "app": "t3-code"}, {"name": "เว็บร้านกาแฟ", "st": "working", "subs": 1, "task": "Edit: หน้าเมนู", "app": "t3-code"}, {"name": "จดบัญชีบ้าน", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
+        <div class="bubble"><span class="txt" data-en="Recipe book is done!">สมุดสูตรอาหาร เสร็จแล้ว!</span></div>
         <div class="stage"><svg class="layer fx" width="1" height="1"></svg><div class="body"></div></div>
         <div class="hud"></div>
       </div>
-      <figcaption><b>งานเสร็จ</b> ตีลังกา ลูกของงานที่เสร็จเป็นสีเหลืองและใหญ่ขึ้น อีกสองงานยังเขียว</figcaption>
+      <figcaption lang="th"><b>งานเสร็จ</b> ตีลังกา ลูกของงานที่เสร็จเป็นสีเหลืองและใหญ่ขึ้น อีกสองงานยังเขียว</figcaption>
+      <figcaption lang="en"><b>Finished</b> A somersault. The light of the finished job turns yellow and grows, and the other two stay green</figcaption>
     </figure>
     <figure>
-      <div class="win s-wait" style="--pace:0.6" data-rate="2" data-state="wait" data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "waiting", "subs": 0, "task": "ถามว่าใช้สีหลักสีไหนดี", "app": "t3-code"}, {"name": "สมุดสูตรอาหาร", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
-        <div class="bubble"><span class="txt">เว็บร้านกาแฟ รอตอบอยู่</span><button type="button">ไปตอบ</button></div>
+      <div class="win s-wait" style="--pace:0.6" data-rate="2" data-state="wait" data-en-sessions='[{"name": "Café site", "st": "waiting", "subs": 0, "task": "Asking which main color to use", "app": "t3-code"}, {"name": "Recipe book", "st": "working", "subs": 0, "task": "Edit: menu page", "app": "t3-code"}]' data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "waiting", "subs": 0, "task": "ถามว่าใช้สีหลักสีไหนดี", "app": "t3-code"}, {"name": "สมุดสูตรอาหาร", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
+        <div class="bubble"><span class="txt" data-en="Café site needs a reply">เว็บร้านกาแฟ รอตอบอยู่</span><button type="button" data-en="Reply">ไปตอบ</button></div>
         <div class="stage"><div class="ring"></div><div class="ring r2"></div><div class="body"></div></div>
         <div class="hud"></div>
       </div>
-      <figcaption><b>รอตอบ</b> ตัวละครชูลูกแสงสีส้มของงานที่รอตอบไว้ข้างหน้า ทำท่าเรียกตามนิสัยของตัวเอง ขอบจอกะพริบ กดปุ่มแล้วไปที่ thread นั้น</figcaption>
+      <figcaption lang="th"><b>รอตอบ</b> ตัวละครชูลูกแสงสีส้มของงานที่รอตอบไว้ข้างหน้า ทำท่าเรียกตามนิสัยของตัวเอง ขอบจอกะพริบ กดปุ่มแล้วไปที่ thread นั้น</figcaption>
+      <figcaption lang="en"><b>Needs a reply</b> The character holds the orange light of the waiting job in front of it and calls you in its own way. The edge of the screen blinks. Press the button to go to the job</figcaption>
     </figure>
     <figure>
-      <div class="win s-trouble" style="--pace:0.6" data-rate="4" data-state="trouble" data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "working", "trouble": "รันคำสั่งมา 12 นาทีแล้ว", "subs": 0, "task": "Bash: npm test", "app": "t3-code"}, {"name": "สมุดสูตรอาหาร", "st": "working", "subs": 0, "task": "Edit: สารบัญ", "app": "t3-code"}]'>
-        <div class="bubble"><span class="txt">เว็บร้านกาแฟ รันคำสั่งมา 12 นาทีแล้ว</span><button type="button">ไปดู</button></div>
+      <div class="win s-trouble" style="--pace:0.6" data-rate="4" data-state="trouble" data-en-sessions='[{"name": "Café site", "st": "working", "trouble": "Running for 12 min", "subs": 0, "task": "Bash: npm test", "app": "t3-code"}, {"name": "Recipe book", "st": "working", "subs": 0, "task": "Edit: contents", "app": "t3-code"}]' data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "working", "trouble": "รันคำสั่งมา 12 นาทีแล้ว", "subs": 0, "task": "Bash: npm test", "app": "t3-code"}, {"name": "สมุดสูตรอาหาร", "st": "working", "subs": 0, "task": "Edit: สารบัญ", "app": "t3-code"}]'>
+        <div class="bubble"><span class="txt" data-en="Café site: running for 12 min">เว็บร้านกาแฟ รันคำสั่งมา 12 นาทีแล้ว</span><button type="button" data-en="View">ไปดู</button></div>
         <div class="stage"><div class="body"></div></div>
         <div class="hud"></div>
       </div>
-      <figcaption><b>น่าไปดู</b> งานหยุดกลางทางเพราะ error คำสั่งไม่จบเกิน 10 นาที หรือสองงานแก้ไฟล์เดียวกัน ตัวละครเป็นสีส้มเหมือนรอตอบ แต่หน้ากังวลและขอบจอไม่กะพริบ บอกชื่องานกับสาเหตุไว้จนกว่าจะหาย คำสั่งที่นานอาจแค่ยังรันอยู่</figcaption>
+      <figcaption lang="th"><b>น่าไปดู</b> งานหยุดกลางทางเพราะ error คำสั่งไม่จบเกิน 10 นาที หรือสองงานแก้ไฟล์เดียวกัน ตัวละครเป็นสีส้มเหมือนรอตอบ แต่หน้ากังวลและขอบจอไม่กะพริบ บอกชื่องานกับสาเหตุไว้จนกว่าจะหาย คำสั่งที่นานอาจแค่ยังรันอยู่</figcaption>
+      <figcaption lang="en"><b>Needs a look</b> A job was cut off by an error, a command has not ended for over 10 minutes, or two jobs edited the same file. The character is orange as when it needs a reply, but its face is worried and the edge doesn't blink. It names the job and the reason until that is over. A long command may simply still be running</figcaption>
     </figure>
     <figure>
-      <div class="win s-sleep" style="--pace:0.4" data-rate="0" data-state="sleep" data-sessions='[{"name": "สมุดสูตรอาหาร", "st": "sleeping", "subs": 0, "task": "", "app": "t3-code"}, {"name": "จดบัญชีบ้าน", "st": "sleeping", "subs": 0, "task": "", "app": "t3-code"}]'>
-        <div class="bubble"><span class="txt">ไม่มีงานเหลือ พักก่อนนะ</span></div>
+      <div class="win s-sleep" style="--pace:0.4" data-rate="0" data-state="sleep" data-en-sessions='[{"name": "Recipe book", "st": "sleeping", "subs": 0, "task": "", "app": "t3-code"}, {"name": "Home budget", "st": "sleeping", "subs": 0, "task": "", "app": "t3-code"}]' data-sessions='[{"name": "สมุดสูตรอาหาร", "st": "sleeping", "subs": 0, "task": "", "app": "t3-code"}, {"name": "จดบัญชีบ้าน", "st": "sleeping", "subs": 0, "task": "", "app": "t3-code"}]'>
+        <div class="bubble"><span class="txt" data-en="No jobs left. Time for a rest">ไม่มีงานเหลือ พักก่อนนะ</span></div>
         <div class="stage"><span class="z">z</span><span class="z b">z</span><span class="z c">Z</span><div class="body"></div></div>
         <div class="hud"></div>
       </div>
-      <figcaption><b>ว่าง</b> งานที่พักเป็นลูกเล็กสีหม่นจาง ๆ ลอยอยู่ไกล ๆ ตัวละครหลับ</figcaption>
+      <figcaption lang="th"><b>ว่าง</b> งานที่พักเป็นลูกเล็กสีหม่นจาง ๆ ลอยอยู่ไกล ๆ ตัวละครหลับ</figcaption>
+      <figcaption lang="en"><b>Idle</b> Resting jobs are small, dim lights floating far away, and the character sleeps</figcaption>
     </figure>
     <figure class="narrow">
-      <div class="win s-work" style="--pace:1.6" data-rate="14" data-state="work" data-sessions='[{"name":"เว็บร้านกาแฟ","st":"working","subs":1,"task":"Edit: หน้าเมนู","app":"t3-code"},{"name":"จดบัญชีบ้าน","st":"working","subs":0,"task":"Read: บัญชีเดือนนี้","app":"t3-code"}]'>
-        <div class="bubble"><span class="txt">ทำอยู่ 2 งาน</span></div>
+      <div class="win s-work" style="--pace:1.6" data-rate="14" data-state="work" data-en-sessions='[{"name":"Café site","st":"working","subs":1,"task":"Edit: menu page","app":"t3-code"},{"name":"Home budget","st":"working","subs":0,"task":"Read: this month","app":"t3-code"}]' data-sessions='[{"name":"เว็บร้านกาแฟ","st":"working","subs":1,"task":"Edit: หน้าเมนู","app":"t3-code"},{"name":"จดบัญชีบ้าน","st":"working","subs":0,"task":"Read: บัญชีเดือนนี้","app":"t3-code"}]'>
+        <div class="bubble"><span class="txt" data-en="Working on 2 jobs">ทำอยู่ 2 งาน</span></div>
         <div class="stage"><div class="body"></div></div>
         <div class="hud"></div>
       </div>
-      <figcaption><b>จอแคบ</b> กว้างไม่ถึง 300px กดลูกแสงแล้วไม่เปิดการ์ด ชื่องานกับสถานะขึ้นในกล่องข้อความด้านบนแทน</figcaption>
+      <figcaption lang="th"><b>จอแคบ</b> กว้างไม่ถึง 300px กดลูกแสงแล้วไม่เปิดการ์ด ชื่องานกับสถานะขึ้นในกล่องข้อความด้านบนแทน</figcaption>
+      <figcaption lang="en"><b>Narrow window</b> Under 300px wide, clicking a light doesn't open a card. The job's name and status show in the bubble at the top instead</figcaption>
     </figure>
   </div>
+  <div lang="th">
   <p>ตัวอย่างทุกช่องใช้ชื่องานสมมติ ลองกดลูกแสงได้ จะมีการ์ดรายละเอียดของงานนั้นขึ้นมา กดที่ตัวละครแล้วจะได้ยินเสียงพูด เสียงไม่เป็นคำ แต่ขึ้นลงตามอารมณ์ ส่วนคำจริงขึ้นในกล่องข้อความ</p>
 
   <h3>หน้ากับท่า</h3>
@@ -214,8 +284,8 @@
       <br>สดชื่น (ตัวโน้ตลอย): ชั่วโมงแรกหลังงานแรกของวันเริ่ม
       <br>เหงา (มองต่ำ จุดสามจุด): 8 โมงถึง 2 ทุ่ม ไม่มีงานขยับเกิน 2 ชั่วโมง
       <br>สบาย ๆ: ไม่เข้าข้อไหน
-      <br>ตัวละครไม่พูดเองตอนอารมณ์เปลี่ยน ยกเว้นตอนเริ่มเหนื่อย จะชวนเลิกงานหนึ่งครั้ง แล้วไม่ชวนซ้ำจนกว่าจะเริ่มนับใหม่ · อีกอย่างคือชวนพักสั้น ทุก 1 ชั่วโมงที่พิมพ์คุยกับ AI ต่อเนื่อง ไม่พิมพ์ 10 นาทีนับว่าพักแล้ว (รู้แค่ตอนพิมพ์ ถ้านั่งอ่านเฉย ๆ นาน ๆ จะนับว่าพัก) (ถ้าปิดเสียงอยู่จะรอพูดตอนเปิดเสียง) ถามได้ว่า "ตอนนี้อารมณ์เป็นไง" หน้าหลักบอกอารมณ์พร้อมเหตุผลใต้ตัวเลขในแผงวันนี้</li>
-    <li>ปุ่มบนแถบเป็นไอคอน เอาเมาส์ชี้แล้วขึ้นชื่อ: เต็มจอ · ลอยบนจอ · ลำโพง (เปิดปิดเสียง) · แถบเลื่อน (ตั้งค่า: ชื่อ ความดัง ป๊อปอัป)</li>
+      <br>ตัวละครไม่พูดเองตอนอารมณ์เปลี่ยน ยกเว้นตอนเริ่มเหนื่อย จะชวนเลิกงานหนึ่งครั้ง แล้วไม่ชวนซ้ำจนกว่าจะเริ่มนับใหม่ · อีกอย่างคือชวนพักสั้น ทุก 1 ชั่วโมงที่พิมพ์คุยกับ AI ต่อเนื่อง ไม่พิมพ์ 10 นาทีนับว่าพักแล้ว (รู้แค่ตอนพิมพ์ ถ้านั่งอ่านเฉย ๆ นาน ๆ จะนับว่าพัก) (ถ้าปิดเสียงอยู่จะรอพูดตอนเปิดเสียง) ถามในแชทได้ว่า "ทำไมหน้าเป็นแบบนี้" หน้าหลักบอกอารมณ์พร้อมเหตุผลใต้ตัวเลขในแผงวันนี้</li>
+    <li>ปุ่มบนแถบเป็นไอคอน เอาเมาส์ชี้แล้วขึ้นชื่อ: เต็มจอ · ลอยบนจอ · ลำโพง (เปิดปิดเสียง) · แถบเลื่อน (ตั้งค่า: ชื่อ ความดัง ป๊อปอัป ภาษา)</li>
     <li>กดปุ่มลำโพงเพื่อปิดหรือเปิดเสียงทันที ตอนปิดเป็นลำโพงขีดฆ่า เสียงที่กำลังเล่นอยู่เงียบตามไปด้วย และทุกหน้า tiny-pal ที่เปิดอยู่ในเบราว์เซอร์เดียวกันปิดตามกัน</li>
     <li>ตั้งชื่อตัวละครเองได้ที่ช่อง "ชื่อ" ในปุ่มตั้งค่า ไม่เกิน 16 ตัวอักษร ชื่อขึ้นต่อท้าย P.A.L. เสมอ เช่น P.A.L. โมจิ เว้นว่างไว้จะเป็น P.A.L. อย่างเดียว ชื่อเก็บในเครื่องนี้ (pal.json) เปลี่ยนแล้วชื่อแท็บ ป้ายบนหน้าหลัก คำทัก คำตอบเวลาถามว่าชื่ออะไร หน้าต่างคุย และคำตอบจาก Claude เปลี่ยนตามทุกแท็บและทุกเบราว์เซอร์ ส่วนชื่อโปรแกรม (หน้านี้ README ชื่อ repo) ยังเป็น P.A.L.</li>
     <li>นอกจากเหตุการณ์ของงาน ตัวละครยังพูดเองตอนชวนพักสั้นกับชวนเลิกงาน กดที่ตัวละครก็พูด ไม่อยากได้ยินให้กดปุ่มลำโพง</li>
@@ -270,8 +340,101 @@
 
   <h2>ให้คนอื่นติดตั้ง</h2>
   <p>ส่งประโยคนี้ให้คนที่อยากใช้ แล้วให้เขาวางใน Claude Code ของตัวเอง Claude จะเช็กเครื่อง ติดตั้ง เปิด server แล้วเปิดหน้านี้ให้ ประโยคเดิมใช้อัปเดตเป็นรุ่นใหม่ได้ด้วย</p>
+  </div>
+  <div lang="en">
+  <p>The examples above use made-up jobs. Click a light to see that job's card, or click the character to hear it speak. Its voice has no words, only a tone that follows the mood; the words are in the speech bubble.</p>
+
+  <h3>Face and pose</h3>
+  <p>The character shows only the most urgent thing, in this order: needs a reply, just finished, working, idle. The speech bubble names the job.</p>
+
+  <h3>The lights</h3>
+  <p>One light is one session, and its color is the status, as in the examples above. When a session calls helpers (subagents), small sparks circle its light, one for each helper. Resting jobs are small, dim lights that drift slowly on an outer ring, so many of them don't get in the way. They open a card like any other. On the ring of the stage, all resting jobs share one gray line.</p>
+
+  <h3>The stage</h3>
+  <p>The ring is split into one part for each session, in its status color. The bar at the bottom counts the jobs in each status, and the number by the stage is tool calls per minute. The ring turns with the number of tool calls in the last minute, so when work is busy it spins fast.</p>
+
+  <h3>Scan mode</h3>
+  <p>While the AI reads files or searches, the character projects a hologram screen beside it and looks at it. The screen shows the real file name or search words, and the character stops hopping, as if reading closely. The tools that count as reading are Read, Grep, Glob, WebFetch, WebSearch and LS.</p>
+
+  <h3>Voice</h3>
+  <p>The character mumbles without words, about one sound per syllable of the sentence in the bubble. The mouth moves and the text appears along with it. Each mood sounds different: finished is bright and rising, needs a reply is quick and ends like a question, stuck is low. The sound is made in the browser, and nothing is sent out.</p>
+  <p>When something happens, a short signal comes before the mumble, so you know without looking: three rising bells for finished, a "ding-dong" doorbell twice for needs a reply, and two low falling notes for stuck.</p>
+  <ul>
+    <li>By default it speaks when a job needs a reply, finishes, may be stuck (no reply for over 30 minutes, or a tool call that has not ended for over 10), is cut off, or clashes with another.</li>
+    <li>Cut off: Claude stopped because of an error, such as a usage limit or a problem on Claude's server. This doesn't count as finished. It shows as "Needs a look" with the reason, and stays until you continue the job or close it. If you stopped it yourself, it shows as resting.</li>
+    <li>Background work: jobs where a tool runs Claude by itself, with nobody typing. They have no light, no alerts, and don't count toward today's work time. The main page lists them on a small "Background" line under the timeline. A job counts as background when it was opened in a folder listed in <code>background_dirs</code> in config.json (default: <code>~/.claude-mem</code>, from the claude-mem plugin), or by a script (its entrypoint starts with sdk) in dontAsk mode, where nobody is there to give permission. Scripts in other modes count as normal jobs; to set them apart, add their folder to <code>background_dirs</code>.</li>
+    <li>Clash: two or more open jobs edited the same file within 30 minutes (only edits and writes count, not reads). The character says it once, such as "Café site and Blog are both editing app.js", with the same signal as stuck.</li>
+    <li>Nearly out of context: a job has used 80% of the size at which Claude compacts the conversation by itself. The character says it once when the line is crossed, such as "Café site is nearly out of context, 85% used. You can run /compact". The size comes from autoCompactWindow in the Claude Code settings (per model first, then the general one). Without it, models that take 1M (Fable, Sonnet 5 and later, Haiku 5.5, Opus 4.7 and later) use 400k, Claude Code's default, and the others use 200k. If the size is wrong for a model, set it in <code>context_windows</code>, and change the warning line with <code>context_warn</code>, both in tiny-pal's config.json. It can't see a size given at start with <code>--autocompact</code> or the variable <code>CLAUDE_CODE_AUTO_COMPACT_WINDOW</code>. Every job's card shows the percentage and the tokens used.</li>
+    <li>Mood: it sits on top of the status color and pose, and changes only the face. The first one that fits, in this order, is used:
+      <br>Worried (drooping brows, a drop of sweat): a job is stuck, cut off, clashing or nearly out of context
+      <br>Impatient (a frown, an anger mark): a job has waited over 10 minutes for a reply, or two or more are waiting
+      <br>Sleepy (heavy eyes, a z): 11 pm to 5 am, on a day with work
+      <br>Tired (heavy eyes, a sigh): AI has worked more than 8 hours by the clock (jobs running at the same time count once). A break of over 3 hours starts the count again, and work that runs past midnight keeps counting
+      <br>Proud (sparkles, red cheeks): 3 or more rounds finished in the past hour. Only rounds that used tools and took at least 2 minutes count
+      <br>Excited (stars in the eyes, speed lines): 3 or more jobs at once, or 30 or more tool calls a minute
+      <br>Fresh (a floating music note): the first hour after the day's first job started
+      <br>Lonely (looking down, three dots): 8 am to 8 pm, and no job has moved for over 2 hours
+      <br>Calm: none of the above
+      <br>The character doesn't speak when its mood changes, with one exception: when it gets tired it suggests once that you call it a day, and not again until the count starts over. It also suggests a short break for every hour you keep writing to the AI. Ten minutes without typing counts as a break (it only knows when you type, so a long read counts as a break too). If the sound is off, it waits until you turn it on. Ask "Why that face?" in the chat, or see the mood and its reason under the numbers in the Today panel.</li>
+    <li>The buttons at the top are icons, and pointing at one shows its name: full screen, float on top, speaker (sound on or off) and sliders (settings: name, volume, pop-ups, language).</li>
+    <li>The speaker button turns the sound on or off right away, and has a line through it when off. A sound that is playing stops too, and every tiny-pal page open in the same browser follows.</li>
+    <li>Name the character in the "Name" box in the settings, up to 16 letters. The name always comes after P.A.L., such as P.A.L. Mochi. Leave it empty for just P.A.L. It is kept on this machine (pal.json) and shows in every tab and browser: the tab title, the main page, the greeting, the chat, and Claude's own answers. The app itself (this page, the README, the repo) is still called P.A.L.</li>
+    <li>Besides job events, the character speaks when it suggests a short break or calling it a day, and when you click it. To stop that, press the speaker button.</li>
+    <li>The browser allows sound only after you tap the page once. Until then the button says "Tap the page once to turn on sound".</li>
+  </ul>
+
+  <h3>Alerts</h3>
+  <ul>
+    <li>The tab title shows how many things need you (needs a reply, stuck, cut off, clashing, nearly out of context), such as "(2) P.A.L."</li>
+    <li>Pop-ups: turn them on in the settings. One appears when a job starts to need a reply, may be stuck, is cut off, clashes on a file or is nearly out of context, and only while you are not looking at this page. Click it to go to the job. If the browser blocks pop-ups, the Mac's own notifications are used instead (clicking those doesn't open the job).</li>
+    <li>Alerts work only while this page or the floating window is open. You can switch to another tab or app, but once the page is closed there are no alerts.</li>
+  </ul>
+
+  <h3>Greeting</h3>
+  <p>When you open the page, the character greets you in the speech bubble for 6 seconds, with its name and what it does, and then goes on to the jobs.</p>
+  <h3>Chatting with P.A.L.</h3>
+  <p>Press the speech bubble button at the bottom right of the middle panel on the main page. The chat opens above it. Press the same button (now a cross) or Esc to close it. Pick a question and the answer appears in the chat, with a mumble. The character moves beside the chat, and if there isn't enough room its speech bubble hides until you close the chat. The last 30 messages stay until you close the page. There is no box to type in, because it can answer only the prepared questions, and no voice input, because most browsers other than Chrome and Safari can't turn speech into text.</p>
+  <ul>
+    <li>About 45 questions in 5 topics (Jobs, Today, Claude, How to, P.A.L.), answered right away from data on this machine, with no AI and nothing used from your plan. The list is in <code>qa.js</code>.
+      <br>The chat shows the 6 that fit best right now under "For now". When a job is waiting you get "Which jobs are waiting?" and "Where should I look first?", when one is nearly out of context "Context is full, what now?", and after 5 pm "Sum up today". They change with the situation every 4 seconds. The other topics have every question.
+      <br>"Where should I look first?" goes in this order: needs permission, needs a reply, cut off, stuck, clashing, nearly out of context. It names the first job, what to do, and how many things are left. "How many tokens today?" adds up today's logs by model. Your Claude plan's limits can't be seen, because the logs don't have them.</li>
+  </ul>
+
+  <h3>Window sizes</h3>
+  <ul>
+    <li>Every size: the bottom bar counts jobs by status with the same shapes as the main page (triangle: waiting, cross: needs a look, diamond: working, circle: just finished, dash: resting). The reply button is in the speech bubble.</li>
+    <li>Small (under 300px wide): a one-line bubble, long names cut with …, and only the counts in the bottom bar, with a word for the most urgent. Clicking a light shows the job's name in the bubble, as there is no room for a card.</li>
+    <li>Medium (300px and up, such as the floating window, which opens at 360×300): the status in words at the bottom left, the counts at the right. Clicking a light opens a card.</li>
+    <li>Large (500px wide and 300px tall, or more): the character on the left with a list of the jobs that are not resting beside it, waiting ones first. More than 5 become "N more", and resting jobs share one line. Click a row or a light to open the card.</li>
+    <li>Main page: the character in the middle, with panels around it.</li>
+  </ul>
+
+  <h2>Floating on top</h2>
+  <p>Click the icon with two overlapping windows at the top right of the main page or this page. The character moves to a small window that stays on top of every app. Drag it to any corner, and drag its edge to resize it (under 300px wide it becomes the small size above). Everything works the same there: the lights, the reply button and the sound. A note stays where the character was. Close the floating window or press "Bring back", and the character returns to the page.</p>
+  <p>The bar at the top of the floating window belongs to the browser, so the page can't change it, and it looks different in each one (Chrome's is the thinnest). It shows the address you opened the page with: open http://pal.localhost:8743 and it says pal.localhost:8743 instead of numbers.</p>
+
+  <h2>Main page</h2>
+  <ul>
+    <li>Top bar: the P.A.L. name, the number of jobs in each status, the clock, and the buttons for full screen, floating, sound and settings.</li>
+    <li>The full screen button (four corners) hides the browser bar and the Dock. Press it again or press Esc to leave.</li>
+    <li>Each status differs in both color and shape, so you can read them without telling orange, green and yellow apart: green diamond working, orange triangle waiting, orange cross needs a look (only when there is one), yellow circle just finished, gray-purple dash resting. The job list and the Latest panel use the same ones. The white line in the timeline is now, so orange always means something needs you. A panel title with an i icon has an explanation: point at it to read it.</li>
+    <li>On a short screen (up to 820px tall, such as a MacBook Air with the browser bar showing) the gaps and the ring get smaller, the note under the ring is hidden, and the timeline shows 3 projects. The lists at the sides always show at least a few lines, and the column scrolls if that is not enough. Under 900px wide, all panels stack and the whole page scrolls.</li>
+    <li>Top left, "Needs you": jobs that need a reply or permission (longest wait first), jobs that were cut off, commands that have not ended for over 10 minutes, clashing files, and jobs nearly out of context. Each has a button that goes to the job (for a clash, the one that edited last). With nothing to see, this panel shrinks to one dim line.</li>
+    <li>Bottom left, "Open jobs": jobs that are working, waiting or just finished come first, with what they are doing. Resting jobs follow, one line each. Click any row to open the same card as its light.</li>
+    <li>Middle: only the character, filling the space that is left. The bubble above it has the reply button of the most urgent job, and so does the card of each light.</li>
+    <li>Top right, "Today": a ring of how long AI has worked today by the clock. Time when several jobs run together counts once (the time per project in the timeline is counted the same way), and lines copied into a forked or resumed job are not counted twice. It is full at 8 hours. Next to it are the jobs, tool calls and projects, and the mood with its reason.</li>
+    <li>The job list and the Latest panel use icons instead of verbs: document (read), magnifier (search), pencil (edit), document with a plus (write), terminal (run a command), globe (open a web page), branching boxes (send a helper), triangle (job started), square (job stopped).</li>
+    <li>Timeline: the purple "All" row on top adds up every project, and its gaps are times with no work at all. The projects follow, most time first. The "N more" button shows them all (kept in the browser). The white line and the time below it are now. Click the bar of an open job to see its card.</li>
+    <li>Bottom right, "Latest": a new line with the time whenever a job starts something new. Below the dashed line are the start and stop times of today's jobs.</li>
+    <li>At the bottom, "What ran when today": one row for each project, most time first, 5 projects at a time. A bar is a stretch when AI really worked (5 quiet minutes start a new one), a bright bar is a job that is still open, and the white line is now.</li>
+  </ul>
+
+  <h2>Sharing it with someone</h2>
+  <p>Send this sentence to anyone who wants it, and have them paste it into their own Claude Code. Claude checks the machine, installs it, starts the server and opens this page. The same sentence updates it to a new version.</p>
+  </div>
   <pre><code>Install tiny-pal on this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md</code></pre>
 
+  <div lang="th">
   <h2>อัปเดตรุ่นใหม่</h2>
   <p>server เช็ก release ล่าสุดบน GitHub ชั่วโมงละครั้ง ส่งแค่คำขอเดียวไปที่ api.github.com ไม่มีข้อมูลจาก log ติดไปด้วย ถ้ามีรุ่นใหม่ หน้าหลักขึ้นป้ายบนแถบบนสุด กด "อัปเดต" แล้ว server เปลี่ยนไปใช้โค้ดของรุ่นนั้นและเปิดตัวเองใหม่ หน้าเว็บโหลดใหม่เอง</p>
   <p>ตั้งใน <code>config.json</code> ได้ด้วย <code>"update"</code>: <code>"manual"</code> ขึ้นปุ่มให้กดเอง (ค่าตั้งต้น) · <code>"auto"</code> อัปเดตเอง · <code>"off"</code> ไม่เช็กเลย · จะข้ามและบอกเหตุผลบนป้าย ถ้ามีไฟล์ที่แก้ค้างในเครื่อง หรือโฟลเดอร์อยู่บน branch อื่นที่ไม่ใช่ main</p>
@@ -281,12 +444,22 @@
 
   <h2>ตั้งค่าเพิ่ม</h2>
   <p>ไม่ตั้งก็ใช้ได้ ถ้าอยากเปลี่ยน สร้างไฟล์ <code>config.json</code> ในโฟลเดอร์ tiny-pal ใส่เฉพาะบรรทัดที่อยากเปลี่ยน แล้วเปิด server ใหม่ ตัวอย่าง:</p>
+  </div>
+  <div lang="en">
+  <h2>Updates</h2>
+  <p>The server checks for the latest release on GitHub once an hour, with a single request to api.github.com and nothing from the logs. When there is a new version, a bar appears at the top of the main page. Press "Update" and the server switches to that version and starts itself again, and the page reloads.</p>
+  <p>Set <code>"update"</code> in <code>config.json</code>: <code>"manual"</code> shows the button (the default), <code>"auto"</code> updates by itself, and <code>"off"</code> never checks. It skips the update and says why on the bar if files were edited on this machine, or if the folder is on a branch other than main.</p>
+
+  <h2>More settings</h2>
+  <p>It works without any. To change something, make a file named <code>config.json</code> in the tiny-pal folder with only the lines you want to change, and restart the server. For example:</p>
+  </div>
   <pre><code>{
   "workspace": "~/Projects",
   "close_commands": ["wrap-up"],
   "context_windows": {"claude-haiku-4": 150000},
   "update": "auto"
 }</code></pre>
+  <div lang="th">
   <ul>
     <li><code>workspace</code> โฟลเดอร์ที่เก็บโปรเจค งานใน <code>~/Projects/bakery-site</code> จะขึ้นชื่อว่า bakery-site</li>
     <li><code>close_commands</code> คำสั่งหรือ skill ปิดงานของตัวเอง ในตัวอย่างคือ <code>/wrap-up</code> ใช้แล้วงานออกจากจอ</li>
@@ -303,7 +476,7 @@
     <span>ดึงทุก 4 วินาที</span>
     <div><b>หน้าเว็บ</b> วาดตัวละคร ลูกแสง แท่น และแผงต่าง ๆ จากข้อมูลล่าสุด</div>
   </div>
-  <p>ทั้งสอง server ฟังแค่ 127.0.0.1 เครื่องอื่นในเน็ตเวิร์กเปิดไม่ได้ tiny-pal ไม่เก็บข้อความจาก log ลงไฟล์ และตัวอย่างในหน้าร่างใช้ชื่องานสมมติทั้งหมด</p>
+  <p>server ฟังแค่ 127.0.0.1 เครื่องอื่นในเน็ตเวิร์กเปิดไม่ได้ และ tiny-pal ไม่เก็บข้อความจาก log ลงไฟล์</p>
 
   <h3>ตัดสินสถานะยังไง</h3>
   <ul>
@@ -340,12 +513,69 @@
     <li>อยากได้อะไรเพิ่ม หรือเจอปัญหา แจ้งได้ที่ <a href="https://github.com/pspapleng/tiny-pal/issues">Issues</a></li>
   </ul>
 </main>
-<script src="/pal.js"></script>
 <script src="bodies.js"></script>
 <script src="tiny-pal.js"></script>
 <script src="qa.js"></script>
 <script src="diary.js"></script>
 <script src="voice.js"></script>
+  </div>
+  <div lang="en">
+  <ul>
+    <li><code>workspace</code>: the folder where you keep your projects. A job in <code>~/Projects/bakery-site</code> is shown as bakery-site.</li>
+    <li><code>close_commands</code>: your own command or skill that closes a job, here <code>/wrap-up</code>. Once you use it, the job leaves the screen.</li>
+    <li><code>context_windows</code>: the context size for the models you name. Here, models whose name starts with claude-haiku-4 are full at 150,000 tokens. The others keep the size tiny-pal already knows.</li>
+    <li><code>update</code>: here, new versions are installed by themselves.</li>
+  </ul>
+  <p>If a name or a value is wrong, the "Needs you" panel on the main page says which one, and the default is used instead. Every setting is listed in the README.</p>
+
+  <h2>Where the data comes from</h2>
+  <div class="flow">
+    <div><b>Claude Code's logs</b><code>~/.claude/projects/*/*.jsonl</code> and <code>~/.claude/sessions/&lt;pid&gt;.json</code>, which says which processes are still running</div>
+    <span>read only, the logs are never changed</span>
+    <div><b>tiny-pal</b> <code>server.py</code> at 127.0.0.1:8743 reads the logs with <code>agent_log.py</code> and answers in two places: <code>/api/status</code> (open jobs, their status, latest tool, helpers and clashes) and <code>/api/today</code> (work time and tool calls, by project and by time of day). It also serves the page, and opens a thread in T3 or a session in the Claude app when you ask</div>
+    <span>every 4 seconds</span>
+    <div><b>The page</b> draws the character, lights, stage and panels from the latest data</div>
+  </div>
+  <p>The server listens only on 127.0.0.1, so other machines on the network can't open it. tiny-pal doesn't save any text from the logs to a file.</p>
+
+  <h3>How the status is decided</h3>
+  <ul>
+    <li>Working: the session's status file says busy, or the log has something new within 2 minutes and the round has not ended.</li>
+    <li>Waiting for a background command: Claude ended its round but left a command running in the background, and goes on by itself when that ends. So it still counts as working. The log tells which commands started and have not reported an end. A server left running in the background counts too, because the two can't be told apart. It stops counting when the command's time limit is up (30 minutes if none was set).</li>
+    <li>Needs a reply: Claude's last message in the round ends with a question, or a multiple-choice question (AskUserQuestion) is open. It waits until you answer or close the job, even for days. (Older Claude Code without the status file waits only 2 hours, because there is no way to know if the job is still open.)</li>
+    <li>Needs permission: the AI wants to use a tool and waits for your OK. This is told apart from "needs a reply" by the status file Claude Code writes for every session, whichever app opened it. The file says waiting, with a reason: "input needed" counts as needs a reply, and the rest as needs permission. The character, card, job list, sound and pop-up all say so, and the button becomes "Allow".</li>
+    <li>Idle: Claude Code writes idle to the session's status file (<code>~/.claude/sessions/&lt;pid&gt;.json</code>) as soon as a round ends. With older versions that don't have the file, 2 quiet minutes in the log count instead. Jobs idle for over 2 hours that have not moved since midnight are not shown.</li>
+    <li>Leaving the screen: if you have your own command or skill for closing a job, put its name in <code>close_commands</code> in tiny-pal's config.json (see the example under More settings). When you use it and that round ends, the job leaves the screen at once, and the character says once that it is closed. Write in the same job again and it comes back. A job in a terminal leaves when you quit that Claude. A job in T3 leaves when you settle, archive or delete the thread: T3 shuts down the Claude of a long-idle thread while the thread is still open, so tiny-pal also asks T3's database (read only, skipped without T3). A job in the Claude app leaves when you archive the session: the app shuts down idle sessions when memory is low, and after a restart it starts no Claude until you open the session, so tiny-pal also reads the app's list of sessions (read only, skipped without the app).</li>
+    <li>Just finished: the page sees this itself. A job that was working and became idle has just finished, unless an error or a person stopped it. If it waited for someone before going idle, it doesn't count. The character talks about it for 90 seconds, and its light stays yellow for 5 minutes. If you write in it before that, it is working again at once.</li>
+    <li>With several jobs, the character talks about one, in this order: waiting (longest first), just finished (90 seconds), needs a look, working, resting. The others still show as lights and as numbers in the bottom bar.</li>
+    <li>When a job is waiting while others go on, the character takes turns every 10 seconds: the waiting job, then one that just finished, needs a look or is working, then the next waiting job, and so on. A job that has just started to wait shows at once and stays for 30 seconds. Pointing at the bubble or opening a card pauses this. The sound and the pop-up come only once, when the wait begins.</li>
+  </ul>
+
+  <h3>Ring speed</h3>
+  <p>Every 4 seconds the page reads today's total of tool calls and compares it with the total 60 seconds earlier, which gives calls per minute. Ring speed = 0.4 + (calls per minute ÷ 12) times the normal speed, up to 4 times.</p>
+
+  <h3>The reply button</h3>
+  <p>T3 Code 0.1.17 opens a thread from the link <code>t3code://threads/&lt;environment-id&gt;/&lt;thread-id&gt;</code>. The environment-id comes from <code>~/.t3/userdata/environment-id</code>, and the thread-id from T3's database (<code>statev2.sqlite</code>, opened read only), matched by the Claude Code session id.</p>
+  <p>Jobs in the Claude desktop app use the link <code>claude://code/continue?session=local_…</code>, the one the app's own menu uses. The local_ id comes from the app's files in <code>claude-code-sessions/</code> (read only), which pair it with the Claude Code session id. This link is not in the official docs. If there is no match, the app's page of jobs waiting for you opens instead.</p>
+  <p>Jobs in the VS Code extension use the link <code>vscode://anthropic.claude-code/open?session=…</code>, from the Claude Code docs. It opens in the VS Code window in use, and in another folder's window it would give an empty new chat, so it is used only when a single VS Code window is open, with that job's folder (seen in the <code>~/.claude/ide/*.lock</code> files the extension writes). Nobody has tried this for real yet.</p>
+  <p>For a job in a terminal, the button says which folder it is open in, so you can go back to that window. It doesn't open the job again, because two Claudes on the same job overwrite each other's log and messages can be lost. If the job is not open anywhere, the button copies the command <code>claude --resume &lt;session-id&gt;</code> instead. If a job is open in T3 or the Claude app but can't be opened directly (for example, an update changed the link), the bubble says which app it was. If that happens, please tell us in Issues.</p>
+
+  <h2>Current limits</h2>
+  <ul>
+    <li>Data is read every 4 seconds. If the AI uses several tools in that time, only the last one shows.</li>
+    <li>If the AI starts background work and ends its round first, the job shows as finished, and then as working again when the AI goes on.</li>
+    <li>"Needs permission" has never happened for real yet: T3 runs Claude with permissions given automatically, so there is no such request in its database to look at, and in a terminal, telling which reason means permission has not been tried on a real one.</li>
+    <li><code>python3 server.py</code> has to be running, and the page says so when it can't connect. After a restart you have to start it yourself, except on macOS when installed with <code>sh launchd/install.sh</code>, which starts it with the machine and again if it crashes. If the tiny-pal folder is in Documents, Desktop or Downloads, macOS asks the first time whether python3 may open that folder: press Allow. Until someone does, the server hangs.</li>
+    <li data-fill="tested"></li>
+    <li>The floating window works only in Chrome and Edge (Safari doesn't have the feature, so the button can't be pressed). This tab has to stay open: closing it closes the floating window. The browser remembers the size and place you gave it.</li>
+  </ul>
+
+  <h2>Ideas for later</h2>
+  <ul>
+    <li>Let it grow up: the longer you use it, the more decorations you unlock</li>
+    <li>Want something, or found a problem? Tell us in <a href="https://github.com/pspapleng/tiny-pal/issues">Issues</a></li>
+  </ul>
+  </div>
 <script src="float.js"></script>
 </body>
 </html>

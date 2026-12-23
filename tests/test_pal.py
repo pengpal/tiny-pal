@@ -18,7 +18,11 @@ class Pal(Case):
         assert s.pal_save({"met": True})["met"] is True
         assert s.pal_json() == {"character": "rock", "name": "", "met": True}, "kept on disk"
 
+        # the language, once somebody picks one
+        assert "lang" not in s.pal_json(), "until then the page follows the browser"
+        assert s.pal_save({"lang": "en"})["lang"] == "en"
+
         # nothing odd gets in
-        assert s.pal_save({"character": "../x", "other": 1}) == {"character": "rock", "name": "", "met": True}
+        assert s.pal_save({"character": "../x", "other": 1, "lang": "xx"}) == {"character": "rock", "name": "", "met": True, "lang": "en"}
         s.PAL.write_text("broken")
         assert s.pal_json() == {}, "a broken file counts as nothing kept"

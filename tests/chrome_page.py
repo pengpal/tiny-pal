@@ -19,7 +19,8 @@ def chrome():
 
 
 def read_page(case, name):
-    """what the page wrote, for the unittest case that asks"""
+    """what the page wrote, for the unittest case that asks; name may end with ?words the page reads"""
+    name, _, query = name.partition("?")
     exe = chrome()
     if not exe:
         case.skipTest("no Chrome here")
@@ -27,7 +28,7 @@ def read_page(case, name):
     case.addCleanup(shutil.rmtree, profile, ignore_errors=True)  # Chrome may still hold a file on Windows
     run = subprocess.Popen([exe, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={profile}", "--use-mock-keychain",
                             "--allow-file-access-from-files", "--virtual-time-budget=8000", "--window-size=1600,1200",
-                            "--dump-dom", (Path(__file__).resolve().parent / name).as_uri()], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                            "--dump-dom", (Path(__file__).resolve().parent / name).as_uri() + (f"?{query}" if query else "")], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     # with a new profile Chrome prints the page and then stays open: read to the end of the page, then close it
     late = threading.Timer(90, run.kill)
     late.start()

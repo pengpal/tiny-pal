@@ -8,7 +8,7 @@
   let pip = null, spot = null;
 
   const paint = () => buttons.forEach(b => {
-    const tip = !b.disabled ? (pip ? `เรียก ${palName()} กลับมาที่หน้านี้` : `ลอย ${palName()} ไว้บนสุดของจอ`) : b.dataset.tip;
+    const tip = !b.disabled ? (pip ? tr(`เรียก ${palName()} กลับมาที่หน้านี้`, `Bring ${palName()} back to this page`) : tr(`ลอย ${palName()} ไว้บนสุดของจอ`, `Float ${palName()} on top of the screen`)) : b.dataset.tip;
     b.innerHTML = icon("float");
     b.dataset.tip = tip; b.setAttribute("aria-label", tip);
     b.classList.toggle("on", !!pip);
@@ -28,7 +28,7 @@
     // leave a note where the character was, with a way to call it back
     spot = document.createElement("div");
     spot.className = "float-spot";
-    spot.innerHTML = `<p>${esc(palName())} ลอยอยู่บนจอ</p><button type="button">เรียกกลับมา</button>`;
+    spot.innerHTML = `<p>${esc(palName())} ${tr("ลอยอยู่บนจอ", "is floating on the screen")}</p><button type="button">${tr("เรียกกลับมา", "Bring back")}</button>`;
     spot.querySelector("button").onclick = () => pip?.close();
     live.before(spot);
     // the full screen marks its character (data-layout="full") to keep the side list off, since the page has
@@ -61,7 +61,7 @@
     const b = document.createElement("button");
     b.type = "button";
     b.className = "float-btn ic-btn";
-    if (!can) { b.disabled = true; b.dataset.tip = "ลอยบนจอใช้ได้ใน Chrome หรือ Edge"; }
+    if (!can) { b.disabled = true; b.dataset.tip = tr("ลอยบนจอใช้ได้ใน Chrome หรือ Edge", "Floating needs Chrome or Edge"); }
     b.onclick = () => pip ? pip.close() : open();
     host.before(b);
     buttons.push(b);

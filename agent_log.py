@@ -128,8 +128,8 @@ BACKGROUND_DIRS = [Path(d).expanduser() for d in CONFIG.get("background_dirs") o
 CLOSE_TAGS = tuple(f"<command-name>/{c}</command-name>" for c in CLOSE_COMMANDS)
 
 # why Claude stopped before the work was done: the "error" Claude Code writes on the message it shows instead of a reply
-FAILURES = {"rate_limit": "ชนลิมิต", "billing_error": "ติดเรื่องการชำระเงิน", "authentication_failed": "ต้องล็อกอินใหม่",
-            "server_error": "server ของ Claude มีปัญหา"}
+# (the page has words for these; any other error is "other")
+FAILURES = ("rate_limit", "billing_error", "authentication_failed", "server_error")
 INTERRUPTED = "[Request interrupted by user"  # the line Claude Code logs when a person stops a turn
 
 CORE_TOOLS = ("Bash", "Read", "Edit", "Write", "WebSearch", "WebFetch", "Skill",
@@ -334,7 +334,7 @@ def background_running(info, now, started):
 def _read_session(path):
     info = {"last": None, "cwd": "", "home": "",  # cwd: where it is now, home: the folder it was opened in (names the project)
             "title": "", "label": "", "path": "", "ended": False,
-            "failed": "",  # the turn was cut off by an error (short text), until someone types or Claude goes on
+            "failed": "",  # the turn was cut off by an error (which one, see FAILURES), until someone types or Claude goes on
             "interrupted": False,  # a person stopped the turn
             "asking": False, "pending": None, "background_runs": {},
             "edits": {},  # files edited: full path -> last edit time
@@ -386,7 +386,7 @@ def _read_session(path):
                 continue
             info["failed"], info["interrupted"] = "", False
             if d.get("isApiErrorMessage"):
-                info["failed"] = FAILURES.get(str(d.get("error")), "เจอ error")
+                info["failed"] = d.get("error") if d.get("error") in FAILURES else "other"
             content = msg.get("content")
             if not isinstance(content, list):
                 continue
@@ -518,25 +518,26 @@ def desktop_open_sessions():
 
 def ago(sec):
     if sec < 60:
-        return f"{int(sec)} วิ"
+        return f"{int(sec)} s"
     if sec < 3600:
-        return f"{int(sec // 60)} นาที"
+        return f"{int(sec // 60)} min"
     if sec < 48 * 3600:
-        return f"{sec / 3600:.1f} ชม."
-    return f"{int(sec // 86400)} วัน"
+        return f"{sec / 3600:.1f} h"
+    return f"{int(sec // 86400)} d"
 
 
 def stuck_of(p, now):
-    """a job stuck for long: waiting for a reply over 30 minutes, or a tool call with no result over 10 minutes"""
+    """a job stuck for long: waiting for a reply over 30 minutes, or a tool call with no result over 10 minutes.
+    {"tool": its name, or None when it is the reply that takes long, "sec": how long}, or None; the page words it"""
     if p["overnight"]:
         return None
     if p["state"] == "waiting" and p["age"] > WAIT_LONG_SEC:
-        return f"รอตอบมา {ago(p['age'])}"
+        return {"tool": None, "sec": round(p["age"])}
     if p["pending"] and not p["subs"]:
         name, ts = p["pending"]
         sec = (now - ts).total_seconds()
         if name not in LONG_TOOLS and name != "AskUserQuestion" and sec > TOOL_STUCK_SEC:
-            return f"{name} ไม่จบมา {ago(sec)} (คำสั่งยังรันอยู่ หรือรอกดอนุญาต)"
+            return {"tool": name, "sec": round(sec)}
     return None
 
 
@@ -970,7 +971,7 @@ if __name__ == "__main__":
     now = datetime.now(timezone.utc)
     jobs, closed, clashes = collect(now)
     for j in sorted(jobs, key=lambda j: j["age"]):
-        extra = f"  · stuck: {j['stuck']}" if j["stuck"] else ""
+        extra = f"  · stuck: {j['stuck']['tool'] or 'waiting for a reply'} for {ago(j['stuck']['sec'])}" if j["stuck"] else ""
         print(f"{j['state']:<9} {j['name']}  · {j['label'] or '-'}  · {ago(j['age'])}{extra}")
     if not jobs:
         print("no open sessions")

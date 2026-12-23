@@ -2,7 +2,7 @@
 // (soft edge, scan lines, a sweep of light, glints). Each has its own shape, proportions, limbs, eyes, idle motion
 // and way of talking, so they read as different characters, not one character in five shapes.
 // Each draw(state, id, mood) returns an SVG with the nebula's viewBox, so every page can swap them in.
-// Load before tiny-pal.js; drawing uses its nebula, face, scanScreen, HOLO, BEAM and LAMP when called.
+// Load after lang.js and before tiny-pal.js; drawing uses its nebula, face, scanScreen, HOLO, BEAM and LAMP when called.
 (() => {
   const INK = "#06202E";
   const EYES = [67, 93];
@@ -294,6 +294,31 @@
       draw: rock },
   ];
 
+  // the same characters in English: written for each personality, not translated word for word
+  const IN_ENGLISH = {
+    nebula: { name: "Nebby", kind: "nebula", trait: "Clingy and sweet. Loves to hug stars, and wants you to come and look every time a job is done",
+      says: ["It's done! Come look at it with me", "A job needs a reply. Go see it, please?", "It's nice when it's quiet, too"],
+      voice: { meet: "Hiii! I'm P.A.L., and my name is Nebby. You can call me something else, too. I'll take good care of your jobs", hello: "Hiii!", rest: "No jobs left. Let's rest a little", restAfter: n => `${n} is done. Let's rest a little`,
+        done: n => `${n} is done! Come look at it with me`, wait: (n, w) => `${n} ${w}`, waitSay: (n, w) => `${n} ${w}. Go see it, please?` } },
+    ufo: { name: "Blip", kind: "UFO", trait: "Curious. Wants to shine a light on everything, and peeks with one eye even while resting",
+      says: ["Done! Let me take a peek", "A job needs a reply. Shall we go see?", "Shall we explore another project?"],
+      voice: { meet: "Hey! I'm P.A.L., and my name is Blip. Or what would you like to call me? I'll shine a light on every job", hello: "Hey!", rest: "So quiet. Shall we explore somewhere else?", restAfter: n => `${n} is done. What shall we explore next?`,
+        done: n => `${n} is done! Let me take a peek`, wait: (n, w) => `${n} ${w}. Shall we go see?`, waitSay: (n, w) => `${n} ${w}. Shall we go see?` } },
+    moon: { name: "Moonmoon", kind: "moon", trait: "Sleepy all day. Talks slowly, and likes to tell you to take your time",
+      says: ["Oh... it's done", "A job is waiting... no rush", "I'll just nap for a bit..."],
+      voice: { meet: "Hello... I'm P.A.L., and my name is Moonmoon. Call me anything... I'm a bit sleepy, but I'll watch your jobs", hello: "Hello... I'm a bit sleepy.", rest: "No jobs left... I'll just nap for a bit", restAfter: n => `${n} is done... back to sleep`,
+        done: n => `Oh... ${n} is done`, wait: (n, w) => `${n} ${w}...`, waitSay: (n, w) => `${n} ${w}... no rush` } },
+    star: { name: "Nova", kind: "little star", trait: "Your own cheer squad. Jumps for joy when a job is done, however small",
+      says: ["Yay! It's done, great work", "A job needs a reply. Answer it and keep going!", "You did really well today"],
+      voice: { meet: "Hi! I'm P.A.L., and my name is Nova! You can give me a new one. I'll watch every job and cheer for all of them!", hello: "Hi! You can do it today!", rest: "You did really well today. Time for a rest", restAfter: n => `${n} is done, great work. Time for a rest`,
+        done: n => `Yay! ${n} is done, great work`, wait: (n, w) => `${n} ${w}. You can do it`, waitSay: (n, w) => `${n} ${w}. Answer it and keep going!` } },
+    rock: { name: "Pebble", kind: "space rock", trait: "Shy and quiet, but sits and guards your jobs to the end, and never naps",
+      says: ["Um... it's done", "Sorry... a job needs a reply", "I'll keep watch. Don't worry"],
+      voice: { meet: "Um... hi. I'm P.A.L., and my name is Pebble. Another name is fine, too. I'll keep watch over your jobs", hello: "Um... hi.", rest: "No jobs left. I'll keep watch", restAfter: n => `${n} is done... I'll keep watching`,
+        done: n => `Um... ${n} is done`, wait: (n, w) => `Sorry... ${n} ${w}`, waitSay: (n, w) => `Sorry... ${n} ${w}` } },
+  };
+  if (EN) CHARACTERS.forEach(c => { const e = IN_ENGLISH[c.id]; Object.assign(c, e, { voice: { ...c.voice, ...e.voice } }); });
+
   // idle motions, one per personality; kept still for people who turn motion off
   const css = document.createElement("style");
   css.textContent = `@media (prefers-reduced-motion: no-preference) {
@@ -471,7 +496,12 @@
     if (Object.keys(now).length) post(now);
   }
   // called with every status answer: another browser may have changed something
-  const sync = d => { if (d && Date.now() > busyUntil) show(adopt(d)); };
+  const sync = d => {
+    if (!d || Date.now() <= busyUntil) return;
+    if (d.lang && d.lang !== LANG) return location.reload(); // the language too: every line is written when the page loads
+    show(adopt(d));
+  };
+  const setLang = lang => post({ lang }).then(d => { if (d?.lang === lang && lang !== LANG) location.reload(); });
 
   const saved = window.tinyPalSaved || {};
   adopt(saved);
@@ -493,5 +523,5 @@
     if (e.key === MET && e.newValue && !me.met) { me.met = true; show({ met: true }); }
   });
 
-  window.tinyPalBodies = { CHARACTERS, mine, pickAgain, save, sync, met: () => me.met };
+  window.tinyPalBodies = { CHARACTERS, mine, pickAgain, save, sync, setLang, met: () => me.met };
 })();

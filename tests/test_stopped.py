@@ -41,8 +41,8 @@ class Stopped(Case):
             esc=[go, row("user", "[Request interrupted by user for tool use]", 5)],
             old_limit=[row("assistant", "limit reached", 3 * 86400, **LIMIT)])
         assert {j["state"] for j in got.values()} == {"sleeping"}, got
-        assert {k: j["failed"] for k, j in got.items()} == {"finished": "", "limit": "ชนลิมิต", "other": "เจอ error", "went_on": "",
-                                                            "retried": "", "esc": "", "old_limit": "ชนลิมิต"}
+        assert {k: j["failed"] for k, j in got.items()} == {"finished": "", "limit": "rate_limit", "other": "other", "went_on": "",
+                                                            "retried": "", "esc": "", "old_limit": "rate_limit"}
         assert [k for k, j in got.items() if j["interrupted"]] == ["esc"]
 
     def test_without_the_sessions_folder(self):
@@ -50,5 +50,7 @@ class Stopped(Case):
         assert got["limit"]["state"] == "sleeping" and got["limit"]["failed"], got
 
     def test_page(self):
-        said = read_page(self, "stopped.html").split("END")[0].strip()
-        self.assertEqual(said, "STOPPED-OK", "\n" + said)
+        for lang in ("th", "en"):
+            with self.subTest(lang):
+                said = read_page(self, f"stopped.html?lang={lang}").split("END")[0].strip()
+                self.assertEqual(said, "STOPPED-OK", "\n" + said)

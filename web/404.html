@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ไม่พบหน้านี้ · P.A.L.</title>
+<title data-en="Page not found · P.A.L.">ไม่พบหน้านี้ · P.A.L.</title>
+<script src="/pal.js"></script>
+<script src="/lang.js"></script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/tiny-pal.css">
@@ -21,11 +23,10 @@
 <body>
 <main>
   <div class="who" id="who" aria-hidden="true"></div>
-  <h1>ไม่พบหน้านี้</h1>
-  <p>ที่อยู่อาจพิมพ์ผิด หรือหน้านี้ย้ายไปแล้ว</p>
-  <div><a href="/">กลับหน้าหลัก</a> · <a href="/guide">คู่มือ</a></div>
+  <h1 data-en="Page not found">ไม่พบหน้านี้</h1>
+  <p data-en="The address may have a typo, or the page has moved">ที่อยู่อาจพิมพ์ผิด หรือหน้านี้ย้ายไปแล้ว</p>
+  <div><a href="/" data-en="Back to the main page">กลับหน้าหลัก</a> · <a href="/guide" data-en="Guide">คู่มือ</a></div>
 </main>
-<script src="/pal.js"></script>
 <script src="/bodies.js"></script>
 <script src="/tiny-pal.js"></script>
 <script>document.getElementById("who").innerHTML = palDraw("sleep", "lost");</script>

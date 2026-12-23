@@ -30,6 +30,7 @@ The tests use made-up logs in a temporary folder and never read yours. GitHub ru
 | `server.py` | Serves the pages, `/api/status` (open jobs) and `/api/today` (today's summary) |
 | `updater.py` | Checks for new releases and installs them |
 | `web/tiny-pal.js` | Orbs, cards and moods |
+| `web/lang.js` | The page's language. Every line is written in Thai and English side by side: `tr("ไทย", "English")` in scripts, `data-en` or a twin `lang="en"` block in HTML |
 | `web/bodies.js` | The five characters |
 | `web/voice.js` | Sound, settings and the chat window |
 | `web/qa.js` | Questions and answers in the chat window |
@@ -54,4 +55,5 @@ The tests check this in Chrome. To see it, open `tests/frame.html`, or `tests/fr
 - The server stays on 127.0.0.1.
 - Don't put real logs, project names or paths from your machine in code, tests or screenshots.
 - Add a test when you change how logs are read or what the server answers.
+- If you change words on the screen, change both languages. If you can't write Thai, put the English in both places and say so in the pull request.
 - If you change `README.md`, change `README.th.md` too. If you can't write Thai, say so in the pull request.

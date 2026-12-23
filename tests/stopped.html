@@ -3,12 +3,18 @@
 <head>
 <meta charset="utf-8">
 <title>Stopped jobs check</title>
-<!-- What the page says of a job that finished, was cut off or was stopped. Run by test_stopped.py. -->
+<!-- What the page says of a job that finished, was cut off or was stopped, and its other words, in the language asked for (?lang=). Run by test_stopped.py. -->
 </head>
 <body>
 <pre id="out">running...</pre>
+<script>
+const asked = new URLSearchParams(location.search).get("lang");
+window.tinyPalSaved = { lang: asked };
+</script>
+<script src="../web/lang.js"></script>
 <script src="../web/bodies.js"></script>
 <script src="../web/tiny-pal.js"></script>
+<script src="../web/qa.js"></script>
 <script>
 const bad = [], out = document.getElementById("out");
 const same = (what, got, want) => { if (got !== want) bad.push(`${what}: got "${got}", want "${want}"`); };
@@ -16,12 +22,34 @@ const job = more => [{ key: "a", name: "Shop", state: "working", task: "", age: 
 // the page saw the job working, then saw this
 const after = more => { wasWorking.clear(); doneAt.clear(); liveView(job()); const v = liveView(job({ state: "sleeping", ...more })), s = v.sessions[0]; return `${v.state} ${seenAs(s)} ${s.trouble}`.trim(); };
 try {
+  same("the page's language", document.documentElement.lang, asked);
   same("finished", after({}), "done done");
-  same("cut off", after({ failed: "ชนลิมิต" }), "trouble trouble หยุดกลางทาง ชนลิมิต");
+  same("cut off", after({ failed: "rate_limit" }), `trouble trouble ${tr("หยุดกลางทาง ชนลิมิต", "Cut off (usage limit)")}`);
+  same("cut off by something new", after({ failed: "other" }), `trouble trouble ${tr("หยุดกลางทาง เจอ error", "Cut off (an error)")}`);
+  same("a command that has not ended", after({ stuck: { tool: "Bash", sec: 725 } }).replace(/^\w+ \w+ /, ""), tr("รันคำสั่งมา 12 นาทีแล้ว", "Running for 12 min"));
+  same("a reply that takes long", stuckText({ tool: null, sec: 3 * 86400 }), tr("รอตอบมา 3 วัน", "waiting for a reply for 3 days"));
   same("stopped by a person", after({ interrupted: true }), "sleep sleeping");
-  same("a tool with nothing to add", taskText("AskUserQuestion"), "ถามคำถาม");
-  same("the same in a list", taskHTML("AskUserQuestion").replace(/<[^>]*>/g, ""), "ถามคำถาม");
-  same("an unknown tool", taskText("some_tool"), "ใช้เครื่องมือ some_tool");
+  same("a tool with nothing to add", taskText("AskUserQuestion"), tr("ถามคำถาม", "Asking a question"));
+  same("the same in a list", taskHTML("AskUserQuestion").replace(/<[^>]*>/g, ""), tr("ถามคำถาม", "Asking a question"));
+  same("an unknown tool", taskText("some_tool"), tr("ใช้เครื่องมือ some_tool", "Using some_tool"));
+  same("an update that was skipped", updateWhy({ why: "branch", what: "try" }), tr("เครื่องนี้อยู่บน branch try ข้ามการอัปเดต", "Skipped: this copy is on branch try"));
+  // no Thai is left in an English page: every answer in the chat, with every kind of job, and every line of the characters
+  const jobs = [{ st: "waiting", wf: "approval" }, { st: "waiting" }, { st: "working", stuck: stuckText({ tool: "Bash", sec: 900 }), subs: 2 }, { st: "done", failed: failedText("other") }, { st: "sleeping", full: true }]
+    .map((j, i) => ({ key: `${i}`, name: `Job ${i}`, age: 4000, task: "Read: a.txt", stuck: null, failed: "", atp: 85, tok: 85000, at: 100000, subs: 0, model: "claude-opus-5-5", ...j }));
+  const day = { sessions: [1, 2], places: [{ place: "shop", active: 5000 }, { place: "blog", active: 900 }], wall: 5900, tools: 40, first: "09:10", idle: 300, done_hour: 1, since_rest: 5900, sit: 4000, tokens: { "claude-opus-5-5": { output: 1, input: 2, cache: 3 } } };
+  const clash = [{ file: "a.js", names: ["Shop", "Blog"], keys: ["0", "1"] }];
+  const said = [];
+  for (const c of [{ jobs, today: day, conflicts: clash }, { jobs: jobs.slice(4), today: day, conflicts: [] }, { jobs: [], today: { ...day, sessions: [], places: [], first: "", tokens: {} }, conflicts: [] }]) {
+    today = c.today;
+    c.mood = moodOf(c.jobs, c.conflicts);
+    c.pace = { rate: 12 };
+    said.push(c.mood.name, c.mood.why);
+    for (const x of window.tinyPalQA.LIST) said.push(x.q, x.a(c)[0]);
+  }
+  for (const c of window.tinyPalBodies.CHARACTERS) said.push(c.name, c.kind, c.trait, ...c.says, ...Object.values(c.voice).map(v => typeof v === "function" ? v("Shop", "x") : `${v}`));
+  said.push(TESTED_WITH, INTRO(), ...Object.values(SAY), ...Object.values(SHORT), ...Object.values(VERB), ...Object.values(UPDATE_WHY).map(f => f("x")));
+  if (asked === "en") said.filter(t => /[ก-๙]/.test(t)).forEach(t => bad.push(`Thai in English: ${t}`));
+  said.filter(t => /undefined|NaN|\[object/.test(t)).forEach(t => bad.push(`broken: ${t}`));
 } catch (e) { bad.push(e.stack); }
 out.textContent = `${bad.length ? `STOPPED-BAD\n${bad.join("\n")}` : "STOPPED-OK"}\nEND`;
 </script>

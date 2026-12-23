@@ -30,7 +30,7 @@ Install tiny-pal on this machine by following https://raw.githubusercontent.com/
 You need Python 3.9 or newer, and Claude Code on the same machine. The floating window needs Chrome or Edge. The same line also updates an existing install. To see the steps first, read [INSTALL.md](INSTALL.md), or [install it yourself](#install-it-yourself).
 
 > [!NOTE]
-> The app's screens and the character's lines are in Thai for now.
+> The app speaks English and Thai. It follows your browser's language at first, and you can change it in settings.
 
 ## Features
 
@@ -98,12 +98,12 @@ Each orb circling the character is one job. The character takes the color of wha
 
 - **Main page** `/` shows everything at a glance.
 - **Floating window:** click the overlapping-windows icon at the top right of the main page.
-- **Guide** `/guide` explains the character, sounds and limits (in Thai).
+- **Guide** `/guide` explains the character, sounds and limits.
 - **In a terminal:** `python3 agent_log.py` prints the open jobs once.
 
 ## Settings
 
-Sound, pop-ups, the character and its name are in the page's settings. The rest is optional and goes in `config.json`. Restart the server after changing it. If a setting is misspelled or has the wrong kind of value, the main page says which one and tiny-pal uses the default.
+Sound, pop-ups, the language, the character and its name are in the page's settings. The rest is optional and goes in `config.json`. Restart the server after changing it. If a setting is misspelled or has the wrong kind of value, the main page says which one and tiny-pal uses the default.
 
 ```sh
 cp config.example.json config.json

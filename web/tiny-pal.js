@@ -1,4 +1,5 @@
-// shared by every page that shows the character
+// shared by every page that shows the character; lang.js comes first (tr, nOf, inLine)
+translatePage();
 const HOLO = {
   work: ["#E9FEFF", "#5CEBFF", "#0B6F92"], done: ["#FFFCE6", "#FFE45C", "#8F7408"],
   wait: ["#FFF1E8", "#FF9A66", "#962F0A"], sleep: ["#E2E6FF", "#8C96D8", "#34407A"],
@@ -13,7 +14,8 @@ const DIARY_ON = !!window.tinyPalDiaryOn; // the switch is DIARY_ON in server.py
 
 // where tiny-pal has been tried: written once here, shown by the guide and the chat
 // (README.md and INSTALL.md say it in their own words and are updated by hand)
-const TESTED_WITH = "ลองแล้วบน Mac กับ Claude Code ใน terminal ใน T3 Code และในแท็บ Code ของแอป Claude (Desktop) · ยังไม่ได้ลอง ไม่รับรองว่าใช้ได้: Windows, Linux, VS Code, JetBrains, แอปอื่นอย่าง Orca, หน้าต่างลอยใน Edge, สถานะรอกดอนุญาตจากคำขอจริง และปุ่มอัปเดตกับ release จริง ใครใช้อยู่ช่วยลองแล้วบอกผลที่ Issues ได้เลย · claude.ai/code รันบนคลาวด์ จึงมองไม่เห็นเลย";
+const TESTED_WITH = tr("ลองแล้วบน Mac กับ Claude Code ใน terminal ใน T3 Code และในแท็บ Code ของแอป Claude (Desktop) · ยังไม่ได้ลอง ไม่รับรองว่าใช้ได้: Windows, Linux, VS Code, JetBrains, แอปอื่นอย่าง Orca, หน้าต่างลอยใน Edge, สถานะรอกดอนุญาตจากคำขอจริง และปุ่มอัปเดตกับ release จริง ใครใช้อยู่ช่วยลองแล้วบอกผลที่ Issues ได้เลย · claude.ai/code รันบนคลาวด์ จึงมองไม่เห็นเลย",
+  "Tried on a Mac with Claude Code in the terminal, in T3 Code and in the Code tab of the Claude desktop app. Not tried yet, so it may not work: Windows, Linux, VS Code, JetBrains, other apps such as Orca, the floating window in Edge, the \"Needs permission\" status with a real request, and the update button with a real release. If you use one of these, please tell us how it went in Issues. claude.ai/code runs in the cloud, so it can't be seen from here.");
 document.querySelectorAll("[data-fill='tested']").forEach(el => { el.textContent = TESTED_WITH; });
 
 // window edge: neon outline with heavier HUD corners, follows the cut corners
@@ -33,7 +35,8 @@ function palOwn() {
 }
 const palName = () => palOwn() ? `${PAL} ${palOwn()}` : PAL;
 // "we are ..." in the character's own words
-const palIntro = () => palOwn() ? `เราคือ ${PAL} ชื่อ${palOwn()}` : `เราชื่อ ${PAL} ย่อจาก Personal Agent Lookout`;
+const palIntro = () => palOwn() ? tr(`เราคือ ${PAL} ชื่อ${palOwn()}`, `I'm ${PAL}, and my name is ${palOwn()}.`)
+  : tr(`เราชื่อ ${PAL} ย่อจาก Personal Agent Lookout`, `I'm ${PAL}, short for Personal Agent Lookout.`);
 // every [data-pal-name] shows the name, and the tab title follows
 function applyName() {
   const n = palName();
@@ -110,27 +113,29 @@ let today = null;
 const TIRED_HOURS = 8; // clock hours of AI work since the last long rest (3 hours, agent_log.py REST_SEC): tired face, and the voice suggests a break once
 function moodOf(sessions, conflicts = []) {
   const T = today || {}, h = (T.wall || 0) / 3600, hour = new Date().getHours();
-  const hrs = h >= 1 ? `${Math.floor(h)} ชั่วโมง${h % 1 >= .5 ? "ครึ่ง" : ""}` : `${Math.round(h * 60)} นาที`;
+  const hrs = h >= 1 ? tr(`${Math.floor(h)} ชั่วโมง${h % 1 >= .5 ? "ครึ่ง" : ""}`, nOf(Math.floor(h * 2) / 2, "hour")) : tr(`${Math.round(h * 60)} นาที`, `${Math.round(h * 60)} min`);
   const m = (key, name, lead, why) => ({ key, name, why, say: `${lead} ${why}` });
   const stuck = sessions.filter(s => s.stuck).length, cut = sessions.filter(s => s.failed).length, full = sessions.filter(s => s.full).length;
   const waits = sessions.filter(s => s.st === "waiting"), long = waits.find(s => s.age >= 600);
   const working = sessions.filter(s => s.st === "working").length, rate = livePace?.rate || 0;
   if (stuck || cut || conflicts.length || full)
-    return m("worried", "กังวล", "กังวลนิดหน่อย", [cut && `มีงานหยุดกลางทาง ${cut} งาน`, stuck && `มีงานติดอยู่นาน ${stuck} งาน`, conflicts.length && "มีงานแก้ไฟล์ชนกัน", full && "มีงานความจำใกล้เต็ม"].filter(Boolean).join(" "));
+    return m("worried", tr("กังวล", "Worried"), tr("กังวลนิดหน่อย", "A little worried."), [cut && tr(`มีงานหยุดกลางทาง ${cut} งาน`, `${nOf(cut, "job")} cut off`), stuck && tr(`มีงานติดอยู่นาน ${stuck} งาน`, `${nOf(stuck, "job")} stuck`),
+      conflicts.length && tr("มีงานแก้ไฟล์ชนกัน", "Jobs editing the same file"), full && tr("มีงานความจำใกล้เต็ม", "A job is nearly out of context")].filter(Boolean).join(tr(" ", ". ")));
   if (long || waits.length >= 2)
-    return m("impatient", "ใจร้อน", "ใจร้อนแล้ว", long ? `${long.name} รอตอบมา ${long.age < 3600 ? `${Math.floor(long.age / 60)} นาที` : long.age < 172800 ? `${Math.floor(long.age / 3600)} ชั่วโมง` : `${Math.floor(long.age / 86400)} วัน`}` : `มีงานรอตอบ ${waits.length} งาน`);
-  if ((hour >= 23 || hour < 5) && h > 0) return m("sleepy", "ง่วง", "ง่วงแล้ว", "ดึกแล้วยังมีงานอยู่");
+    return m("impatient", tr("ใจร้อน", "Impatient"), tr("ใจร้อนแล้ว", "Getting impatient."), long ? tr(`${long.name} รอตอบมา ${long.age < 3600 ? `${Math.floor(long.age / 60)} นาที` : long.age < 172800 ? `${Math.floor(long.age / 3600)} ชั่วโมง` : `${Math.floor(long.age / 86400)} วัน`}`,
+      `${long.name} has waited ${long.age < 3600 ? `${Math.floor(long.age / 60)} min` : long.age < 172800 ? nOf(Math.floor(long.age / 3600), "hour") : nOf(Math.floor(long.age / 86400), "day")}`) : tr(`มีงานรอตอบ ${waits.length} งาน`, `${waits.length} jobs need a reply`));
+  if ((hour >= 23 || hour < 5) && h > 0) return m("sleepy", tr("ง่วง", "Sleepy"), tr("ง่วงแล้ว", "Getting sleepy."), tr("ดึกแล้วยังมีงานอยู่", "It's late and there is still work"));
   const run = (T.since_rest || 0) / 3600;
-  if (run >= TIRED_HOURS) return m("tired", "เหนื่อย", "เหนื่อยแล้ว", `AI ทำงานมา ${Math.floor(run)} ชั่วโมงแล้ว`);
-  if (T.done_hour >= 3) return m("proud", "ภูมิใจ", "ภูมิใจ", `ชั่วโมงที่ผ่านมาทำเสร็จไป ${T.done_hour} รอบ`);
-  if (working >= 3 || rate >= 30) return m("excited", "ตื่นเต้น", "ตื่นเต้น", working >= 3 ? `ทำพร้อมกัน ${working} งาน` : `ใช้เครื่องมือ ${rate} ครั้งต่อนาที`);
+  if (run >= TIRED_HOURS) return m("tired", tr("เหนื่อย", "Tired"), tr("เหนื่อยแล้ว", "Tired now."), tr(`AI ทำงานมา ${Math.floor(run)} ชั่วโมงแล้ว`, `AI has worked for ${Math.floor(run)} hours`));
+  if (T.done_hour >= 3) return m("proud", tr("ภูมิใจ", "Proud"), tr("ภูมิใจ", "Proud."), tr(`ชั่วโมงที่ผ่านมาทำเสร็จไป ${T.done_hour} รอบ`, `${T.done_hour} rounds finished in the past hour`));
+  if (working >= 3 || rate >= 30) return m("excited", tr("ตื่นเต้น", "Excited"), tr("ตื่นเต้น", "Excited."), working >= 3 ? tr(`ทำพร้อมกัน ${working} งาน`, `${working} jobs at once`) : tr(`ใช้เครื่องมือ ${rate} ครั้งต่อนาที`, `${rate} tool calls a minute`));
   if (T.first && !T.carried) {  // carried on past midnight: not a fresh start
     const [fh, fm] = T.first.split(":").map(Number), since = hour * 60 + new Date().getMinutes() - (fh * 60 + fm);
-    if (since >= 0 && since < 60) return m("fresh", "สดชื่น", "สดชื่น", `เพิ่งเริ่มงานแรกของวันตอน ${T.first}`);
+    if (since >= 0 && since < 60) return m("fresh", tr("สดชื่น", "Fresh"), tr("สดชื่น", "Feeling fresh."), tr(`เพิ่งเริ่มงานแรกของวันตอน ${T.first}`, `The day's first job started at ${T.first}`));
   }
   if (today && hour >= 8 && hour < 20 && (T.idle == null || T.idle >= 7200))
-    return m("lonely", "เหงา", "เหงาจัง", T.idle == null ? "วันนี้ยังไม่มีงานเลย" : `ไม่มีงานมา ${Math.floor(T.idle / 3600)} ชั่วโมงแล้ว`);
-  return m("calm", "สบาย ๆ", "สบาย ๆ", h > 0 ? `วันนี้ AI ทำงานไป ${hrs}` : "วันนี้ยังไม่มีงาน");
+    return m("lonely", tr("เหงา", "Lonely"), tr("เหงาจัง", "A bit lonely."), T.idle == null ? tr("วันนี้ยังไม่มีงานเลย", "No jobs yet today") : tr(`ไม่มีงานมา ${Math.floor(T.idle / 3600)} ชั่วโมงแล้ว`, `Nothing has moved for ${nOf(Math.floor(T.idle / 3600), "hour")}`));
+  return m("calm", tr("สบาย ๆ", "Calm"), tr("สบาย ๆ", "Calm."), h > 0 ? tr(`วันนี้ AI ทำงานไป ${hrs}`, `AI has worked ${hrs} today`) : tr("วันนี้ยังไม่มีงาน", "No jobs yet today"));
 }
 
 // scan mode (AI is reading files): a hologram screen projected beside the character, a beam sweeps the page;
@@ -226,7 +231,8 @@ const DOT = { working: "#39FF9E", waiting: "#FF7A3D", done: "#FFE45C", sleeping:
 // a state mark that differs by shape as well as colour, so people who cannot tell orange from green or yellow still can:
 // working diamond · waiting triangle · done circle · resting short bar · worth a look cross
 const mark = st => `<i class="mk mk-${st}" style="--k:${DOT[st] || DOT.sleeping}" aria-hidden="true"></i>`;
-const SAY = { working: "กำลังทำ", waiting: "รอตอบ", done: "เพิ่งเสร็จ", sleeping: "พัก", trouble: "น่าไปดู" };
+const SAY = tr({ working: "กำลังทำ", waiting: "รอตอบ", done: "เพิ่งเสร็จ", sleeping: "พัก", trouble: "น่าไปดู" },
+  { working: "Working", waiting: "Needs a reply", done: "Just finished", sleeping: "Resting", trouble: "Needs a look" });
 // a job stuck on a tool or editing the same file as another keeps its own state (st) and says why in `trouble`;
 // everything drawn uses this: worth a look, unless a person has to answer it anyway or it has only just finished
 const seenAs = o => o.trouble && o.st !== "waiting" && !(o.st === "done" && o.fresh) ? "trouble" : o.st;
@@ -234,14 +240,17 @@ const seenAs = o => o.trouble && o.st !== "waiting" && !(o.st === "done" && o.fr
 // it lasts 90 seconds, while a shared file can stay worth a look for 30 minutes and would hide it
 const rankOf = o => ({ waiting: 0, done: o.fresh === false ? 4 : 1, trouble: 2, working: 3, sleeping: 5 })[seenAs(o)];
 // waiting comes in two kinds: a question to answer, or a tool call to allow (wf = "approval")
-const sayOf = s => s.st === "waiting" && s.wf === "approval" ? "รอกดอนุญาต" : SAY[seenAs(s)];
-// tool names in plain Thai, shared by the card, the full screen and the voice
-const VERB = { Read: "อ่าน", Grep: "ค้น", Glob: "หาไฟล์", Edit: "แก้", Write: "เขียน", Bash: "รันคำสั่ง", WebFetch: "เปิดเว็บ", WebSearch: "ค้นเว็บ", Task: "ส่งตัวช่วย", Agent: "ส่งตัวช่วย", TodoWrite: "จดรายการงาน", Skill: "ใช้ skill", AskUserQuestion: "ถามคำถาม", ToolSearch: "หาเครื่องมือ" };
+const sayOf = s => s.st === "waiting" && s.wf === "approval" ? tr("รอกดอนุญาต", "Needs permission") : SAY[seenAs(s)];
+// tool names in plain words, shared by the card, the full screen and the voice
+const VERB = tr({ Read: "อ่าน", Grep: "ค้น", Glob: "หาไฟล์", Edit: "แก้", Write: "เขียน", Bash: "รันคำสั่ง", WebFetch: "เปิดเว็บ", WebSearch: "ค้นเว็บ", Task: "ส่งตัวช่วย", Agent: "ส่งตัวช่วย", TodoWrite: "จดรายการงาน", Skill: "ใช้ skill", AskUserQuestion: "ถามคำถาม", ToolSearch: "หาเครื่องมือ" },
+  { Read: "Reading", Grep: "Searching", Glob: "Finding files", Edit: "Editing", Write: "Writing", Bash: "Running", WebFetch: "Opening", WebSearch: "Web search:", Task: "Sending a helper:", Agent: "Sending a helper:", TodoWrite: "Updating the to-do list", Skill: "Using skill", AskUserQuestion: "Asking a question", ToolSearch: "Looking for a tool:" });
+// in English, the same with nothing after it
+const VERB_ALONE = tr({}, { Read: "Reading a file", Grep: "Searching files", Edit: "Editing a file", Write: "Writing a file", Bash: "Running a command", WebFetch: "Opening a web page", WebSearch: "Searching the web", Skill: "Using a skill" });
 const taskParts = task => {
   const t = String(task || ""), m = t.match(/^(\w+):\s*(.*)$/);
   if (m) return [VERB[m[1]] || m[1], m[2]];
-  if (VERB[t]) return [VERB[t], ""]; // a tool with nothing to say about it, such as AskUserQuestion
-  return /^[\w.-]+_[\w.-]+$/.test(t) ? ["ใช้เครื่องมือ", t] : ["", t]; // a bare tool name such as some_tool_name
+  if (VERB[t]) return [VERB_ALONE[t] || VERB[t].replace(/:$/, ""), ""]; // a tool with nothing to say about it, such as AskUserQuestion
+  return /^[\w.-]+_[\w.-]+$/.test(t) ? [tr("ใช้เครื่องมือ", "Using"), t] : ["", t]; // a bare tool name such as some_tool_name
 };
 // line icons in the HUD's angular style (square caps, mitred corners), drawn inline so nothing loads from the web
 const ICON_PATHS = {
@@ -282,14 +291,15 @@ const taskHTML = task => {
   return `<span class="verb" data-tip="${esc(verb)}">${icon(ic, esc(verb))}</span>${esc(rest)}`;
 };
 const taskText = task => { const [v, rest] = taskParts(task); return v ? `${v} ${rest}`.trim() : rest; };
-const goLabel = s => seenAs(s) === "trouble" ? "ไปดู" : s.st !== "waiting" ? "ไปที่ thread" : s.wf === "approval" ? "ไปอนุญาต" : "ไปตอบ";
+const goLabel = s => seenAs(s) === "trouble" ? tr("ไปดู", "View") : s.st !== "waiting" ? tr("ไปที่ thread", "Open") : s.wf === "approval" ? tr("ไปอนุญาต", "Allow") : tr("ไปตอบ", "Reply");
 const kTok = n => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}K`; // 88K, 400K, 1M
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // bottom strip: what the character is busy with in words, then a count per state with its shape mark
 // (the small window keeps only the counts, and names the most urgent one)
-const STRIP = { wait: s => s?.wf === "approval" ? "รออนุญาต" : "รอคนตอบ", done: () => "เพิ่งเสร็จ", work: () => "กำลังทำ", sleep: () => "พักอยู่", trouble: () => "น่าไปดู" };
-const SHORT = { waiting: "รอตอบ", done: "เสร็จ", working: "ทำอยู่", sleeping: "พัก", trouble: "น่าไปดู" };
+const STRIP = { wait: s => s?.wf === "approval" ? tr("รออนุญาต", "Needs permission") : tr("รอคนตอบ", "Needs a reply"), done: () => SAY.done, work: () => SAY.working, sleep: () => tr("พักอยู่", "Resting"), trouble: () => SAY.trouble };
+const SHORT = tr({ waiting: "รอตอบ", done: "เสร็จ", working: "ทำอยู่", sleeping: "พัก", trouble: "น่าไปดู" },
+  { waiting: "Reply", done: "Done", working: "Working", sleeping: "Resting", trouble: "Look" });
 function paintStrip(win, sessions) {
   const hud = win.querySelector(".hud");
   if (!hud) return;
@@ -315,12 +325,12 @@ function paintSide(win, sessions) {
     new MutationObserver(() => markOpenRow(win)).observe(win, { childList: true });
   }
   const busy = sessions.filter(o => seenAs(o) !== "sleeping").sort((a, b) => rankOf(a) - rankOf(b)), resting = sessions.filter(o => seenAs(o) === "sleeping"), MAX = 5;
-  const row = o => `<li class="${o.st === "waiting" || seenAs(o) === "trouble" ? "w" : o.st === "sleeping" ? "r" : ""}" data-key="${esc(o.key)}" title="${esc(o.name)}">${mark(seenAs(o))}<b>${esc(o.name)}</b><span class="t">${seenAs(o) === "trouble" ? esc(o.trouble) : o.st === "waiting" ? sayOf(o) : o.st === "sleeping" ? "พัก" : o.task ? taskHTML(o.task) : SAY[o.st]}</span></li>`;
+  const row = o => `<li class="${o.st === "waiting" || seenAs(o) === "trouble" ? "w" : o.st === "sleeping" ? "r" : ""}" data-key="${esc(o.key)}" title="${esc(o.name)}">${mark(seenAs(o))}<b>${esc(o.name)}</b><span class="t">${seenAs(o) === "trouble" ? esc(o.trouble) : o.st === "waiting" ? sayOf(o) : o.st === "sleeping" ? SAY.sleeping : o.task ? taskHTML(o.task) : SAY[o.st]}</span></li>`;
   // nothing busy: list the resting jobs instead of leaving the panel empty
   const shown = busy.length ? busy : resting;
-  side.innerHTML = `<h3>${busy.length ? "งานที่เปิดอยู่" : "พักอยู่ทั้งหมด"}<span>${sessions.length} งาน</span></h3>`
-    + (shown.length ? `<ul>${shown.slice(0, MAX).map(row).join("")}</ul>${shown.length > MAX ? `<div class="more">อีก ${shown.length - MAX} งาน</div>` : ""}` : '<div class="more none">ไม่มีงานเปิดอยู่</div>')
-    + (busy.length && resting.length ? `<div class="rest">${mark("sleeping")} พัก ${resting.length} งาน</div>` : "");
+  side.innerHTML = `<h3>${busy.length ? tr("งานที่เปิดอยู่", "Open jobs") : tr("พักอยู่ทั้งหมด", "All resting")}<span>${tr(`${sessions.length} งาน`, nOf(sessions.length, "job"))}</span></h3>`
+    + (shown.length ? `<ul>${shown.slice(0, MAX).map(row).join("")}</ul>${shown.length > MAX ? `<div class="more">${tr(`อีก ${shown.length - MAX} งาน`, `${shown.length - MAX} more`)}</div>` : ""}` : `<div class="more none">${tr("ไม่มีงานเปิดอยู่", "No open jobs")}</div>`)
+    + (busy.length && resting.length ? `<div class="rest">${mark("sleeping")} ${tr(`พัก ${resting.length} งาน`, `${resting.length} resting`)}</div>` : "");
   markOpenRow(win);
 }
 function markOpenRow(win) {
@@ -339,8 +349,13 @@ const palDraw = (state, id, mood) => {
 };
 // lines that follow the character's personality; these are the plain ones
 const PLAIN_VOICE = {
-  hello: "สวัสดี", rest: "ไม่มีงานเหลือ พักก่อนนะ", restAfter: n => `${n} เสร็จไปแล้ว พักก่อนนะ`,
-  done: n => `${n} เสร็จแล้ว!`, wait: (n, what) => `${n} ${what}อยู่`, waitSay: (n, what) => `${n} ${what}อยู่นะ`, pitch: 1, pace: 1,
+  ...tr({
+    hello: "สวัสดี", rest: "ไม่มีงานเหลือ พักก่อนนะ", restAfter: n => `${n} เสร็จไปแล้ว พักก่อนนะ`,
+    done: n => `${n} เสร็จแล้ว!`, wait: (n, what) => `${n} ${what}อยู่`, waitSay: (n, what) => `${n} ${what}อยู่นะ`,
+  }, {
+    hello: "Hi!", rest: "No jobs left. Time for a rest", restAfter: n => `${n} is done. Time for a rest`,
+    done: n => `${n} is done!`, wait: (n, what) => `${n} ${what}`, waitSay: (n, what) => `${n} ${what}`,
+  }), pitch: 1, pace: 1,
 };
 const palVoice = () => ({ ...PLAIN_VOICE, ...(palChar()?.voice || {}) });
 // another character was picked: draw it everywhere on this page
@@ -377,7 +392,7 @@ function setup(win, wi) {
     const r = held ? 11 : as === "done" || as === "trouble" ? 10 : as === "sleeping" ? 6 : 8;
     const g = document.createElementNS(NS, "g");
     // one session = one glowing orb; its helpers are tiny sparks circling it
-    g.innerHTML = `<title>${esc(o.name)} · ${sayOf(o)}${o.subs ? ` · ตัวช่วย ${o.subs}` : ""}</title>
+    g.innerHTML = `<title>${esc(o.name)} · ${sayOf(o)}${o.subs ? ` · ${tr("ตัวช่วย", "helpers")} ${o.subs}` : ""}</title>
       <circle r="${r + 7}" fill="${col}" opacity=".18"/>
       <circle class="selring" r="${r + 9}" fill="none" stroke="${col}" stroke-width="1.5"/>
       <g filter="url(#oglow${wi})"><circle r="${r}" fill="${col}"/><circle r="${r * .45}" cx="${-r * .25}" cy="${-r * .25}" fill="#fff" opacity=".85"/></g>
@@ -428,7 +443,7 @@ function setup(win, wi) {
     <ellipse class="rev" cx="0" cy="69" rx="42" ry="8.1" fill="none" stroke="${c}" stroke-width="1.6" pathLength="100" stroke-dasharray="9 3.5" opacity=".9"/>
     <ellipse cx="0" cy="68" rx="30" ry="5.8" fill="${c}" opacity=".85" filter="url(#pglow${wi})"/>
     <ellipse cx="0" cy="68" rx="18" ry="3.2" fill="#fff" opacity=".85"/>
-    <text class="rate" x="-80" y="90" text-anchor="end" font-family="Chakra Petch" font-size="10" fill="${c}" opacity=".7">${win.dataset.rate ? `${win.dataset.rate} ครั้ง/นาที` : ""}</text>`;
+    <text class="rate" x="-80" y="90" text-anchor="end" font-family="Chakra Petch" font-size="10" fill="${c}" opacity=".7">${win.dataset.rate ? `${win.dataset.rate} ${tr("ครั้ง/นาที", "calls/min")}` : ""}</text>`;
   stage.prepend(pad);
   watchBubble(win); fitStage(win);
 
@@ -487,15 +502,29 @@ function pickLead(list, now = Date.now(), held = false) {
 const leadHeld = () => !!live && (!!live.querySelector(".bubble:hover, .bubble button:focus-visible, .card.pop, .bubble .txt[data-orig]")
   || live.classList.contains("aside") || +(live.dataset.hold || 0) > Date.now());
 
+// what the server says in codes, in words: how long, which error, what is stuck
+const longFor = sec => sec < 3600 ? `${Math.floor(sec / 60)} ${tr("นาที", "min")}` : sec < 48 * 3600 ? tr(`${(sec / 3600).toFixed(1)} ชม.`, `${(sec / 3600).toFixed(1)} h`)
+  : tr(`${Math.floor(sec / 86400)} วัน`, nOf(Math.floor(sec / 86400), "day"));
+const FAILED = tr(
+  { rate_limit: "ชนลิมิต", billing_error: "ติดเรื่องการชำระเงิน", authentication_failed: "ต้องล็อกอินใหม่", server_error: "server ของ Claude มีปัญหา", other: "เจอ error" },
+  { rate_limit: "usage limit", billing_error: "a billing problem", authentication_failed: "sign in again", server_error: "a problem on Claude's server", other: "an error" });
+const failedText = code => code ? FAILED[code] || FAILED.other : "";
+const stuckText = s => !s ? null : !s.tool ? tr(`รอตอบมา ${longFor(s.sec)}`, `waiting for a reply for ${longFor(s.sec)}`)
+  : tr(`${s.tool} ไม่จบมา ${longFor(s.sec)} (คำสั่งยังรันอยู่ หรือรอกดอนุญาต)`, `${s.tool} has not ended for ${longFor(s.sec)} (still running, or needs permission)`);
+const taskOf = p => p.in_background ? tr("รอผลคำสั่งเบื้องหลัง", "Waiting for a background command") : p.task || "";
+
 // why a job is worth a look: an error cut it off, a tool that has not ended for long, or a file another open job edited too
 function troubleOf(p, conflicts) {
-  if (p.failed) return `หยุดกลางทาง ${p.failed}`;
-  if (p.stuck) { // "Bash ไม่จบมา 12 นาที (...)" said short, so a small window shows all of it; it may still be running
-    const m = p.stuck.match(/^(\S+) ไม่จบมา ([^(]+)/);
-    return m ? `${VERB[m[1]] || "ใช้เครื่องมือ"}มา ${m[2].trim()}แล้ว` : p.stuck;
+  if (p.failed) return tr(`หยุดกลางทาง ${failedText(p.failed)}`, `Cut off (${failedText(p.failed)})`);
+  if (p.stuck?.tool) { // said short, so a small window shows all of it; it may still be running
+    const verb = (VERB[p.stuck.tool] || tr("ใช้เครื่องมือ", "Using a tool")).replace(/:$/, "");
+    return tr(`${verb}มา ${longFor(p.stuck.sec)}แล้ว`, `${verb} for ${longFor(p.stuck.sec)}`);
   }
+  if (p.stuck) return stuckText(p.stuck);
   const c = conflicts.find(c => c.keys.includes(p.key));
-  return c ? `แก้ ${c.file} ชนกับ${c.names.length > 2 ? `อีก ${c.names.length - 1} งาน` : ` ${c.names[c.keys[0] === p.key ? 1 : 0]}`}` : "";
+  if (!c) return "";
+  const other = c.names[c.keys[0] === p.key ? 1 : 0], many = c.names.length - 1;
+  return tr(`แก้ ${c.file} ชนกับ${many > 1 ? `อีก ${many} งาน` : ` ${other}`}`, `Editing ${c.file} at the same time as ${many > 1 ? `${many} other jobs` : other}`);
 }
 
 function liveView(people, conflicts = []) {
@@ -506,7 +535,7 @@ function liveView(people, conflicts = []) {
     else if (p.failed || p.interrupted) { wasWorking.delete(p.key); doneAt.delete(p.key); } // cut off by an error or stopped by a person: not finished
     else if (p.state === "sleeping" && wasWorking.has(p.key)) { wasWorking.delete(p.key); doneAt.set(p.key, now); }
   });
-  const list = people.map(p => ({ name: p.name, subs: p.subs || 0, age: p.age, key: p.key, model: p.model || "", task: p.in_background ? "รอผลคำสั่งเบื้องหลัง" : p.task || "", app: p.app || "", stuck: p.stuck || null, failed: p.failed || "", wf: p.waiting_for || null,
+  const list = people.map(p => ({ name: p.name, subs: p.subs || 0, age: p.age, key: p.key, model: p.model || "", task: taskOf(p), app: p.app || "", stuck: stuckText(p.stuck), failed: failedText(p.failed), wf: p.waiting_for || null,
     ctx: p.context || 0, full: !!p.context_full, tok: p.tokens || 0, win: p.window || 0, at: p.compact_at || 0, atp: p.compact_pct || 0, // context used (%) and near the auto-compact point
     st: p.state === "sleeping" && now - (doneAt.get(p.key) || 0) < DONE_ORB_SEC * 1000 ? "done" : p.state,
     trouble: troubleOf(p, conflicts),
@@ -522,10 +551,11 @@ function liveView(people, conflicts = []) {
   const state = !main || oldDone ? "sleep" : { waiting: "wait", trouble: "trouble", done: "done", working: "work", sleeping: "sleep" }[seenAs(main)];
   const V = palVoice();
   const say = !main ? V.rest : {
-    wait: V.wait(main.name, sayOf(main)),
-    trouble: `${main.name} ${main.trouble}`,
+    wait: V.wait(main.name, inLine(sayOf(main))),
+    trouble: `${main.name}${tr(" ", ": ")}${inLine(main.trouble)}`,
     done: V.done(main.name),
-    work: working > 1 ? `ทำอยู่ ${working} งาน${subs ? ` มีตัวช่วยอีก ${subs} ตัว` : ""}` : `${main.name}${subs ? ` เรียกตัวช่วยมา ${subs} ตัว` : ""}`,
+    work: working > 1 ? tr(`ทำอยู่ ${working} งาน${subs ? ` มีตัวช่วยอีก ${subs} ตัว` : ""}`, `Working on ${working} jobs${subs ? ` with ${nOf(subs, "helper")}` : ""}`)
+      : `${main.name}${subs ? tr(` เรียกตัวช่วยมา ${subs} ตัว`, ` called in ${nOf(subs, "helper")}`) : ""}`,
     sleep: oldDone ? V.restAfter(main.name) : V.rest,
   }[state];
   const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, failed, trouble, fresh, ctx, full, tok, win, at, atp, age, model }) => ({ name, st, subs, key, task, app, wf, stuck, failed, trouble, fresh, ctx, full, tok, win, at, atp, age, model }));
@@ -553,7 +583,7 @@ function paintLive(v) {
   // the reason can change while the mood stays (more hours, today's numbers just loaded): update it every poll
   window.tinyPalMood = v.mood;
   const moodLine = document.getElementById("mood"); // full screen: shown under today's numbers
-  if (moodLine && v.mood) moodLine.innerHTML = `<b>อารมณ์ตอนนี้: ${esc(v.mood.name)}</b> ${esc(v.mood.why)}`;
+  if (moodLine && v.mood) moodLine.innerHTML = `<b>${tr("อารมณ์ตอนนี้", "Mood right now")}: ${esc(v.mood.name)}</b> ${esc(v.mood.why)}`;
   const openKey = live.querySelector(".card.pop")?.dataset.key;
   if (v.sig === lastSig) {
     setScan(live, v.scanning, lead?.task, lead?.name);
@@ -592,10 +622,11 @@ function setScan(win, on, task, name) {
   const short = what.length > 16 ? what.slice(0, 15) + "…" : what;
   win.querySelectorAll(".scantext").forEach(t => t.textContent = short);
   win.querySelectorAll(".scantool").forEach(t => t.textContent = tool.toUpperCase());
+  const doing = /Grep|Glob|Search/.test(tool) ? tr("กำลังค้น", "Searching") : tr("กำลังอ่าน", "Reading");
   const hud = win.querySelector(".hud .say");
-  if (hud) hud.textContent = /Grep|Glob|Search/.test(tool) ? "กำลังค้น" : "กำลังอ่าน";
+  if (hud) hud.textContent = doing;
   const txt = win.querySelector(".bubble .txt");
-  if (txt && name && !txt.dataset.orig) txt.textContent = `${name} ${/Grep|Glob|Search/.test(tool) ? "กำลังค้น" : "กำลังอ่าน"} ${what}`;
+  if (txt && name && !txt.dataset.orig) txt.textContent = tr(`${name} ${doing} ${what}`, `${name}: ${inLine(doing)} ${what}`);
 }
 
 // work pace: tool calls in the last minute, from the running total in /api/today
@@ -606,7 +637,7 @@ function setPace(win, p) {
   win.style.setProperty("--pace", p.pace.toFixed(2));
   win.dataset.rate = p.rate;
   const t = win.querySelector(".pad .rate");
-  if (t) t.textContent = `${p.rate} ครั้ง/นาที`;
+  if (t) t.textContent = `${p.rate} ${tr("ครั้ง/นาที", "calls/min")}`;
 }
 async function pollPace() {
   try {
@@ -614,7 +645,7 @@ async function pollPace() {
     today = d;
     dispatchEvent(new CustomEvent("tinypal:today", { detail: d })); // pages that show today's numbers draw from this one fetch
     const moodLine = document.getElementById("mood"); // today's numbers just came in: give the mood line its real reason now, not on the next poll
-    if (moodLine && liveDetail.size) { const m = moodOf([...liveDetail.values()], window.tinyPalConflicts || []); window.tinyPalMood = m; moodLine.innerHTML = `<b>อารมณ์ตอนนี้: ${esc(m.name)}</b> ${esc(m.why)}`; }
+    if (moodLine && liveDetail.size) { const m = moodOf([...liveDetail.values()], window.tinyPalConflicts || []); window.tinyPalMood = m; moodLine.innerHTML = `<b>${tr("อารมณ์ตอนนี้", "Mood right now")}: ${esc(m.name)}</b> ${esc(m.why)}`; }
     const now = Date.now();
     toolSamples.push([now, d.tools]);
     while (toolSamples.length > 2 && now - toolSamples[1][0] >= 60000) toolSamples.shift();
@@ -641,7 +672,8 @@ async function poll() {
   } catch {
     lastCity = null;
     const v = liveView([]);
-    paintLive({ ...v, sig: failed ? "unread" : "offline", html: v.html.replace(esc(palVoice().rest), failed ? "อ่านข้อมูลงานไม่ได้ เปิด server ใหม่ ถ้ายังเป็นอยู่แจ้งที่ Issues" : "ต่อ server ไม่ได้ รัน python3 server.py ก่อน") });
+    paintLive({ ...v, sig: failed ? "unread" : "offline", html: v.html.replace(esc(palVoice().rest), failed ? tr("อ่านข้อมูลงานไม่ได้ เปิด server ใหม่ ถ้ายังเป็นอยู่แจ้งที่ Issues", "Can't read the jobs. Restart the server, and tell us in Issues if it goes on")
+      : tr("ต่อ server ไม่ได้ รัน python3 server.py ก่อน", "Can't reach the server. Run python3 server.py first")) });
     return;
   }
   // the server answered: anything that fails from here is a drawing bug, not a lost server
@@ -660,10 +692,23 @@ async function poll() {
   } catch (e) {
     console.error("tiny-pal: drawing failed", e);
     const txt = live?.querySelector(".bubble .txt");
-    if (txt) txt.textContent = `แสดงผลไม่ได้ (${e?.name || "Error"}: ${String(e?.message || e).slice(0, 80)})`;
+    if (txt) txt.textContent = `${tr("แสดงผลไม่ได้", "Can't draw this")} (${e?.name || "Error"}: ${String(e?.message || e).slice(0, 80)})`;
   }
 }
 // ---- newer release on GitHub (server.py checks once an hour; config "update") ----
+// why an update was skipped or failed (updater.py _why)
+const UPDATE_WHY = {
+  "no-clone": () => tr("ติดตั้งแบบไม่ได้ใช้ git clone อัปเดตเองไม่ได้", "Not installed with git clone, so it can't update itself"),
+  "no-git": w => tr("เรียก git ไม่ได้", "Can't run git") + (w ? `: ${w}` : ""),
+  branch: w => tr(`เครื่องนี้อยู่บน branch ${w} ข้ามการอัปเดต`, `Skipped: this copy is on branch ${w}`),
+  edits: () => tr("มีไฟล์ที่แก้ค้างในเครื่อง ข้ามการอัปเดตเพื่อไม่ทับงาน", "Skipped, so files edited here are not overwritten"),
+  check: w => tr(`เช็กรุ่นใหม่ไม่ได้ (${w})`, `Can't check for a new version (${w})`),
+  tag: () => tr("รุ่นไม่ถูกต้อง", "Not a valid version"),
+  fetch: w => tr(`ดึงรุ่นใหม่ไม่ได้: ${w}`, `Can't download the new version: ${w}`),
+  checkout: w => tr(`เปลี่ยนรุ่นไม่ได้: ${w}`, `Can't switch to the new version: ${w}`),
+  none: () => tr("ไม่มีรุ่นใหม่ให้อัปเดต", "There is no new version"),
+};
+const updateWhy = n => UPDATE_WHY[n?.why]?.(n.what || "") || tr("อัปเดตไม่สำเร็จ", "The update did not work");
 let updateBox = null, updating = false;
 function showUpdate(u) {
   if (updating) return;
@@ -680,29 +725,30 @@ function showUpdate(u) {
   const sig = JSON.stringify([u.latest, u.note]);
   if (updateBox.dataset.sig === sig) return;
   updateBox.dataset.sig = sig;
-  updateBox.innerHTML = `<span>มีรุ่นใหม่ <b>${esc(u.latest)}</b>${u.current ? ` <small>ตอนนี้ ${esc(u.current)}</small>` : ""}</span>`
-    + (u.note ? `<small class="why">${esc(u.note)}</small>` : `<button type="button">อัปเดต</button>`)
-    + (u.url ? `<a href="${esc(u.url)}" target="_blank" rel="noopener">มีอะไรใหม่</a>` : "");
+  updateBox.innerHTML = `<span>${tr("มีรุ่นใหม่", "New version")} <b>${esc(u.latest)}</b>${u.current ? ` <small>${tr("ตอนนี้", "now")} ${esc(u.current)}</small>` : ""}</span>`
+    + (u.note ? `<small class="why">${esc(updateWhy(u.note))}</small>` : `<button type="button">${tr("อัปเดต", "Update")}</button>`)
+    + (u.url ? `<a href="${esc(u.url)}" target="_blank" rel="noopener">${tr("มีอะไรใหม่", "What's new")}</a>` : "");
   updateBox.querySelector("button")?.addEventListener("click", () => runUpdate(u.latest));
 }
 async function runUpdate(tag) {
   const msg = t => { updateBox.innerHTML = `<span>${esc(t)}</span>`; };
   updating = true;
-  msg(`กำลังอัปเดตเป็น ${tag}…`);
+  msg(tr(`กำลังอัปเดตเป็น ${tag}…`, `Updating to ${tag}…`));
   try {
     const r = await (await fetch("/update", { method: "POST", headers: { "Content-Type": "application/json", "X-Tiny-Pal": "1" }, body: JSON.stringify({ tag }) })).json();
-    if (!r.ok) { msg(r.error || "อัปเดตไม่สำเร็จ"); setTimeout(() => { updating = false; updateBox.dataset.sig = ""; }, 8000); return; }
-  } catch { msg("ต่อ server ไม่ได้"); updating = false; return; }
+    if (!r.ok) { msg(updateWhy(r.error)); setTimeout(() => { updating = false; updateBox.dataset.sig = ""; }, 8000); return; }
+  } catch { msg(tr("ต่อ server ไม่ได้", "Can't reach the server")); updating = false; return; }
   // the server restarts on the new code: wait for it, then load the new pages
   for (let i = 0; i < 30; i++) {
     await new Promise(r => setTimeout(r, 1000));
     try { const s = await (await fetch("/api/status", { cache: "no-store" })).json(); if (s.update?.current === tag) return location.reload(); } catch {}
   }
-  msg("เปิด server ใหม่ไม่ขึ้น ลองรัน python3 server.py เอง");
+  msg(tr("เปิด server ใหม่ไม่ขึ้น ลองรัน python3 server.py เอง", "The server did not come back. Try running python3 server.py"));
 }
 
 // first paint after the page opens: the character introduces itself for 6 seconds
-const INTRO = () => `${palVoice().hello} ${palOwn() ? `เราคือ ${PAL} ชื่อ${palOwn()}` : `เราชื่อ ${PAL}`} จะคอยดู AI ในเครื่องนี้ให้นะ`;
+const INTRO = () => tr(`${palVoice().hello} ${palOwn() ? `เราคือ ${PAL} ชื่อ${palOwn()}` : `เราชื่อ ${PAL}`} จะคอยดู AI ในเครื่องนี้ให้นะ`,
+  `${palVoice().hello} I'm ${palName()}, and I'll keep an eye on the AI on this machine`);
 function introduce() {
   const txt = live.querySelector(".bubble .txt");
   if (!txt) return;
@@ -720,7 +766,7 @@ const firstMeeting = () => !!window.tinyPalBodies && !window.tinyPalBodies.met()
 window.onPalMet = () => endMeeting(false); // answered in another tab or browser
 function meetSay() {
   const c = palChar(), V = palVoice();
-  const line = palOwn() ? `${V.hello} เราคือ ${PAL} ชื่อ${palOwn()} เป็น${c.kind}` : V.meet || `${V.hello} เราคือ ${PAL} ชื่อ${c.name} เรียกชื่ออื่นก็ได้ จะคอยดูงานให้นะ`;
+  const line = palOwn() ? tr(`${V.hello} เราคือ ${PAL} ชื่อ${palOwn()} เป็น${c.kind}`, `${V.hello} I'm ${palName()}, a ${c.kind}`) : V.meet;
   const txt = live.querySelector(".bubble .txt");
   if (txt) txt.textContent = line;
   live.dataset.say = line;
@@ -735,8 +781,8 @@ function meet() {
   meetCard = document.createElement("div");
   meetCard.className = "meet";
   meetCard.innerHTML = `<div class="meet-who"></div>
-    <div class="meet-btns"><button type="button" data-m="keep">อยู่ด้วยกัน</button><button type="button" data-m="again">สุ่มใหม่</button><button type="button" data-m="name">ตั้งชื่อ</button></div>
-    <p class="meet-tip">แตะจอหนึ่งครั้งจะมีเสียง กดปุ่มคุยเพื่อถามเรื่องงานในเครื่องนี้</p>`;
+    <div class="meet-btns"><button type="button" data-m="keep">${tr("อยู่ด้วยกัน", "Keep")}</button><button type="button" data-m="again">${tr("สุ่มใหม่", "Pick another")}</button><button type="button" data-m="name">${tr("ตั้งชื่อ", "Give a name")}</button></div>
+    <p class="meet-tip">${tr("แตะจอหนึ่งครั้งจะมีเสียง กดปุ่มคุยเพื่อถามเรื่องงานในเครื่องนี้", "Tap the page once to turn on sound. Press the chat button to ask about your jobs")}</p>`;
   meetCard.addEventListener("click", e => {
     e.stopPropagation(); // not a tap on the character
     const m = e.target.closest("button")?.dataset.m;
@@ -766,24 +812,27 @@ window.tinyPalPoll = () => { poll(); pollPace(); }; // float.js runs this from t
 // ---- tap an orb: detail card, or a one-line note in the bubble on a narrow screen ----
 const NARROW = 300, WIDE = 500;
 async function goTo(key, note) {
-  if (!key) { note("ร่างตัวอย่าง ยังไม่มี thread จริง"); return; }
+  if (!key) { note(tr("ร่างตัวอย่าง ยังไม่มี thread จริง", "This is an example, there is no real job")); return; }
   try {
     const r = await (await fetch(`/open?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "X-Tiny-Pal": "1" } })).json();
-    if (r.opened) { note({ desktop: "เปิดในแอป Claude แล้ว", vscode: "เปิดใน VS Code แล้ว" }[r.app] || "เปิด thread ใน T3 แล้ว"); return; }
+    if (r.opened) { note({ desktop: tr("เปิดในแอป Claude แล้ว", "Opened in the Claude app"), vscode: tr("เปิดใน VS Code แล้ว", "Opened in VS Code") }[r.app] || tr("เปิด thread ใน T3 แล้ว", "Opened in T3")); return; }
     // could not open it where it runs: say why, so a link that stopped working after an app update gets noticed
-    const app = { "t3-code": "T3", "claude-desktop": "แอป Claude" }[r.from] || (/vscode/.test(r.from || "") ? "VS Code" : "");
+    const app = { "t3-code": "T3", "claude-desktop": tr("แอป Claude", "the Claude app") }[r.from] || (/vscode/.test(r.from || "") ? "VS Code" : "");
     // VS Code opens the link in the focused window, so it is tried only with one window open on the job's folder
-    const why = app === "VS Code" ? "เปิดใน VS Code ให้ตรงได้ตอนเปิด VS Code หน้าต่างเดียวที่โฟลเดอร์ของงานนี้"
-      : app ? `เปิดใน ${app} ไม่ได้ (ลิงก์ของแอปอาจเปลี่ยน แจ้งได้ที่ Issues)` : "งานนี้เปิดให้ตรงไม่ได้";
+    const why = app === "VS Code" ? tr("เปิดใน VS Code ให้ตรงได้ตอนเปิด VS Code หน้าต่างเดียวที่โฟลเดอร์ของงานนี้", "VS Code can open it only when a single window is open, on this job's folder.")
+      : app ? tr(`เปิดใน ${app} ไม่ได้ (ลิงก์ของแอปอาจเปลี่ยน แจ้งได้ที่ Issues)`, `Couldn't open it in ${app} (its links may have changed, tell us in Issues).`)
+      : tr("งานนี้เปิดให้ตรงไม่ได้", "This job can't be opened from here.");
     // still open somewhere: go back there. Resuming it again would have two Claudes write one log and lose messages
     if (r.running) {
-      note(app ? `${why} งานนี้ยังเปิดอยู่ กลับไปที่ ${app}` : `งานนี้เปิดอยู่ใน${r.from === "cli" ? " terminal" : "หน้าต่างอื่น"}${r.folder ? ` ที่โฟลเดอร์ ${r.folder}` : ""} กลับไปที่หน้าต่างนั้นได้เลย`);
+      note(app ? tr(`${why} งานนี้ยังเปิดอยู่ กลับไปที่ ${app}`, `${why} The job is still open, so go back to ${app}`)
+        : tr(`งานนี้เปิดอยู่ใน${r.from === "cli" ? " terminal" : "หน้าต่างอื่น"}${r.folder ? ` ที่โฟลเดอร์ ${r.folder}` : ""} กลับไปที่หน้าต่างนั้นได้เลย`,
+          `This job is open in ${r.from === "cli" ? "a terminal" : "another window"}${r.folder ? `, in the folder ${r.folder}` : ""}. Go back to that window`));
       return;
     }
     if (!r.resume) { note(why); return; }
-    try { await navigator.clipboard.writeText(r.resume); note(`${why} คัดลอกคำสั่ง resume ให้แทนแล้ว`); }
-    catch { note(`${why} ใช้คำสั่ง ${r.resume}`); }
-  } catch { note("เปิดไม่ได้ ต้องเปิดหน้านี้ผ่าน server.py"); }
+    try { await navigator.clipboard.writeText(r.resume); note(`${why} ${tr("คัดลอกคำสั่ง resume ให้แทนแล้ว", "The resume command is copied instead")}`); }
+    catch { note(`${why} ${tr("ใช้คำสั่ง", "Run")} ${r.resume}`); }
+  } catch { note(tr("เปิดไม่ได้ ต้องเปิดหน้านี้ผ่าน server.py", "Can't open it. This page has to come from server.py")); }
 }
 
 function sayFor(win, text) {
@@ -813,9 +862,9 @@ function openCard(win, s, keep = false) {
   card.className = keep ? "card pop keep" : "card pop";
   card.dataset.key = s.key || "";
   card.style.setProperty("--c", DOT[seenAs(s)]);
-  card.innerHTML = `<button class="x" type="button" aria-label="ปิด">×</button>
+  card.innerHTML = `<button class="x" type="button" aria-label="${tr("ปิด", "Close")}">×</button>
     <h3>${esc(s.name)}<span>${sayOf(s)}</span></h3>
-    <dl><dt>ทำอยู่</dt><dd class="wrap">${esc(taskText(s.task)) || "-"}</dd><dt>ตัวช่วย</dt><dd>${s.subs ? `${s.subs} ตัว` : "ไม่มี"}</dd><dt>แอป</dt><dd>${esc(s.app) || "-"}</dd><dt>ความจำ</dt><dd>${s.at ? `ใช้ไป ${s.atp}% (${kTok(s.tok)} จาก ${kTok(s.at)})${s.full ? " ใกล้เต็ม" : ""}` : "-"}</dd></dl>
+    <dl><dt>${tr("ทำอยู่", "Doing")}</dt><dd class="wrap">${esc(taskText(s.task)) || "-"}</dd><dt>${tr("ตัวช่วย", "Helpers")}</dt><dd>${s.subs ? tr(`${s.subs} ตัว`, s.subs) : tr("ไม่มี", "None")}</dd><dt>${tr("แอป", "App")}</dt><dd>${esc(s.app) || "-"}</dd><dt>${tr("ความจำ", "Context")}</dt><dd>${s.at ? tr(`ใช้ไป ${s.atp}% (${kTok(s.tok)} จาก ${kTok(s.at)})${s.full ? " ใกล้เต็ม" : ""}`, `${s.atp}% used (${kTok(s.tok)} of ${kTok(s.at)})${s.full ? ", nearly full" : ""}`) : "-"}</dd></dl>
     <button class="go" type="button">${goLabel(s)}</button><div class="msg"></div>`;
   card.querySelector(".x").onclick = e => { e.stopPropagation(); card.remove(); };
   // callout: the card opens beside the orb that was tapped, a leader line follows the orb as it circles

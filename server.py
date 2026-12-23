@@ -59,8 +59,8 @@ def status_json():
             "task": j["label"],               # latest tool call, "Tool: what"
             "age": round(j["age"]),           # seconds since the last log line
             "subs": j["subs"],                # helpers (subagents) working now
-            "stuck": j["stuck"],              # short text when stuck for long, else null
-            "failed": j["failed"],            # short text when an error cut the turn off, else ""
+            "stuck": j["stuck"],              # {"tool", "sec"} when stuck for long, else null
+            "failed": j["failed"],            # which error cut the turn off (agent_log.FAILURES), else ""
             "interrupted": j["interrupted"],  # a person stopped the turn: resting, but not finished
             "context": j["context"],          # percent of the model's full window in use (0 = unknown)
             "tokens": j["tokens"], "window": j["window"],
@@ -140,7 +140,7 @@ def diary_json(want=DIARY_DAYS):
         return {"days": days, "more": more}
 
 
-# ---------- the character this machine was given, its name, and whether it has introduced itself ----------
+# ---------- the character this machine was given, its name, the language, and whether it has introduced itself ----------
 # kept here, not in the browser: every browser and address (pal.localhost, 127.0.0.1) shows the same one
 PAL = Path(__file__).parent / "pal.json"  # not in git
 PAL_ID = re.compile(r"^[a-z]{1,20}$")
@@ -171,6 +171,8 @@ def pal_save(data):
         new["name"] = pal_name(data["name"])
     if data.get("met") is True:
         new["met"] = True
+    if data.get("lang") in ("th", "en"):  # picked in the settings; until then the page follows the browser
+        new["lang"] = data["lang"]
     with pal_lock:
         kept = pal_json()
         merged = {**new, **kept} if data.get("first") else {**kept, **new}
@@ -426,7 +428,7 @@ class Handler(SimpleHTTPRequestHandler):
         info = updater.public()
         tag = str(data.get("tag", ""))
         if not info["available"] or tag != info["latest"]:
-            return self.send_json({"ok": False, "error": "ไม่มีรุ่นใหม่ให้อัปเดต"})
+            return self.send_json({"ok": False, "error": {"why": "none"}})
         err = updater.apply(tag)
         self.send_json({"ok": not err, "error": err})
 

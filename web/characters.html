@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ตัวละคร · P.A.L.</title>
-<meta name="description" content="ตัวละครทั้งห้าของ P.A.L. และท่าของแต่ละสถานะ">
+<title data-en="Characters · P.A.L.">ตัวละคร · P.A.L.</title>
+<script src="/pal.js"></script>
+<script src="lang.js"></script>
+<meta name="description" data-en-content="The five P.A.L. characters and their pose for each status" content="ตัวละครทั้งห้าของ P.A.L. และท่าของแต่ละสถานะ">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tiny-pal.css">
@@ -37,31 +39,30 @@
 </head>
 <body>
 <main>
-  <h1>ตัวละครทั้งห้า</h1>
-  <p class="lead">ของจากอวกาศห้าตัว เนื้อโฮโลแกรมกับสีตามสถานะเหมือนกัน แต่ละตัวมีนิสัยของตัวเอง รูปร่าง แขนขา ตา ท่าขยับ เสียง และคำพูดต่างกันตามนิสัย</p>
+  <h1 data-en="The five characters">ตัวละครทั้งห้า</h1>
+  <p class="lead" data-en="Five things from space, all made of the same hologram, in the same status colors. Each has its own personality, so the shape, arms and legs, eyes, moves, voice and words are different.">ของจากอวกาศห้าตัว เนื้อโฮโลแกรมกับสีตามสถานะเหมือนกัน แต่ละตัวมีนิสัยของตัวเอง รูปร่าง แขนขา ตา ท่าขยับ เสียง และคำพูดต่างกันตามนิสัย</p>
 
-  <h2>ตัวละครของเครื่องนี้</h2>
-  <p class="note">สุ่มครั้งเดียวตอนเปิดใช้ครั้งแรก แล้วอยู่ด้วยกันไปตลอด กดสุ่มใหม่เองได้ ชื่อที่ตั้งไว้ไม่หายเมื่อเปลี่ยนตัว ปุ่มเดียวกันนี้อยู่ในปุ่มตั้งค่าของหน้าหลักด้วย</p>
+  <h2 data-en="The character on this machine">ตัวละครของเครื่องนี้</h2>
+  <p class="note" data-en="Picked at random the first time you open the app, and yours from then on. You can pick another, and a name you gave stays. The same button is in the settings of the main page.">สุ่มครั้งเดียวตอนเปิดใช้ครั้งแรก แล้วอยู่ด้วยกันไปตลอด กดสุ่มใหม่เองได้ ชื่อที่ตั้งไว้ไม่หายเมื่อเปลี่ยนตัว ปุ่มเดียวกันนี้อยู่ในปุ่มตั้งค่าของหน้าหลักด้วย</p>
   <div class="c-mine">
     <div class="c-pod" id="mine"></div>
-    <div><b id="mine-name"></b><span class="note" id="mine-what"></span><br><button type="button" id="again">สุ่มใหม่</button></div>
+    <div><b id="mine-name"></b><span class="note" id="mine-what"></span><br><button type="button" id="again" data-en="Pick another">สุ่มใหม่</button></div>
   </div>
 
-  <h2>ทุกตัว ทุกสถานะ</h2>
+  <h2 data-en="Every character, every status">ทุกตัว ทุกสถานะ</h2>
   <div id="all"></div>
 
-  <p class="note" style="margin-top:32px"><a href="/">หน้าหลัก</a> · <a href="/guide">คู่มือ</a></p>
+  <p class="note" style="margin-top:32px"><a href="/" data-en="Main page">หน้าหลัก</a> · <a href="/guide" data-en="Guide">คู่มือ</a></p>
 </main>
-<script src="/pal.js"></script>
 <script src="bodies.js"></script>
 <script src="tiny-pal.js"></script>
 <script>
 const B = window.tinyPalBodies;
-const STATES = [["work", "ทำงาน"], ["wait", "รอตอบ"], ["done", "เสร็จ"], ["sleep", "พัก"]];
+const STATES = [["work", tr("ทำงาน", "Working")], ["wait", tr("รอตอบ", "Needs a reply")], ["done", tr("เสร็จ", "Done")], ["sleep", tr("พัก", "Resting")]];
 document.getElementById("all").innerHTML = B.CHARACTERS.map(c => `<section class="c-row">
   <h3>${esc(c.name)}<small>${esc(c.kind)}</small></h3>
   <p class="c-trait">${esc(c.trait)}</p>
-  <ul class="c-says">${c.says.map((t, i) => `<li><b>${["เสร็จ", "รอตอบ", "ว่าง"][i]}</b><span>${esc(t)}</span></li>`).join("")}</ul>
+  <ul class="c-says">${c.says.map((t, i) => `<li><b>${tr(["เสร็จ", "รอตอบ", "ว่าง"], ["Done", "Needs a reply", "Resting"])[i]}</b><span>${esc(t)}</span></li>`).join("")}</ul>
   <div class="c-states">${STATES.map(([s, label]) => `<div class="c-pod" style="--k:${BEAM[s]}">${c.draw(s, c.id + s)}<span>${label}</span></div>`).join("")}</div>
 </section>`).join("");
 

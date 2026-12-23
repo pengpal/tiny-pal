@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>P.A.L.</title>
-<meta name="description" content="ดูว่า Claude Code ทุกงานในเครื่องนี้ทำอะไรอยู่ งานไหนเสร็จ งานไหนรอตอบ">
+<script src="/pal.js"></script>
+<script src="lang.js"></script>
+<meta name="description" data-en-content="See what every Claude Code job on this machine is doing: which are done and which need a reply" content="ดูว่า Claude Code ทุกงานในเครื่องนี้ทำอะไรอยู่ งานไหนเสร็จ งานไหนรอตอบ">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tiny-pal.css">
@@ -207,8 +209,8 @@
   </header>
 
   <aside class="col left">
-    <section class="panel alert" id="alert"><h2>ต้องไปดู<span id="alertN">ไม่มี</span></h2><div id="alertBody"></div></section>
-    <section class="panel grow"><h2>งานที่เปิดอยู่<span id="jobsN">0 งาน</span></h2><ul class="jobs" id="jobs"></ul></section>
+    <section class="panel alert" id="alert"><h2 data-en="Needs you">ต้องไปดู<span id="alertN" data-en="None">ไม่มี</span></h2><div id="alertBody"></div></section>
+    <section class="panel grow"><h2 data-en="Open jobs">งานที่เปิดอยู่<span id="jobsN" data-en="0 jobs">0 งาน</span></h2><ul class="jobs" id="jobs"></ul></section>
   </aside>
 
   <main class="mid">
@@ -227,16 +229,15 @@
   </main>
 
   <aside class="col right">
-    <section class="panel"><h2>วันนี้<span class="hint" tabindex="0" data-tip="เวลาที่ AI ทำงานวันนี้ นับตามนาฬิกา งานที่ทำพร้อมกันนับครั้งเดียว วงเต็มเมื่อครบ 8 ชั่วโมง" aria-label="เกี่ยวกับวันนี้"></span></h2>
+    <section class="panel"><h2 data-en="Today">วันนี้<span class="hint" tabindex="0" data-en-tip="How long AI has worked today, by the clock: jobs running at the same time count once. The ring is full at 8 hours" data-tip="เวลาที่ AI ทำงานวันนี้ นับตามนาฬิกา งานที่ทำพร้อมกันนับครั้งเดียว วงเต็มเมื่อครบ 8 ชั่วโมง" data-en-label="About today" aria-label="เกี่ยวกับวันนี้"></span></h2>
       <div class="today"><svg viewBox="0 0 120 120" id="ring"></svg><div class="stats" id="stats"></div></div>
       <p class="mood-line" id="mood"></p>
     </section>
-    <section class="panel grow"><h2>ล่าสุด<span class="hint" tabindex="0" data-tip="สิ่งที่ AI เพิ่งทำ ใหม่อยู่บน ใต้เส้นประคือเวลาเริ่มและหยุดของแต่ละงานวันนี้" aria-label="เกี่ยวกับล่าสุด"></span></h2><ul class="feed" id="feed"><li class="none"><p class="empty">รอดูว่า AI ทำอะไรต่อ</p></li></ul></section>
+    <section class="panel grow"><h2 data-en="Latest">ล่าสุด<span class="hint" tabindex="0" data-en-tip="What the AI just did, newest on top. Below the dashed line are the start and stop times of today's jobs" data-tip="สิ่งที่ AI เพิ่งทำ ใหม่อยู่บน ใต้เส้นประคือเวลาเริ่มและหยุดของแต่ละงานวันนี้" data-en-label="About the latest" aria-label="เกี่ยวกับล่าสุด"></span></h2><ul class="feed" id="feed"><li class="none"><p class="empty" data-en="Waiting for the AI's next step">รอดูว่า AI ทำอะไรต่อ</p></li></ul></section>
   </aside>
 
-  <section class="panel time"><h2>วันนี้ทำอะไรตอนไหน<span class="tl-tools"><button type="button" class="tl-more" id="tlMore" hidden></button><span class="hint" tabindex="0" data-tip="แถบคือช่วงที่ AI ทำงาน แถบสว่างคืองานที่ยังเปิดอยู่ แถวบนสุดรวมทุกโปรเจค เส้นขาวคือตอนนี้ กดแถบของงานที่เปิดอยู่เพื่อดูการ์ด" aria-label="เกี่ยวกับไทม์ไลน์"></span></span></h2><div class="tl" id="timeline"></div></section>
+  <section class="panel time"><h2 data-en="What ran when today">วันนี้ทำอะไรตอนไหน<span class="tl-tools"><button type="button" class="tl-more" id="tlMore" hidden></button><span class="hint" tabindex="0" data-en-tip="A bar is a stretch of AI work, and a bright bar is a job that is still open. The top row is all projects together. The white line is now. Click the bar of an open job to see its card" data-tip="แถบคือช่วงที่ AI ทำงาน แถบสว่างคืองานที่ยังเปิดอยู่ แถวบนสุดรวมทุกโปรเจค เส้นขาวคือตอนนี้ กดแถบของงานที่เปิดอยู่เพื่อดูการ์ด" data-en-label="About the timeline" aria-label="เกี่ยวกับไทม์ไลน์"></span></span></h2><div class="tl" id="timeline"></div></section>
 </div>
-<script src="/pal.js"></script>
 <script src="bodies.js"></script>
 <script src="tiny-pal.js"></script>
 <script src="qa.js"></script>
@@ -248,13 +249,13 @@
 const $ = id => document.getElementById(id);
 document.querySelectorAll(".hint").forEach(h => h.innerHTML = icon("info"));
 const COLOR = DOT; // one set of state colours, from tiny-pal.js
-const fmt = sec => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} ชม. ${m % 60} นาที` : `${m} นาที`; };
+const fmt = sec => { const m = Math.round(sec / 60); return m >= 60 ? tr(`${Math.floor(m / 60)} ชม. ${m % 60} นาที`, `${Math.floor(m / 60)} h ${m % 60} min`) : `${m} ${tr("นาที", "min")}`; };
 
 function tickClock() {
   const d = new Date();
   $("clock").textContent = d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false });
   const wide = innerWidth > 1180;
-  $("date").textContent = `${d.toLocaleDateString("th-TH", { weekday: "long" }).replace(/^วัน/, "")} ${d.toLocaleDateString("th-TH", wide ? { day: "numeric", month: "long", year: "numeric" } : { day: "numeric", month: "short", year: "2-digit" })}`;
+  $("date").textContent = `${d.toLocaleDateString(LOCALE, { weekday: "long" }).replace(/^วัน/, "")} ${d.toLocaleDateString(LOCALE, wide ? { day: "numeric", month: "long", year: "numeric" } : { day: "numeric", month: "short", year: "2-digit" })}`;
 }
 tickClock(); setInterval(tickClock, 10000);
 
@@ -268,8 +269,8 @@ function logChanges(list) {
     seen.set(p.key, sig);
     if (was === sig) continue;
     let what;
-    if (p.st === "waiting") what = `${mark("waiting")}${sayOf(p)}อยู่`;
-    else if (p.st === "done") what = `${mark("done")}เสร็จแล้ว`;
+    if (p.st === "waiting") what = `${mark("waiting")}${sayOf(p)}${tr("อยู่", "")}`;
+    else if (p.st === "done") what = `${mark("done")}${tr("เสร็จแล้ว", "Done")}`;
     else if (p.st === "working" && p.task) {
       what = taskHTML(p.task);
     } else continue;
@@ -282,7 +283,7 @@ function drawFeed() {
   const row = (f, cls) => `<li class="${cls}"><time>${f.t}</time><span class="what">${f.what}</span>${f.who ? `<span class="who">${esc(f.who)}</span>` : ""}</li>`;
   const live = feed.map(f => row(f, f.fresh ? "new" : "")).join("");
   const past = history.map(f => row(f, "past")).join("");
-  $("feed").innerHTML = live + (live && past ? '<li class="sep" aria-hidden="true"></li>' : "") + past || '<li class="none"><p class="empty">รอดูว่า AI ทำอะไรต่อ</p></li>';
+  $("feed").innerHTML = live + (live && past ? '<li class="sep" aria-hidden="true"></li>' : "") + past || `<li class="none"><p class="empty">${tr("รอดูว่า AI ทำอะไรต่อ", "Waiting for the AI's next step")}</p></li>`;
   feed.forEach(f => f.fresh = false);
 }
 
@@ -292,31 +293,32 @@ window.onLive = (_people, detail) => {
   const openSig = list.filter(p => p.st !== "sleeping").map(p => p.key).sort().join();
   if (openSig !== lastOpen) { lastOpen = openSig; drawTimeline(); } // which bars are lit follows the live jobs, not the 30 s day poll
   const count = st => list.filter(p => seenAs(p) === st).length;
-  $("status").innerHTML = [["working", "กำลังทำ"], ["waiting", "รอคน"], ...(count("trouble") ? [["trouble", "น่าไปดู"]] : []), ["done", "เพิ่งเสร็จ"], ["sleeping", "พัก"]].map(([st, label]) =>
-    `<span class="st" aria-label="${label} ${count(st)} งาน"><b>${mark(st)}${count(st)}</b><small>${label}</small></span>`).join("");
-  $("jobsN").textContent = `${list.length} งาน`;
+  $("status").innerHTML = [["working", SAY.working], ["waiting", tr("รอคน", "Waiting")], ...(count("trouble") ? [["trouble", SAY.trouble]] : []), ["done", SAY.done], ["sleeping", SAY.sleeping]].map(([st, label]) =>
+    `<span class="st" aria-label="${label} ${tr(`${count(st)} งาน`, nOf(count(st), "job"))}"><b>${mark(st)}${count(st)}</b><small>${label}</small></span>`).join("");
+  $("jobsN").textContent = tr(`${list.length} งาน`, nOf(list.length, "job"));
   const busy = list.filter(p => seenAs(p) !== "sleeping"), rest = list.filter(p => seenAs(p) === "sleeping");
   const row = p => { return `<li data-key="${esc(p.key)}">
       ${mark(seenAs(p))}<b title="${esc(p.name)}">${esc(p.name)}</b>
-      <small>${p.subs ? `<span class="sub" data-tip="ตัวช่วย ${p.subs} ตัว">${icon("agent")}${p.subs}</span>` : ""}${p.full ? `<span class="sub" data-tip="ความจำใช้ไป ${p.atp}%">${p.atp}%</span>` : ""}</small>
+      <small>${p.subs ? `<span class="sub" data-tip="${tr(`ตัวช่วย ${p.subs} ตัว`, nOf(p.subs, "helper"))}">${icon("agent")}${p.subs}</span>` : ""}${p.full ? `<span class="sub" data-tip="${tr("ความจำใช้ไป", "Context used:")} ${p.atp}%">${p.atp}%</span>` : ""}</small>
       <span class="task">${p.task ? taskHTML(p.task) : "-"}</span></li>`; };
   const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${esc(p.name)}</b><small></small></li>`;
-  $("jobs").innerHTML = !list.length ? '<p class="empty">ไม่มีงานเปิดอยู่</p>'
-    : busy.map(row).join("") + (rest.length ? `<li class="rest-head">พัก ${rest.length}</li>` + rest.map(restRow).join("") : "");
+  $("jobs").innerHTML = !list.length ? `<p class="empty">${tr("ไม่มีงานเปิดอยู่", "No open jobs")}</p>`
+    : busy.map(row).join("") + (rest.length ? `<li class="rest-head">${SAY.sleeping} ${rest.length}</li>` + rest.map(restRow).join("") : "");
   const waits = list.filter(p => p.st === "waiting").sort((a, b) => b.age - a.age), clash = window.tinyPalConflicts || [], stuck = list.filter(p => (p.stuck || p.failed) && p.st !== "waiting"), full = list.filter(p => p.full);
   const config = window.tinyPalConfig || [];
   const n = waits.length + stuck.length + clash.length + full.length + config.length;
   $("alert").classList.toggle("on", n > 0);
-  $("alertN").textContent = n ? `${n} เรื่อง` : "ไม่มี";
+  $("alertN").textContent = n ? tr(`${n} เรื่อง`, nOf(n, "thing")) : tr("ไม่มี", "None");
   // a conflict: two or more open jobs edited the same file lately; the button opens the one that edited it last
-  const clashRow = c => `<div class="ask"><span title="${esc(c.path)}">แก้ ${esc(c.file)} ชนกัน<small>${esc(c.names.join(" กับ "))}</small></span><button type="button" data-key="${esc(c.keys[0])}">ไปดู</button></div>`;
-  const stuckRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${esc(p.trouble)}</small></span><button type="button" data-key="${esc(p.key)}">ไปดู</button></div>`;
-  const fullRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>ความจำใกล้เต็ม ใช้ไป ${p.atp}% สั่ง /compact ได้</small></span><button type="button" data-key="${esc(p.key)}">ไปดู</button></div>`;
+  const clashRow = c => `<div class="ask"><span title="${esc(c.path)}">${tr(`แก้ ${esc(c.file)} ชนกัน`, `Clash on ${esc(c.file)}`)}<small>${esc(c.names.join(tr(" กับ ", " and ")))}</small></span><button type="button" data-key="${esc(c.keys[0])}">${tr("ไปดู", "View")}</button></div>`;
+  const stuckRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${esc(p.trouble)}</small></span><button type="button" data-key="${esc(p.key)}">${tr("ไปดู", "View")}</button></div>`;
+  const fullRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${tr(`ความจำใกล้เต็ม ใช้ไป ${p.atp}% สั่ง /compact ได้`, `Nearly out of context, ${p.atp}% used. You can run /compact`)}</small></span><button type="button" data-key="${esc(p.key)}">${tr("ไปดู", "View")}</button></div>`;
   // a setting in config.json the server could not use: nothing to open, so no button, and the text wraps
-  const configRow = (c, i, all) => `<div class="ask cfg"><span>${c.kind === "unreadable" ? "อ่าน config.json ไม่ได้" : `config.json: ${esc(c.key)}`}<small>${
-    c.kind === "unreadable" ? `${c.line ? `ดูแถวบรรทัด ${c.line} ` : ""}มักเป็นเครื่องหมาย , หรือ " ที่ขาดหรือเกิน ตอนนี้ใช้ค่าตั้งต้น และหยุดเช็กรุ่นใหม่ไว้ก่อน`
-    : c.kind === "unknown" ? (c.near ? `ไม่มีค่านี้ หมายถึง ${esc(c.near)} หรือเปล่า` : "ไม่มีค่านี้ ลบออกได้")
-    : `ใส่ค่าไม่ถูก ${c.key === "update" ? "ใช้ได้แค่" : "ตัวอย่างที่ถูก"} ${esc(c.example)}${c.key === "update" ? " ตอนนี้หยุดเช็กรุ่นใหม่ไว้ก่อน" : ""}`}${i === all.length - 1 ? "<br>แก้แล้วเปิด server ใหม่" : ""}</small></span></div>`;
+  const configRow = (c, i, all) => `<div class="ask cfg"><span>${c.kind === "unreadable" ? tr("อ่าน config.json ไม่ได้", "Can't read config.json") : `config.json: ${esc(c.key)}`}<small>${
+    c.kind === "unreadable" ? tr(`${c.line ? `ดูแถวบรรทัด ${c.line} ` : ""}มักเป็นเครื่องหมาย , หรือ " ที่ขาดหรือเกิน ตอนนี้ใช้ค่าตั้งต้น และหยุดเช็กรุ่นใหม่ไว้ก่อน`, `${c.line ? `Look near line ${c.line}. ` : ""}It is often a missing or extra , or ". The defaults are used for now, and the check for new versions is paused`)
+    : c.kind === "unknown" ? (c.near ? tr(`ไม่มีค่านี้ หมายถึง ${esc(c.near)} หรือเปล่า`, `There is no such setting. Did you mean ${esc(c.near)}?`) : tr("ไม่มีค่านี้ ลบออกได้", "There is no such setting. You can delete it"))
+    : tr(`ใส่ค่าไม่ถูก ${c.key === "update" ? "ใช้ได้แค่" : "ตัวอย่างที่ถูก"} ${esc(c.example)}${c.key === "update" ? " ตอนนี้หยุดเช็กรุ่นใหม่ไว้ก่อน" : ""}`,
+        `This value doesn't work. ${c.key === "update" ? "It can only be" : "A working example:"} ${esc(c.example)}${c.key === "update" ? ". The check for new versions is paused for now" : ""}`)}${i === all.length - 1 ? `<br>${tr("แก้แล้วเปิด server ใหม่", "Fix it and restart the server")}` : ""}</small></span></div>`;
   $("alertBody").innerHTML = n ? waits.map(p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${sayOf(p)}</small></span><button type="button" data-key="${esc(p.key)}">${goLabel(p)}</button></div>`).join("") + stuck.map(stuckRow).join("") + clash.map(clashRow).join("") + full.map(fullRow).join("") + config.map(configRow).join("") + '<div class="msg" id="alertMsg"></div>' : "";
   markJobRow();
 };
@@ -348,18 +350,18 @@ function drawToday(d) {
     <circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="8" opacity=".12"/>
     <circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="8" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 60 60)" style="filter:drop-shadow(0 0 4px #00E5FF)"/>
     <text x="60" y="60" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="24" fill="#fff">${hours.toFixed(1)}</text>
-    <text x="60" y="78" text-anchor="middle" font-family="Anuphan" font-size="11" fill="#7FA8BF">ชั่วโมง</text>`;
+    <text x="60" y="78" text-anchor="middle" font-family="Anuphan" font-size="11" fill="#7FA8BF">${tr("ชั่วโมง", "hours")}</text>`;
   const stat = (label, n) => `<div><b>${n}</b><span>${label}</span></div>`;
-  $("stats").innerHTML = stat("งาน", d.sessions.length) + stat("ครั้งที่ใช้เครื่องมือ", d.tools) + stat("โปรเจค", d.places.length);
-  $("start").textContent = d.carried ? "ทำต่อจากเมื่อคืน" : d.first ? `เริ่มงาน ${d.first}` : "ยังไม่เริ่มงานวันนี้";
+  $("stats").innerHTML = stat(tr("งาน", d.sessions.length === 1 ? "job" : "jobs"), d.sessions.length) + stat(tr("ครั้งที่ใช้เครื่องมือ", "tool calls"), d.tools) + stat(tr("โปรเจค", d.places.length === 1 ? "project" : "projects"), d.places.length);
+  $("start").textContent = d.carried ? tr("ทำต่อจากเมื่อคืน", "On from last night") : d.first ? tr(`เริ่มงาน ${d.first}`, `Started ${d.first}`) : tr("ยังไม่เริ่มงานวันนี้", "Not started yet today");
   // history lines for the log: start and stop of each job today, newest first (a job still running has no stop)
   const mins = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
   const nowM = mins(new Date().toTimeString().slice(0, 5));
   const ev = [];
   d.sessions.forEach(s => {
-    const began = s.carried ? "ทำต่อจากเมื่อคืน" : "เริ่มงาน";  // carried: at work across midnight, not a start
+    const began = s.carried ? tr("ทำต่อจากเมื่อคืน", "On from last night") : tr("เริ่มงาน", "Started");  // carried: at work across midnight, not a start
     ev.push({ t: s.from, what: `<span class="verb" data-tip="${began}">${icon("start", began)}</span>${esc(s.name)}`, who: "" });
-    if (nowM - mins(s.to) > 5 && s.to !== s.from) ev.push({ t: s.to, what: `<span class="verb dim" data-tip="หยุด">${icon("stop", "หยุด")}</span>${esc(s.name)}`, who: "" });
+    if (nowM - mins(s.to) > 5 && s.to !== s.from) ev.push({ t: s.to, what: `<span class="verb dim" data-tip="${tr("หยุด", "Stopped")}">${icon("stop", tr("หยุด", "Stopped"))}</span>${esc(s.name)}`, who: "" });
   });
   history = ev.sort((a, b) => b.t.localeCompare(a.t)).slice(0, 20);
   drawFeed();
@@ -386,7 +388,7 @@ function drawTimeline() {
   const merged = [];
   for (const [a, b] of spans) { const last = merged[merged.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else merged.push([a, b]); }
   const hm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-  const allRow = merged.length ? `<span class="tl-name all"><b>รวม</b><small>${fmt(d.wall ?? d.active)}</small></span><div class="tl-track all">${merged.map(([a, b]) => bar(hm(a), hm(b), `title="${hm(a)}–${hm(b)}"`)).join("")}${nowLine}</div>` : "";
+  const allRow = merged.length ? `<span class="tl-name all"><b>${tr("รวม", "All")}</b><small>${fmt(d.wall ?? d.active)}</small></span><div class="tl-track all">${merged.map(([a, b]) => bar(hm(a), hm(b), `title="${hm(a)}–${hm(b)}"`)).join("")}${nowLine}</div>` : "";
   const rows = shown.map(p => {
     const jobs = d.sessions.filter(s => s.place === p.place);
     const bars = jobs.flatMap(s => (s.spans || [[s.from, s.to]]).map(([a, b]) =>
@@ -394,11 +396,11 @@ function drawTimeline() {
     return `<span class="tl-name"><b title="${esc(p.place)}">${esc(p.place)}</b><small>${fmt(p.active)}</small></span><div class="tl-track">${bars}${nowLine}</div>`;
   }).join("");
   // tools' own sessions (claude-mem observer and the like): one quiet line, not counted above
-  const bg = (d.background || []).map(b => `${esc(b.background === "headless" ? "สคริปต์" : b.background)} ${b.sessions} งาน ${fmt(b.active)}`).join(" · ");
-  const bgRow = bg ? `<span class="tl-name"><small title="งานที่เครื่องมือรันเอง ไม่ได้นับรวมด้านบน">เบื้องหลัง: ${bg}</small></span><span></span>` : "";
+  const bg = (d.background || []).map(b => `${esc(b.background === "headless" ? tr("สคริปต์", "scripts") : b.background)} ${tr(`${b.sessions} งาน`, nOf(b.sessions, "job"))} ${fmt(b.active)}`).join(" · ");
+  const bgRow = bg ? `<span class="tl-name"><small title="${tr("งานที่เครื่องมือรันเอง ไม่ได้นับรวมด้านบน", "Jobs that tools run by themselves, not counted above")}">${tr("เบื้องหลัง", "Background")}: ${bg}</small></span><span></span>` : "";
   const ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24];
   const axis = `<span></span><div class="tl-axis">${ticks.map(h => `<span class="${h === 0 ? "first" : h === 24 ? "last" : ""}" style="left:${h / 24 * 100}%">${String(h).padStart(2, "0")}:00</span>`).join("")}<span class="now-t" style="left:${nowPct}%">${hm(nowM)}</span></div>`;
-  $("timeline").innerHTML = rows ? allRow + rows + bgRow + axis : '<p class="empty">วันนี้ยังไม่มีงาน</p>';
+  $("timeline").innerHTML = rows ? allRow + rows + bgRow + axis : `<p class="empty">${tr("วันนี้ยังไม่มีงาน", "No jobs yet today")}</p>`;
   // the time now stays inside the track, and an hour it would touch is hidden (measured, so any width works)
   const ax = $("timeline").querySelector(".tl-axis"), nowT = ax?.querySelector(".now-t");
   if (nowT) {
@@ -410,7 +412,7 @@ function drawTimeline() {
   // more projects than fit: a button shows them all (remembered on this browser)
   const more = $("tlMore"), hidden = places.length - Math.min(places.length, limit);
   more.hidden = hidden <= 0;
-  more.innerHTML = tlAll ? `ย่อ ${icon("up")}` : `อีก ${hidden} โปรเจค ${icon("down")}`;
+  more.innerHTML = tlAll ? `${tr("ย่อ", "Show less")} ${icon("up")}` : `${tr(`อีก ${hidden} โปรเจค`, `${hidden} more`)} ${icon("down")}`;
   more.setAttribute("aria-expanded", String(tlAll));
 }
 $("tlMore").onclick = () => { tlAll = !tlAll; try { localStorage.setItem("tinyPal.timelineAll", tlAll ? "1" : "0"); } catch {} drawTimeline(); };
@@ -429,7 +431,7 @@ if (document.fullscreenEnabled) {
   fsBtn.hidden = false;
   fsBtn.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
   const paintFs = () => {
-    const on = !!document.fullscreenElement, tip = on ? "ออกจากเต็มจอ (Esc)" : "เต็มจอ ซ่อนแถบเบราว์เซอร์";
+    const on = !!document.fullscreenElement, tip = on ? tr("ออกจากเต็มจอ (Esc)", "Leave full screen (Esc)") : tr("เต็มจอ ซ่อนแถบเบราว์เซอร์", "Full screen, without the browser bar");
     fsBtn.innerHTML = icon(on ? "shrink" : "expand");
     fsBtn.dataset.tip = tip; fsBtn.setAttribute("aria-label", tip);
   };
