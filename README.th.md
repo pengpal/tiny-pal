@@ -30,6 +30,8 @@ Install tiny-pal on this machine by following https://raw.githubusercontent.com/
 ต้องมี Python 3.9 ขึ้นไป และ Claude Code ในเครื่องเดียวกัน จอลอยต้องใช้ Chrome หรือ Edge ถ้าติดตั้งไว้แล้ว ใช้ประโยคเดิมนี้อัปเดตได้ อยากดูก่อนว่า Claude จะทำอะไรบ้าง อ่าน [INSTALL.md](INSTALL.md) หรือ[ติดตั้งเอง](#ติดตั้งเอง)
 
 > [!NOTE]
+> P.A.L. เห็นเฉพาะงานของ Claude Code ที่รันในเครื่องนี้ แชทธรรมดาในแอป Claude, Claude Code บนเว็บ (claude.ai/code) และ AI ตัวอื่น เช่น Codex หรือ Cursor จะไม่ขึ้น
+>
 > แอปมีภาษาไทยกับอังกฤษ เปิดครั้งแรกใช้ภาษาตามเบราว์เซอร์ เปลี่ยนได้ในตั้งค่า
 >
 > แนะนำให้ใช้บนคอมพิวเตอร์ หน้าจอออกแบบมาสำหรับจอคอม ไม่ใช่มือถือ
@@ -220,9 +222,9 @@ extension ของ VS Code ไม่ต้องอ่านไฟล์เพ�
 
 | ลองถึงไหน | กับอะไร |
 |---|---|
-| **ใช้จริงแล้ว** | macOS กับ Claude Code ใน terminal, T3 Code และแท็บ Code ของแอป Claude (Desktop) |
+| **ใช้จริงแล้ว** | macOS กับ Claude Code ใน T3 Code และแท็บ Code ของแอป Claude (Desktop) |
 | **ผ่านแค่เทสต์อัตโนมัติ** | Windows และ Linux |
-| **ยังไม่ได้ลอง** | VS Code, JetBrains และแอปอื่นอย่าง Orca · จอลอยใน Edge · สถานะรอกดอนุญาตกับคำขอจริง · ปุ่มอัปเดตกับ release จริง |
+| **ยังไม่ได้ลอง** | Claude Code ใน terminal, VS Code, JetBrains และแอปอื่นอย่าง Orca · จอลอยใน Edge · สถานะรอกดอนุญาตกับคำขอจริง · ปุ่มอัปเดตกับ release จริง |
 
 ถ้าใช้อย่างอื่นนอกจากแถวแรก อาจใช้ไม่ได้ ช่วย[บอกผลที่ลอง](https://github.com/pspapleng/tiny-pal/issues/new?template=tried.yml)หน่อยนะ ทั้งที่ใช้ได้และใช้ไม่ได้
 

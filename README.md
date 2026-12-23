@@ -30,6 +30,8 @@ Install tiny-pal on this machine by following https://raw.githubusercontent.com/
 You need Python 3.9 or newer, and Claude Code on the same machine. The floating window needs Chrome or Edge. The same line also updates an existing install. To see the steps first, read [INSTALL.md](INSTALL.md), or [install it yourself](#install-it-yourself).
 
 > [!NOTE]
+> P.A.L. sees only Claude Code jobs that run on this machine. It doesn't show regular chats in the Claude app, Claude Code on the web (claude.ai/code), or other AI agents such as Codex or Cursor.
+>
 > The app speaks English and Thai. It follows your browser's language at first, and you can change it in settings.
 >
 > Best used on a desktop or laptop computer. The layout is made for a computer screen, not a phone.
@@ -220,9 +222,9 @@ For the VS Code extension it reads nothing extra. The button opens the session's
 
 | How far | Where |
 |---|---|
-| **Used for real** | macOS, with Claude Code in the terminal, in T3 Code, and in the Code tab of the Claude desktop app |
+| **Used for real** | macOS, with Claude Code in T3 Code and in the Code tab of the Claude desktop app |
 | **Automated tests only** | Windows and Linux |
-| **Not tried yet** | VS Code, JetBrains and other apps such as Orca · the floating window in Edge · the "waiting for permission" state with a real request · the update button with a real release |
+| **Not tried yet** | Claude Code in the terminal, VS Code, JetBrains and other apps such as Orca · the floating window in Edge · the "waiting for permission" state with a real request · the update button with a real release |
 
 If you use something that isn't in the first row, it may not work. Please [tell us how it went](https://github.com/pspapleng/tiny-pal/issues/new?template=tried.yml), whether it worked or not.
 

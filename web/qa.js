@@ -206,7 +206,7 @@ const QA = (() => {
     { cat: "pal", q: tr("ส่งข้อมูลออกนอกเครื่องไหม", "Does data leave this machine?"), pri: () => 0,
       a: () => [tr("ไม่ส่ง หน้านี้เปิดได้แค่ในเครื่อง ที่ออกนอกเครื่องมีแค่เช็กรุ่นใหม่บน GitHub ชั่วโมงละครั้ง กับโหลดฟอนต์จาก Google Fonts ไม่มีข้อมูลจาก log ติดไป", "No. This page opens only on this machine. Two things go out: a check for a new version on GitHub once an hour, and the fonts from Google Fonts. Nothing from the logs goes with them"), "done"] },
     { cat: "pal", q: tr("เห็นงานจากที่ไหนบ้าง", "Which apps can you see?"), pri: () => 0,
-      a: () => [tr(`เห็นทุกงานในเครื่องนี้ ${TESTED_WITH}`, `I can see every job on this machine. ${TESTED_WITH}`), "done"] },
+      a: () => [tr(`เห็นทุกงานของ Claude Code ในเครื่องนี้ ${TESTED_WITH}`, `I can see every Claude Code job on this machine. ${TESTED_WITH}`), "done"] },
     { cat: "pal", q: tr("สีลูกแสงแปลว่าอะไร", "What do the light colors mean?"), pri: () => 0,
       a: () => [tr("หนึ่งลูกคือหนึ่งงาน เขียวกำลังทำ ส้มรอตอบหรือรอกดอนุญาต เหลืองเพิ่งเสร็จ ม่วงหม่นพักอยู่ ประกายเล็ก ๆ ที่วนรอบคือตัวช่วย กดลูกแสงเพื่อดูรายละเอียดของงานนั้น", "One light is one job. Green is working, orange needs a reply or permission, yellow just finished, and dim purple is resting. The small sparks around a light are its helpers. Click a light to see that job"), "done"] },
     { cat: "pal", q: tr("หน้าแต่ละแบบแปลว่าอะไร", "What do the faces mean?"), pri: () => 0,
