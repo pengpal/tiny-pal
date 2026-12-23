@@ -8,41 +8,55 @@
 
 [Install](#install) · [How to read it](#how-to-read-it) · [Settings](#settings) · [Updates](#updates) · [Privacy](#privacy) · [ภาษาไทย](README.th.md)
 
-<img src="docs/main.webp" alt="The main page: one job is waiting for an answer, so the character turns orange and shows a button that opens it" width="100%">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/story-still.webp">
+  <img src="docs/story.webp" alt="The character is blue while three jobs run. One job stops to ask a question, so it turns orange and shows a button. A click opens the job, and it turns blue again" width="100%">
+</picture>
 
 </div>
 
 <br>
 
-P.A.L. (Personal Agent Lookout) watches every Claude Code session on your machine and tells you which one is waiting for an answer, which just finished, and which is stuck.
+You open a few Claude Code jobs, go do something else, and come back to find that one stopped long ago to ask you a question. P.A.L. (Personal Agent Lookout) watches them all and calls you when one needs you.
+
+## Install
+
+Paste this into Claude Code:
+
+```text
+Install tiny-pal on this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md
+```
+
+You need Python 3.9 or newer, and Claude Code on the same machine. The floating window needs Chrome or Edge. The same line also updates an existing install. To see the steps first, read [INSTALL.md](INSTALL.md), or [install it yourself](#install-it-yourself).
 
 > [!NOTE]
 > The app's screens and the character's lines are in Thai for now.
 
 ## Features
 
-- **Every job on one page:** the open jobs, today's working time, and a timeline for each project.
-- **Floating window:** P.A.L. stays on top of your other apps, in a window you can resize.
-- **Alerts:** a sound when a job needs you, gets stuck, edits the same file as another job, or is nearly out of context. Pop-ups are optional. Close the page and P.A.L. goes quiet.
-- **One click to the job:** opens the job in T3 Code, the Claude desktop app or VS Code, or tells you where the job is open.
-- **Break reminders:** a short break after every hour you keep typing, and a nudge to stop after 8 hours of AI work.
-- **Five characters:** you get one at random. Change it or give it a name in settings.
+- **Every job on one page,** with today's working time and a timeline for each project.
+- **A floating window** that stays on top of your other apps.
+- **A sound when a job needs you.** Close the page and P.A.L. goes quiet.
+- **One click to the job** in T3 Code, the Claude desktop app or VS Code.
+- **Break reminders** after every hour you keep typing.
+
+<img src="docs/main.webp" alt="The main page: one job is waiting for an answer, so the character turns orange and shows a button that opens it" width="100%">
 
 <img src="docs/floating.webp" alt="The floating window in three sizes: the largest one also lists the open jobs" width="100%">
 
-## Install
+## Meet the five
 
-**You need** Python 3.9 or newer, and Claude Code on the same machine. The floating window needs Chrome or Edge.
+You get one at random the first time. Change it or give it a name in settings.
 
-### Let Claude install it
+<div align="center">
 
-Paste this into Claude Code. The steps it follows are in [INSTALL.md](INSTALL.md). The same line also updates an existing install.
+<img src="docs/characters.webp" alt="The five characters: a nebula, a UFO, a moon, a star and a rock" width="100%">
 
-```text
-Install tiny-pal on this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md
-```
+**Nebby** the nebula · **Blip** the UFO · **Moonmoon** the moon · **Nova** the star · **Pebble** the space rock
 
-### Install it yourself
+</div>
+
+## Install it yourself
 
 ```sh
 git clone https://github.com/pspapleng/tiny-pal.git
@@ -86,8 +100,6 @@ Each orb circling the character is one job. The character takes the color of wha
 - **Floating window:** click the overlapping-windows icon at the top right of the main page.
 - **Guide** `/guide` explains the character, sounds and limits (in Thai).
 - **In a terminal:** `python3 agent_log.py` prints the open jobs once.
-
-<img src="docs/characters.webp" alt="The five characters: a nebula, a UFO, a moon, a star and a rock" width="100%">
 
 ## Settings
 
