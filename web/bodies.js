@@ -14,8 +14,8 @@
       <path d="M${x + 2.5},${y - 7} Q${x + 2.5},${y - 3} ${x + 6.5},${y - 3} Q${x + 2.5},${y - 3} ${x + 2.5},${y + 1} Q${x + 2.5},${y - 3} ${x - 1.5},${y - 3} Q${x + 2.5},${y - 3} ${x + 2.5},${y - 7} Z" fill="#fff"/>
       <circle cx="${x - 3}" cy="${y + 4}" r="1.6" fill="#FFF6B0"/>`,
     // eyes half shut under a heavy lid that hangs down at the outer corner (a flat lid looks cross)
-    sleepy: (x, y) => { const d = x < 80 ? -1 : 1; return `<path d="M${x - d * 6.5},${y - 1} Q${x},${y - 3} ${x + d * 7},${y + 2} Q${x + d * 5},${y + 7} ${x},${y + 6.5} Q${x - d * 6},${y + 6} ${x - d * 6.5},${y - 1} Z" fill="${INK}"/><circle cx="${x + 1}" cy="${y + 2.4}" r="1.6" fill="#fff"/>
-      <path d="M${x - d * 7.5},${y - 1} Q${x},${y - 4} ${x + d * 8.5},${y + 2.5}" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`; },
+    sleepy: (x, y) => { const d = x < 80 ? -1 : 1; return `<path d="M${x - d * 6.5},${y - .5} Q${x},${y - 3.5} ${x + d * 6.5},${y + 1} Q${x + d * 6},${y + 8} ${x},${y + 8} Q${x - d * 6},${y + 8} ${x - d * 6.5},${y - .5} Z" fill="${INK}"/><circle cx="${x + 1.8}" cy="${y + 1.8}" r="2" fill="#fff"/><circle cx="${x - 2.4}" cy="${y + 5}" r="1.1" fill="#7FF3FF"/>
+      <path d="M${x - 5},${y - 6.5} Q${x},${y - 9} ${x + 5},${y - 6}" stroke="${INK}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".6"/>`; },
     // small bead eyes
     bead: (x, y) => `<ellipse cx="${x}" cy="${y + 1}" rx="3.6" ry="4.6" fill="${INK}"/><circle cx="${x + 1.2}" cy="${y - .6}" r="1.3" fill="#fff"/>`,
     // round eyes glancing up and aside, curious
@@ -67,7 +67,9 @@
     wow: [LOOKS.sparkle(67, 100), LOOKS.sparkle(93, 100), openSmile, ""],
     search: [lookAt(67, 2.4, -2.4), lookAt(93, 2.4, -2.4), `<ellipse cx="80" cy="112" rx="2.8" ry="3.2" fill="${INK}"/>`, ""],
     mellow: [softJoy(67), softJoy(93), `<path d="M75,110 Q80,115 85,110" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`, ""],
-    drowsy: [LOOKS.sleepy(67, 100), LOOKS.sleepy(93, 100), MOUTHS.small, ""],
+    yawn: [`<path d="M61,99.5 Q67,95 73,99.5" stroke="${INK}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`, LOOKS.sleepy(93, 99), `<ellipse cx="80" cy="111" rx="4.6" ry="5.6" fill="${INK}"/><ellipse cx="80" cy="114" rx="2.8" ry="1.8" fill="#FF7FB8"/>`, `<path d="M102,101 q3.4,4.4 0,6.4 q-3.4,-2 0,-6.4 Z" fill="#BFF4FF"/>`],
+    hope: [...EYES.map(x => `<ellipse cx="${x}" cy="100" rx="8" ry="9.5" fill="${INK}"/><circle cx="${x + 2.4}" cy="95.6" r="3.2" fill="#fff"/><circle cx="${x - 2.8}" cy="104" r="1.7" fill="#FFF6B0"/>`), `<ellipse cx="80" cy="112.5" rx="2.6" ry="3" fill="${INK}"/>`,
+      `<g fill="none" stroke="${INK}" stroke-width="2.1" stroke-linecap="round"><path d="M61,87 Q66,83 72,85"/><path d="M99,87 Q94,83 88,85"/></g>`],
     cheer: [LOOKS.sparkle(67, 100), LOOKS.sparkle(93, 100), openSmile, ""],
     bashful: [joy(67), joy(93), MOUTHS.wobble, ""],
     aside: [lookAt(67, 2.6, 2, 5.5), lookAt(93, 2.6, 2, 5.5), MOUTHS.wobble, ""],
@@ -167,7 +169,7 @@
     ${faceOf(state, id, mood, p)}
     ${fill(p.front || "")}
     </g>
-    </g></g>
+    </g>${fill(p.cover || "")}</g>
     ${scanScreen(state, id)}
   </svg>`;
   }
@@ -205,23 +207,31 @@
   // Moonmoon, the moon: wide and squat, sleepy eyes, tiny limbs, craters, sways slowly, a "z" floats up while it works
   const moon = (state, id, mood) => holo(state, id, mood, {
     shape: `<ellipse cx="80" cy="106" rx="38" ry="31"/>`,
-    top: 75, idle: "sway", look: "sleepy", rest: "deep", mouth: "small", faceAt: [0, 3], act: "moon", gentle: true, marksAt: { sleep: "-68 6" }, poses: { done: "mellow", wait: "drowsy" }, glint: ["#FFF6D0", "#C9D4FF"], fuzz: 4,
+    top: 75, idle: "sway", look: "sleepy", rest: "deep", mouth: "small", faceAt: [0, 3], act: "moon", gentle: true, marksAt: { sleep: "-68 6" }, poses: { done: "mellow", wait: "yawn" }, glint: ["#FFF6D0", "#C9D4FF"], fuzz: 4,
     skin: `<ellipse cx="124" cy="100" rx="36" ry="34" fill="#04101E" opacity=".35" filter="url(#blush${id})"/>
-      ${[[60, 84, 6.5], [100, 82, 5], [108, 124, 6], [52, 120, 4.5], [84, 132, 3.5]].map(([x, y, r]) =>
-        `<circle cx="${x}" cy="${y}" r="${r}" fill="${HOLO[state][2]}" opacity=".7"/><path d="M${x - r},${y} A${r},${r} 0 0 0 ${x + r},${y}" fill="none" stroke="#fff" stroke-width="1.2" opacity=".75"/>`).join("")}`,
-    arms: s => s === "wait" ? `<g class="a-slowL"><ellipse cx="34" cy="94" rx="6.5" ry="14" transform="rotate(-56 34 94)" {f}/></g><ellipse cx="118" cy="118" rx="5" ry="6" {f}/>`
+      ${[[58, 86, 9.5], [95, 82, 6.5], [109, 125, 8.5], [49, 121, 6], [82, 133, 4.5]].map(([x, y, r]) =>
+        `<circle cx="${x}" cy="${y}" r="${r}" fill="${HOLO[state][2]}" opacity=".95"/><circle cx="${x}" cy="${y - r * .15}" r="${r * .8}" fill="#04101E" opacity=".3"/><path d="M${x - r},${y} A${r},${r} 0 0 0 ${x + r},${y}" fill="none" stroke="#fff" stroke-width="1.2" opacity=".75"/>`).join("")}
+      <g fill="none" stroke="${LAMP[state]}" stroke-width="2.6" stroke-linecap="round" filter="url(#neon${id})">${[[58, 86, 9.5], [95, 82, 6.5], [109, 125, 8.5], [49, 121, 6]].map(([x, y, r]) => `<path d="M${x - r * .75},${y + r * .1} A${r * .75},${r * .75} 0 0 0 ${x + r * .75},${y + r * .1}"/>`).join("")}</g>`,
+    arms: s => s === "wait" ? `<ellipse cx="118" cy="118" rx="5" ry="6" {f}/>`
       : s === "done" ? `<ellipse cx="42" cy="118" rx="5" ry="6" {f}/><g class="a-slowR"><ellipse cx="126" cy="94" rx="6.5" ry="14" transform="rotate(56 126 94)" {f}/></g>`
       : `<ellipse cx="42" cy="118" rx="5" ry="6" {f}/><ellipse cx="118" cy="118" rx="5" ry="6" {f}/>`,
     feet: `<ellipse cx="68" cy="137" rx="7" ry="4" {f}/><ellipse cx="92" cy="137" rx="7" ry="4" {f}/>`,
     front: state === "work" && (!mood || mood === "calm") ? `<text class="c-zz" x="118" y="72" font-family="Chakra Petch" font-size="11" font-weight="700" fill="#DDE3FF">z</text>`
-      : state === "done" ? `<g fill="#FFF6B0" filter="url(#neon${id})">${twinkle(134, 66, 4.5)}</g>` : "",
+      : state === "done" ? `<g fill="#FFF6B0" filter="url(#neon${id})">${twinkle(134, 66, 4.5)}</g>`
+      // waiting: just woken up, yawns and rubs one eye
+      : state === "wait" ? `<g class="a-rub"><ellipse cx="60" cy="110" rx="8" ry="10.5" transform="rotate(28 60 110)" {f} ${EDGE}/></g>` : "",
   });
 
   // Nova, the star: big star, its points are its arms, sparkly eyes, open smile, hops; twinkles around it
   const star = (state, id, mood) => holo(state, id, mood, {
     shape: `<path d="${softStar(80, 102, state === "done" ? 50 : 46, 28, 5, state === "wait" ? .4 : state === "done" || state === "work" ? .2 : 0)}"/>`,
-    top: 58, idle: "hop", look: "sparkle", rest: "dream", mouth: "grin", act: "star", marksAt: { sleep: "-68 6" }, poses: { done: "cheer", wait: "cheer" },
+    top: 58, idle: "hop", look: "sparkle", rest: "dream", mouth: "grin", act: "star", marksAt: { sleep: "-68 6" }, poses: { done: "cheer", wait: "hope" },
     stance: state === "done" ? "translate(0 -4)" : "", glint: ["#FFF6B0", "#FFB8E8"],
+    // the tips of its three upper points glow
+    skin: (() => {
+      const lift = { wait: .4, done: .2, work: .2 }[state] || 0, R = (state === "done" ? 50 : 46) * (lift ? 1 : .92);
+      return `<g fill="${LAMP[state]}" filter="url(#neon${id})">${[0, 2 - lift, lift - 2].map((i, k) => { const a = Math.PI / 5 * i - Math.PI / 2, d = k ? R : (state === "done" ? 50 : 46) * .86; return `<circle class="c-tip" style="animation-delay:${k * .3}s" cx="${(80 + Math.cos(a) * d).toFixed(1)}" cy="${(102 + Math.sin(a) * d).toFixed(1)}" r="5"/>`; }).join("")}</g>`;
+    })(),
     arms: "",
     feet: `<g class="a-stepL"><ellipse cx="66" cy="136" rx="7" ry="5" {f}/></g><g class="a-stepR"><ellipse cx="94" cy="136" rx="7" ry="5" {f}/></g>`,
     // done: a burst around the jump; waiting: both side points up, waving
@@ -231,20 +241,27 @@
       `<path class="c-twk" style="animation-delay:${i * .5}s" d="M${x},${y - r * 2} Q${x},${y} ${x + r * 2},${y} Q${x},${y} ${x},${y + r * 2} Q${x},${y} ${x - r * 2},${y} Q${x},${y} ${x},${y - r * 2} Z"/>`).join("")}</g>`,
   });
 
-  // Pebble, the space rock: chunky flat faces, small bead eyes and worried brows, short sturdy limbs, keeps still
+  // Pebble, the space rock: a tall, leaning boulder of flat faces, one big glowing crack, chips of stone floating around it
+  const chip = (x, y, r, a, d) => `<g class="a-chip" style="animation-delay:${d}s"><g transform="translate(${x} ${y}) rotate(${a}) scale(${r})"><path d="M-1,-.3 L-.2,-1 L.9,-.6 L1,.4 L.1,1 L-.8,.6 Z" {f}/><path d="M-1,-.3 L-.2,-1 L.9,-.6 L0,0 Z" fill="#fff" opacity=".55"/><path d="M1,.4 L.1,1 L0,0 L.9,-.6 Z" fill="#04101E" opacity=".4"/></g></g>`;
   const rock = (state, id, mood) => holo(state, id, mood, {
-    shape: `<path d="M46,92 L56,72 L76,64 L100,66 L115,80 L119,100 L113,122 L96,134 L70,136 L52,126 L43,108 Z"/>`,
-    top: 64, idle: "still", look: "bead", rest: "watch", brows: "worried", mouth: "wobble", glint: ["#B8FFEA", "#FFC79A"], fuzz: 3, act: "rock", gentle: true, poses: { done: "bashful", wait: "aside" },
-    skin: `<g fill="none" stroke="${LAMP[state]}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" filter="url(#neon${id})">
-        <path d="M58,72 L64,81 L57,88 L61,94"/><path d="M116,88 L106,93 L110,101"/><path d="M80,136 L86,126 L95,127"/></g>
-      <g fill="${HOLO[state][2]}" opacity=".45"><path d="M76,64 L100,66 L93,74 L78,72 Z"/><path d="M43,108 L52,126 L56,114 Z"/><path d="M113,122 L96,134 L101,121 Z"/></g>`,
-    arms: s => s === "wait" ? `<g class="a-peek"><rect x="42" y="60" width="13" height="36" rx="4" transform="rotate(-20 49 94)" {f}/></g><rect x="112" y="108" width="11" height="12" rx="3" {f}/>`
-      : s === "done" ? ""
-      : `<g class="a-stepR"><rect x="37" y="108" width="11" height="12" rx="3" {f}/></g><g class="a-stepL"><rect x="112" y="108" width="11" height="12" rx="3" {f}/></g>`,
+    shape: `<path d="M43,106 L54,70 L87,50 L111,74 L118,114 L101,137 L59,137 Z" stroke-linejoin="round"/>`,
+    top: 50, idle: "still", look: "bead", rest: "watch", brows: "worried", mouth: "wobble", glint: ["#B8FFEA", "#FFC79A"], fuzz: 1.6, act: "rock", gentle: true, poses: { done: "bashful", wait: "aside" },
+    skin: `<path d="M54,70 L87,50 L82,76 L56,88 Z" fill="#fff" opacity=".38"/><path d="M87,50 L111,74 L104,86 L82,76 Z" fill="#04101E" opacity=".12"/>
+      <path d="M111,74 L118,114 L101,137 L106,112 L104,86 Z" fill="#04101E" opacity=".46"/><path d="M43,106 L59,137 L101,137 L106,122 L62,124 Z" fill="#04101E" opacity=".28"/>
+      <path d="M54,70 L56,88 L82,76 L104,86 M82,76 L87,50 M104,86 L111,74 M106,112 L104,86" fill="none" stroke="#fff" stroke-width="1.1" opacity=".6"/>
+      <path d="M92,50 L85,59 L93,67 L84,76 L89,84" fill="none" stroke="${INK}" stroke-width="6" stroke-linejoin="round" opacity=".55"/>
+      <path d="M92,50 L85,59 L93,67 L84,76 L89,84 M93,67 L101,70" fill="none" stroke="${LAMP[state]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" filter="url(#neon${id})"/>`,
+    back: chip(33, 82, 7.5, 0, 0) + chip(129, 66, 6, 40, -1.3) + chip(134, 98, 3.8, 90, -2.4),
+    arms: s => s === "wait" || s === "done" ? ""
+      : `<g class="a-stepR"><rect x="35" y="110" width="11" height="13" rx="2" {f}/></g><g class="a-stepL"><rect x="115" y="110" width="11" height="13" rx="2" {f}/></g>`,
     // done: hides its glowing cheeks behind both hands
     front: state === "done" ? `<g fill="#FF5FB0" opacity=".85" filter="url(#blush${id})"><ellipse cx="57" cy="106" rx="10" ry="6"/><ellipse cx="103" cy="106" rx="10" ry="6"/></g>
-      <rect x="44" y="107" width="17" height="18" rx="5" transform="rotate(14 52 116)" {f} ${EDGE}/><rect x="99" y="107" width="17" height="18" rx="5" transform="rotate(-14 108 116)" {f} ${EDGE}/>` : "",
-    feet: `<g class="a-stepL"><rect x="58" y="130" width="17" height="9" rx="3" {f}/></g><g class="a-stepR"><rect x="85" y="130" width="17" height="9" rx="3" {f}/></g>`,
+      <rect x="44" y="107" width="17" height="18" rx="4" transform="rotate(14 52 116)" {f} ${EDGE}/><rect x="99" y="107" width="17" height="18" rx="4" transform="rotate(-14 108 116)" {f} ${EDGE}/>` : "",
+    // waiting: too shy to call out, so it hides behind a slab of stone and keeps peeking over it
+    cover: state === "wait" ? `<path d="M28,130 L38,115 L58,109 L80,115 L104,107 L122,114 L132,131 L122,142 L40,142 Z" fill="${HOLO.wait[2]}"/><path d="M28,130 L38,115 L58,109 L80,115 L104,107 L122,114 L132,131 L122,142 L40,142 Z" {f} ${EDGE}/>
+      <path d="M28,130 L38,115 L58,109 L80,115 L66,125 Z" fill="#fff" opacity=".34"/><path d="M80,115 L104,107 L122,114 L98,124 Z" fill="#fff" opacity=".2"/><path d="M122,114 L132,131 L122,142 L92,142 L98,124 Z" fill="#04101E" opacity=".42"/><path d="M28,130 L66,125 L72,142 L40,142 Z" fill="#04101E" opacity=".2"/>
+      <rect x="50" y="103" width="14" height="13" rx="4" {f} ${EDGE}/><rect x="97" y="102" width="14" height="13" rx="4" {f} ${EDGE}/>` : "",
+    feet: `<g class="a-stepL"><rect x="60" y="132" width="17" height="8" rx="2" {f}/></g><g class="a-stepR"><rect x="85" y="132" width="17" height="8" rx="2" {f}/></g>`,
   });
 
   // name: what the character is called; kind: what it is; trait: its personality in a few words;
@@ -278,6 +295,7 @@
     [class^="idle-"] { transform-box: view-box; transform-origin: 80px 138px; }
     .idle-hover { animation: c-hover 3s ease-in-out infinite; }
     .c-blink { animation: c-blink 1.25s steps(1) infinite; }
+    .c-tip { animation: p-blink 1.8s ease-in-out infinite; }
     .c-twk { transform-box: fill-box; transform-origin: center; animation: c-twk 1.6s ease-in-out infinite; }
     .idle-sway { animation: c-sway 4.5s ease-in-out infinite; }
     .idle-hop { animation: c-hop 1s ease-in-out infinite; }
@@ -309,19 +327,27 @@
     .a-trail { animation: p-trail .65s ease-in-out infinite; }
     .body svg.act-ufo-wait { animation: p-lean 2.4s ease-in-out infinite, flicker 3.2s steps(1) infinite; }
     .a-light { transform-origin: 82px 82px; animation: p-light 2.4s ease-in-out infinite; }
-    .a-slowL { transform-origin: 46px 102px; animation: p-slowL 2.8s ease-in-out infinite; }
+    .act-moon-wait .mouth { transform-box: fill-box; transform-origin: 50% 30%; animation: p-yawn 4s ease-in-out infinite; }
+    @keyframes p-yawn { 0%, 15%, 100% { transform: scale(.5, .35); } 40%, 70% { transform: scale(1.15, 1.2); } }
+    .act .a-rub { animation: p-rub 4s ease-in-out infinite; }
+    @keyframes p-rub { 0%, 30%, 100% { transform: none; } 6%, 18% { transform: translate(3px, -3px); } 12%, 24% { transform: translate(-2px, 0); } }
     .a-slowR { transform-origin: 114px 102px; animation: p-slowR 3.4s ease-in-out infinite; }
     .body svg.act-star-done { animation: p-leap 1.8s cubic-bezier(.3, 0, .3, 1) infinite, flicker 3.2s steps(1) infinite; }
     .body svg.act-star-wait { animation: p-wag .7s ease-in-out infinite, flicker 3.2s steps(1) infinite; }
     .a-wave { animation: p-blink .7s ease-in-out infinite; }
     .body svg.act-rock-done { animation: p-shy 1.6s ease-in-out infinite, flicker 3.2s steps(1) infinite; }
-    .a-peek { transform-origin: 50px 94px; animation: p-peek 2.2s cubic-bezier(.4, 0, .2, 1) infinite; }
+    .act-rock-wait .fig { animation: p-hide 3.2s cubic-bezier(.4, 0, .2, 1) infinite; }
+    .act-rock-wait .idle-still { animation: none; }
+    .act .a-chip { transform-box: fill-box; transform-origin: center; animation: c-chip 4s ease-in-out infinite; }
+    @keyframes c-chip { 0%, 100% { transform: translateY(2px) rotate(-8deg); } 50% { transform: translateY(-4px) rotate(10deg); } }
     /* working: speed follows the work pace (--pace) and the mood (--slow) */
     .feel-tired, .feel-sleepy { --slow: 1.7; } .feel-lonely { --slow: 1.4; } .feel-excited, .feel-impatient { --slow: .75; }
     .s-work .body:has(.act), .s-sleep .body:has(.act) { animation: none; }
     .act { --beat: calc(var(--slow, 1) / clamp(.7, var(--pace, 1), 1.7)); }
     .fig { transform-box: view-box; transform-origin: 80px 136px; }
     .act-nebula-work .fig { animation: w-nod calc(1.2s * var(--beat)) ease-in-out infinite; }
+    .act .a-make { transform-origin: 80px 126px; animation: w-make calc(1.2s * var(--beat)) ease-in-out infinite; }
+    @keyframes w-make { 0%, 100% { transform: scale(.88, 1.06) rotate(-6deg); } 50% { transform: scale(1.06, .9) rotate(6deg); } }
     .a-patL { animation: w-pat calc(.6s * var(--beat)) ease-in-out infinite; }
     .a-patR { animation: w-pat calc(.6s * var(--beat)) ease-in-out calc(-.3s * var(--beat)) infinite; }
     .act-ufo-work .fig { animation: w-patrol calc(3.6s * var(--beat)) ease-in-out infinite; }
@@ -351,7 +377,7 @@
     .act-rock-sleep .eyes { animation: z-watch 7s ease-in-out infinite; }
     .act-rock-sleep .fig, .act-rock-sleep .idle-still, .act-moon-sleep .idle-sway, .act-ufo-sleep .idle-hover, .act-star-sleep .idle-hop { animation: none; }
     @keyframes w-nod { 0%, 100% { transform: rotate(-2deg) scale(1.02, .98); } 50% { transform: translateY(-3px) rotate(2deg); } }
-    @keyframes w-pat { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-6px); } }
+    @keyframes w-pat { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-5px); } }
     @keyframes w-patrol { 0%, 100% { transform: translate(-13px, -3px) rotate(-5deg); } 25% { transform: translate(0, -7px); } 50% { transform: translate(13px, -3px) rotate(5deg); } 75% { transform: translate(0, 0); } }
     @keyframes w-sweep { 0%, 100% { transform: skewX(14deg); } 50% { transform: skewX(-14deg); } }
     @keyframes w-doze { 0%, 12% { transform: none; } 62% { transform: translateY(3px) rotate(9deg) scale(1.03, .96); } 68% { transform: translateY(-4px) rotate(-3deg); } 76%, 100% { transform: none; } }
@@ -377,13 +403,12 @@
     @keyframes p-spin { 0%, 100% { transform: rotate(0); } 25% { transform: translate(4px, -4px) rotate(11deg); } 50% { transform: rotate(22deg); } 75% { transform: translate(-4px, 3px) rotate(11deg); } }
     @keyframes p-trail { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
     @keyframes p-light { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(13deg); } }
-    @keyframes p-slowL { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(22deg); } }
     @keyframes p-slowR { 0%, 100% { transform: rotate(30deg); } 45%, 75% { transform: rotate(-12deg); } }
     @keyframes p-leap { 0%, 100% { transform: scale(1.1, .9); } 22% { transform: translateY(-14px) scale(.97, 1.03); } 45% { transform: translateY(-14px) rotate(12deg); } 65% { transform: scale(1.12, .88); } 80% { transform: none; } }
     @keyframes p-wag { 0%, 100% { transform: scale(1.08) rotate(-9deg); } 50% { transform: scale(1.08) rotate(9deg); } }
     @keyframes p-blink { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
     @keyframes p-shy { 0%, 100% { transform: rotate(-4deg); } 25%, 75% { transform: scale(1.03, .97); } 50% { transform: rotate(4deg); } }
-    @keyframes p-peek { 0%, 100% { transform: rotate(-70deg); } 30%, 75% { transform: rotate(0); } 45%, 60% { transform: rotate(-9deg); } 52% { transform: rotate(6deg); } }
+    @keyframes p-hide { 0%, 12%, 100% { transform: translateY(17px); } 28%, 48% { transform: none; } 56% { transform: translateY(7px); } 66%, 86% { transform: translateY(-2px) rotate(3deg); } }
     @keyframes c-zz { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
   }`;
   // the smallest windows: a little smaller while celebrating or calling, so the raised parts stay under the bubble
