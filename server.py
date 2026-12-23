@@ -16,6 +16,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -25,6 +26,9 @@ import agent_log
 import updater
 
 HOST, PORT = "127.0.0.1", 8743
+# a page on another site can point its own name at 127.0.0.1 (DNS rebinding) and would then read the answers here,
+# but the browser still sends that name as Host: answer only when it is one of ours
+HOSTS = {"127.0.0.1", "localhost", "pal.localhost"}
 WEB = Path(__file__).parent / "web"
 T3 = Path.home() / ".t3" / "userdata"
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -236,11 +240,9 @@ def session_meta(session_id):
     for f in agent_log.PROJECTS.glob(f"*/{session_id}.jsonl"):
         try:
             with f.open(encoding="utf-8") as fh:
-                for _, line in zip(range(50), fh):
-                    if '"entrypoint"' in line or '"cwd"' in line:
-                        d = json.loads(line)
-                        app = app or d.get("entrypoint") or ""
-                        cwd = cwd or d.get("cwd") or ""
+                for _, d in zip(range(50), agent_log.log_lines(fh)):
+                    app = app or d.get("entrypoint") or ""
+                    cwd = cwd or d.get("cwd") or ""
                     if app and cwd:
                         break
         except (OSError, ValueError):
@@ -278,23 +280,19 @@ def vscode_link(session_id):
     if len(windows) != 1 or not any(here == w or here.startswith(w + os.sep) for w in windows[0]):
         return None
     return f"vscode://anthropic.claude-code/open?session={session_id}"
-    app = ((agent_log.live_sessions() or {}).get(session_id) or {}).get("app")
-    if app:
-        return app
-    for f in agent_log.PROJECTS.glob(f"*/{session_id}.jsonl"):
-        try:
-            with f.open(encoding="utf-8") as fh:
-                for _, line in zip(range(50), fh):
-                    if '"entrypoint"' in line:
-                        return json.loads(line).get("entrypoint") or ""
-        except (OSError, ValueError):
-            pass
-    return ""
 
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kw):
         super().__init__(*args, directory=str(WEB), **kw)
+
+    def parse_request(self):  # runs before every method
+        if not super().parse_request():
+            return False
+        if (self.headers.get("Host") or HOST).rsplit(":", 1)[0].lower() not in HOSTS:
+            self.send_error(403)
+            return False
+        return True
 
     def end_headers(self):
         # pages change often: never let the browser keep an old copy
@@ -302,7 +300,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def send_json(self, data):
-        body = json.dumps(data, ensure_ascii=False).encode()
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8", "replace")  # a title cut in the middle of an emoji
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.end_headers()
@@ -314,7 +312,12 @@ class Handler(SimpleHTTPRequestHandler):
             n = parse_qs(urlparse(self.path).query).get("days", [""])[0]
             return self.send_json(diary_json(int(n) if n.isdigit() else DIARY_DAYS))
         if path in API:
-            return self.send_json(API[path]())
+            try:
+                data = API[path]()
+            except Exception:  # the page then says the data could not be read, not that the server is gone
+                traceback.print_exc()
+                return self.send_error(500)
+            return self.send_json(data)
         if path == "/pal.js":  # loaded before bodies.js, so the first drawing already has the right character
             body = f"window.tinyPalSaved = {json.dumps(pal_json())};".encode()
             self.send_response(200)
@@ -337,8 +340,12 @@ class Handler(SimpleHTTPRequestHandler):
             return self.pal()
         if url.path != "/open":
             return self.send_error(404)
+        if self.headers.get("X-Companion") != "1":  # same guard as /notify
+            return self.send_error(403)
         # open a session where it runs: POST /open?key=<session id>
-        # T3 thread first, then the Claude desktop app, then VS Code; otherwise the page copies a resume command
+        # T3 thread first, then the Claude desktop app, then VS Code; otherwise the page says where it is.
+        # "running": a Claude process has it open, so the page sends the person there. Resuming it a second time would
+        # have two processes write one log and lose messages (Claude Code docs, sessions)
         key = parse_qs(url.query).get("key", [""])[0]
         link, app = thread_link(key), "t3"
         if not link:
@@ -348,6 +355,8 @@ class Handler(SimpleHTTPRequestHandler):
         if link:
             open_link(link)
         self.send_json({"opened": bool(link), "app": app if link else "", "from": started_in(key),
+                        "running": UUID.match(key) is not None and key in (agent_log.live_sessions() or {}),
+                        "folder": Path(session_meta(key)[1]).name if UUID.match(key) else "",
                         "resume": f"claude --resume {key}" if UUID.match(key) else ""})
 
     def notify(self):
@@ -358,6 +367,8 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 4096)) or b"{}")
         except ValueError:
+            return self.send_error(400)
+        if not isinstance(data, dict):
             return self.send_error(400)
         title, body = str(data.get("title", ""))[:80], str(data.get("body", ""))[:200]
         if sys.platform == "darwin":
@@ -384,6 +395,8 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1024)) or b"{}")
         except ValueError:
+            return self.send_error(400)
+        if not isinstance(data, dict):
             return self.send_error(400)
         info = updater.public()
         tag = str(data.get("tag", ""))

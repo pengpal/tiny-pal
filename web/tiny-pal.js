@@ -591,12 +591,14 @@ async function pollPace() {
 }
 
 async function poll() {
-  let city;
+  let city, failed = false;
   try {
-    city = await (await fetch("/api/status", { cache: "no-store" })).json();
+    const r = await fetch("/api/status", { cache: "no-store" });
+    failed = !r.ok; // the server is there but could not read the logs
+    city = await r.json();
   } catch {
     const v = liveView([]);
-    paintLive({ ...v, sig: "offline", html: v.html.replace(esc(palVoice().rest), "ต่อ server ไม่ได้ รัน python3 server.py ก่อน") });
+    paintLive({ ...v, sig: failed ? "unread" : "offline", html: v.html.replace(esc(palVoice().rest), failed ? "อ่านข้อมูลงานไม่ได้ เปิด server ใหม่ ถ้ายังเป็นอยู่แจ้งที่ Issues" : "ต่อ server ไม่ได้ รัน python3 server.py ก่อน") });
     return;
   }
   // the server answered: anything that fails from here is a drawing bug, not a lost server
@@ -720,13 +722,18 @@ const NARROW = 300, WIDE = 500;
 async function goTo(key, note) {
   if (!key) { note("ร่างตัวอย่าง ยังไม่มี thread จริง"); return; }
   try {
-    const r = await (await fetch(`/open?key=${encodeURIComponent(key)}`, { method: "POST" })).json();
+    const r = await (await fetch(`/open?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "X-Companion": "1" } })).json();
     if (r.opened) { note({ desktop: "เปิดในแอป Claude แล้ว", vscode: "เปิดใน VS Code แล้ว" }[r.app] || "เปิด thread ใน T3 แล้ว"); return; }
     // could not open it where it runs: say why, so a link that stopped working after an app update gets noticed
     const app = { "t3-code": "T3", "claude-desktop": "แอป Claude" }[r.from] || (/vscode/.test(r.from || "") ? "VS Code" : "");
     // VS Code opens the link in the focused window, so it is tried only with one window open on the job's folder
     const why = app === "VS Code" ? "เปิดใน VS Code ให้ตรงได้ตอนเปิด VS Code หน้าต่างเดียวที่โฟลเดอร์ของงานนี้"
       : app ? `เปิดใน ${app} ไม่ได้ (ลิงก์ของแอปอาจเปลี่ยน แจ้งได้ที่ Issues)` : "งานนี้เปิดให้ตรงไม่ได้";
+    // still open somewhere: go back there. Resuming it again would have two Claudes write one log and lose messages
+    if (r.running) {
+      note(app ? `${why} งานนี้ยังเปิดอยู่ กลับไปที่ ${app}` : `งานนี้เปิดอยู่ใน${r.from === "cli" ? " terminal" : "หน้าต่างอื่น"}${r.folder ? ` ที่โฟลเดอร์ ${r.folder}` : ""} กลับไปที่หน้าต่างนั้นได้เลย`);
+      return;
+    }
     if (!r.resume) { note(why); return; }
     try { await navigator.clipboard.writeText(r.resume); note(`${why} คัดลอกคำสั่ง resume ให้แทนแล้ว`); }
     catch { note(`${why} ใช้คำสั่ง ${r.resume}`); }

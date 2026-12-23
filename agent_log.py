@@ -41,8 +41,13 @@ SHORT_REST_SEC = 10 * 60  # nothing typed for 10 minutes counts as a short break
 CONFLICT_SEC = 30 * 60  # two open jobs editing the same file within 30 minutes
 EDIT_TOOLS = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
 
-# the last line of a turn ends with a question (English and Thai)
-QUESTION = re.compile(r"(\?|？|ไหม|มั้ย|หรือเปล่า|หรือยัง)\W*$")
+# the last line of a turn ends with a question (English, Thai and Chinese). Thai questions often close with a polite
+# word (ครับ, คะ) and no question mark, or go on with another choice (ไหม หรือ...).
+# อะไร and ยังไง end plain statements as often as questions, so they count only with ดี after them
+_POLITE = r"(?:\s*(?:นะ|น้า|ครับ|ค่ะ|คะ|คับ|จ้ะ|จ๊ะ|จ้า))*"
+_ASKS = r"(?:(?<!ผ้า)(?<!เส้น)ไหม|มั้ย|มั๊ย|(?:หรือ|รึ)(?:เปล่า|ยัง))"
+QUESTION = re.compile(rf"(?:[?？](?:\s*[(（][^()（）]*[)）])?|{_ASKS}{_POLITE}(?:\s+หรือ.*)?"
+                      rf"|(?:ไหน(?:ดี|ก่อน|บ้าง)*|(?:อะไร|ยังไง|เท่าไร|เมื่อไร)ดี){_POLITE}|[吗呢])\W*$")
 
 DEFAULT_CONFIG = {
     "workspace": "",                    # folder that holds your projects: its first-level folders name the projects
@@ -108,9 +113,10 @@ def label(name, inp):
 
 def parse_ts(s):
     try:
-        return datetime.fromisoformat(s.replace("Z", "+00:00"))
+        ts = datetime.fromisoformat(s.replace("Z", "+00:00"))
     except (ValueError, AttributeError):
         return None
+    return ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
 
 
 def background_of(cwd, entrypoint, mode):
@@ -147,6 +153,42 @@ def project_of(cwd):
 
 
 # ---------- one log file ----------
+def _int(d, key):
+    v = d.get(key) if isinstance(d, dict) else None
+    return v if isinstance(v, int) else 0
+
+
+def log_lines(fh):
+    """the log's lines as dicts, in the shapes the readers expect. Claude Code's log format is internal and can change
+    with any version, so a line or field of another shape is left out instead of stopping the whole page"""
+    for line in fh:
+        try:
+            d = json.loads(line)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(d, dict):
+            continue
+        for k in ("cwd", "entrypoint", "permissionMode", "customTitle", "aiTitle", "agentName", "timestamp"):
+            if k in d and not isinstance(d[k], str):
+                del d[k]
+        msg = d.get("message")
+        if isinstance(msg, dict):
+            for k in ("id", "model", "stop_reason"):
+                if k in msg and not isinstance(msg[k], str):
+                    msg[k] = None
+            if isinstance(msg.get("usage"), dict):
+                msg["usage"] = {k: v for k, v in msg["usage"].items() if isinstance(v, (int, float))}
+            if isinstance(msg.get("content"), list):
+                msg["content"] = [b for b in msg["content"] if isinstance(b, dict)]
+                for b in msg["content"]:
+                    for k in ("text", "name", "id", "tool_use_id"):
+                        if k in b and not isinstance(b[k], str):
+                            b[k] = ""
+                    if "input" in b and not isinstance(b["input"], dict):
+                        b["input"] = {}
+        yield d
+
+
 _cache = {}
 
 
@@ -210,11 +252,7 @@ def _read_session(path):
     except OSError:
         return info
     with fh:
-        for line in fh:
-            try:
-                d = json.loads(line)
-            except ValueError:
-                continue
+        for d in log_lines(fh):
             for key in ("customTitle", "aiTitle", "agentName"):
                 if d.get(key):
                     titles[key] = d[key]
@@ -227,7 +265,7 @@ def _read_session(path):
             info["entrypoint"] = info["entrypoint"] or d.get("entrypoint") or ""
             info["mode"] = info["mode"] or d.get("permissionMode") or ""
             if d.get("type") == "system" and d.get("subtype") == "compact_boundary":
-                info["tokens"] = (d.get("compactMetadata") or {}).get("postTokens") or 0  # conversation was compacted
+                info["tokens"] = _int(d.get("compactMetadata"), "postTokens")  # conversation was compacted
             msg = d.get("message")
             if not isinstance(msg, dict):
                 continue
@@ -560,11 +598,7 @@ def read_day(path, since, until=None):
     except OSError:
         return None
     with fh:
-        for line in fh:
-            try:
-                d = json.loads(line)
-            except ValueError:
-                continue
+        for d in log_lines(fh):
             for k in ("customTitle", "aiTitle", "agentName"):
                 if d.get(k):
                     titles[k] = d[k]
