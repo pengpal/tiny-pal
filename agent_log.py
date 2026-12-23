@@ -53,7 +53,7 @@ QUESTION = re.compile(rf"(?:[?？](?:\s*[(（][^()（）]*[)）])?|{_ASKS}{_POLI
 DEFAULT_CONFIG = {
     "workspace": "",                    # folder that holds your projects: its first-level folders name the projects
                                         # empty = name a project after the folder the session runs in
-    "close_commands": ["end-session"],  # commands or skills that close a job: it leaves the list until you type again
+    "close_commands": [],               # your own commands or skills that close a job: it leaves the list until you type again
     "context_window": 200000,           # window of models without a native 1M window
     "context_warn": 80,                 # percent of context used that counts as nearly full
     "background_dirs": ["~/.claude-mem"],  # sessions run from inside these folders are tools' own work, not yours

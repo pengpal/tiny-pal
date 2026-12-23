@@ -648,7 +648,7 @@ async function poll() {
   try {
     // waiting and what for come from Claude Code's own session files, the same for every app
     const people = city.people || [];
-    // jobs closed with a close command (/end-session by default) leave the list; voice.js says so once
+    // jobs closed with a close command (config close_commands) leave the list; voice.js says so once
     // conflicts: open jobs that edited the same file within 30 minutes (server.py finds them)
     window.tinyPalConflicts = city.conflicts || [];
     showUpdate(city.update);

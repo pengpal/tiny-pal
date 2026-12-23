@@ -1,8 +1,6 @@
 {
   "workspace": "~/Projects",
-  "close_commands": [
-    "end-session"
-  ],
+  "close_commands": [],
   "context_window": 200000,
   "context_warn": 80,
   "background_dirs": [

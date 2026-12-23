@@ -100,12 +100,28 @@ cp config.example.json config.json
 | Setting | Default | What it does |
 |---|---|---|
 | `workspace` | empty | The folder that holds your projects. Its first-level folders become the project names. When empty, a project is named after the folder the session runs in |
-| `close_commands` | `["end-session"]` | Commands or skills that close a job. It leaves the page until you type in it again |
+| `close_commands` | none | Your own commands or skills that close a job. It leaves the page until you type in it again. Without any, a job leaves when you close it in the app or terminal it runs in |
 | `update` | `"manual"` | `"manual"` shows a button, `"auto"` installs new versions by itself, `"off"` never checks |
 | `context_warn` | `80` | Warn when this percentage of the context is used |
-| `context_window` | `200000` | Context size for models without a 1M window |
-| `context_windows` | none | Context size per model, by the start of its name, such as `{"claude-haiku-4": 200000}` |
+| `context_window` | `200000` | One context size for every model without a 1M window |
+| `context_windows` | none | Context size for the models you name, by the start of the name. It wins over `context_window` |
 | `background_dirs` | `["~/.claude-mem"]` | Folders whose jobs are background work: no orb, no alerts, not counted in today's time |
+
+An example. Keep only the lines you want to change; the rest stay at their defaults.
+
+```json
+{
+  "workspace": "~/Projects",
+  "close_commands": ["wrap-up"],
+  "context_windows": {"claude-haiku-4": 150000},
+  "update": "auto"
+}
+```
+
+- Projects live in `~/Projects`, so a job in `~/Projects/bakery-site` shows up as "bakery-site".
+- `/wrap-up`, a skill this person made, closes a job.
+- Models whose name starts with `claude-haiku-4` count as full at 150,000 tokens. Other models keep the usual size.
+- New versions install by themselves.
 
 For models with a 1M window, tiny-pal uses `autoCompactWindow` from your Claude Code settings, or 400K if it isn't set.
 
