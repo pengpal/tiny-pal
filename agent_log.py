@@ -382,7 +382,9 @@ def ago(sec):
         return f"{int(sec)} วิ"
     if sec < 3600:
         return f"{int(sec // 60)} นาที"
-    return f"{sec / 3600:.1f} ชม."
+    if sec < 48 * 3600:
+        return f"{sec / 3600:.1f} ชม."
+    return f"{int(sec // 86400)} วัน"
 
 
 def stuck_of(p, now):
@@ -457,8 +459,8 @@ def collect(now):
         if live is not None and not me and not parked:
             continue  # the process has ended (or /clear gave it a new id)
         try:
-            if f.stat().st_mtime < cutoff:
-                continue
+            if live is None and f.stat().st_mtime < cutoff:
+                continue  # known to be open: read it however old, it may still wait for a reply
         except OSError:
             continue
         info = read_session(f)
@@ -472,7 +474,10 @@ def collect(now):
         if me and me["dialog"] and not asking:
             asking = True  # a dialog is open: someone has to answer before work goes on
             waiting_for = "question" if me["dialog"] == "input needed" else "approval"
-        overnight = age > LEAVE_SEC
+        # an unanswered question waits until someone replies or the session closes, also past midnight.
+        # Without the sessions folder there is no telling whether it is open, so the time limit stays
+        held = asking and live is not None and not info["ended"]
+        overnight = age > LEAVE_SEC and not held
         if overnight and info["last"] < midnight:
             continue
         if asking and not overnight:

@@ -118,7 +118,7 @@ function moodOf(sessions, conflicts = []) {
   if (stuck || conflicts.length || full)
     return m("worried", "กังวล", "กังวลนิดหน่อย", [stuck && `มีงานติดอยู่นาน ${stuck} งาน`, conflicts.length && "มีงานแก้ไฟล์ชนกัน", full && "มีงานความจำใกล้เต็ม"].filter(Boolean).join(" "));
   if (long || waits.length >= 2)
-    return m("impatient", "ใจร้อน", "ใจร้อนแล้ว", long ? `${long.name} รอตอบมา ${Math.floor(long.age / 60)} นาที` : `มีงานรอตอบ ${waits.length} งาน`);
+    return m("impatient", "ใจร้อน", "ใจร้อนแล้ว", long ? `${long.name} รอตอบมา ${long.age < 3600 ? `${Math.floor(long.age / 60)} นาที` : long.age < 172800 ? `${Math.floor(long.age / 3600)} ชั่วโมง` : `${Math.floor(long.age / 86400)} วัน`}` : `มีงานรอตอบ ${waits.length} งาน`);
   if ((hour >= 23 || hour < 5) && h > 0) return m("sleepy", "ง่วง", "ง่วงแล้ว", "ดึกแล้วยังมีงานอยู่");
   const run = (T.since_rest || 0) / 3600;
   if (run >= TIRED_HOURS) return m("tired", "เหนื่อย", "เหนื่อยแล้ว", `AI ทำงานมา ${Math.floor(run)} ชั่วโมงแล้ว`);
@@ -468,6 +468,7 @@ function liveView(people, conflicts = []) {
   const now = Date.now();
   people.forEach(p => {
     if (p.state === "working") { wasWorking.add(p.key); doneAt.delete(p.key); }
+    else if (p.state === "waiting") wasWorking.delete(p.key); // stopped to ask: resting after this is not finishing
     else if (p.state === "sleeping" && wasWorking.has(p.key)) { wasWorking.delete(p.key); doneAt.set(p.key, now); }
   });
   const list = people.map(p => ({ name: p.name, subs: p.subs || 0, age: p.age, key: p.key, model: p.model || "", task: p.task || "", app: p.app || "", stuck: p.stuck || null, wf: p.waiting_for || null,
