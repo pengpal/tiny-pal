@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-00B8D4)](LICENSE) ![Python 3.9 or newer](https://img.shields.io/badge/python-3.9%2B-00B8D4) ![No packages to install](https://img.shields.io/badge/dependencies-none-00B8D4)
 
-[Install](#install) · [How to read it](#how-to-read-it) · [Settings](#settings) · [Updates](#updates) · [Uninstall](#uninstall) · [Privacy](#privacy) · [ภาษาไทย](README.th.md)
+[Install](#install) · [How to use it](#how-to-use-it) · [Settings](#settings) · [Updates](#updates) · [Uninstall](#uninstall) · [Privacy](#privacy) · [ภาษาไทย](README.th.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/main.webp">
@@ -17,7 +17,7 @@
 
 <br>
 
-You open a few Claude Code jobs, go do something else, and come back to find that one stopped long ago to ask you a question. P.A.L. (Personal Agent Lookout) watches them all and calls you when one needs you.
+You start a few Claude Code jobs, switch to something else, and come back to find that one stopped long ago to ask you a question. tiny-pal puts all your jobs on one page and alerts you when one stops to wait. The character on the page is P.A.L., short for Personal Agent Lookout.
 
 It reads the files Claude Code already keeps on your machine. It adds no hooks and doesn't change your Claude Code settings.
 
@@ -29,72 +29,10 @@ Paste this into Claude Code:
 Install tiny-pal on this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md
 ```
 
-You need Python 3.9 or newer, and Claude Code on the same machine. The floating window needs Chrome or Edge. The same line also updates an existing install. To see the steps first, read [INSTALL.md](INSTALL.md), or [install it yourself](#install-it-yourself).
+You need Python 3.9 or newer, and Chrome or Edge for the floating window. Paste the same line again to update. [INSTALL.md](INSTALL.md) shows what Claude will do.
 
-> [!NOTE]
-> tiny-pal is new. So far it has been used for real only on macOS, with Claude Code in T3 Code and in the Claude desktop app. See [what has been tested](#what-has-been-tested).
->
-> P.A.L. sees only Claude Code jobs that run on this machine. It doesn't show regular chats in the Claude app, Claude Code on the web (claude.ai/code), or other AI agents such as Codex or Cursor.
->
-> The app speaks English and Thai. It follows your browser's language at first, and you can change it in settings.
->
-> Best used on a desktop or laptop computer. The layout is made for a computer screen, not a phone.
-
-## Features
-
-### Shows what every job is doing
-
-Each light circling P.A.L. is one job. Green is working, orange needs you, yellow just finished, and purple is resting. The list says what Claude is doing right now, such as the file it is editing.
-
-### Calls you when a job needs you
-
-P.A.L. turns orange and makes a sound when a job waits for you, is cut off by an error, runs one tool for over 10 minutes, or edits the same file as another job. It also tells you when a job finishes or is nearly out of context. You can turn on pop-ups too. When you close the page, the alerts stop.
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/story-still.webp">
-  <img src="docs/story.webp" alt="The character is blue while three jobs run. One job stops to ask a question, so it turns orange and shows a button. A click opens the job, and it turns blue again" width="100%">
-</picture>
-
-### Takes you to that job
-
-One click opens it in T3 Code, the Claude desktop app or VS Code. If it can't be opened from there, P.A.L. tells you where it is.
-
-### Floats above your other apps
-
-Resize the window as you like. The largest size also lists your open jobs.
-
-<img src="docs/floating.webp" alt="The floating window in three sizes: the largest one also lists the open jobs" width="100%">
-
-### Shows the whole day on one page
-
-Every open job, how long Claude has worked today, and a timeline for each project.
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/main.webp">
-  <img src="docs/main-moving.webp" alt="The main page: one job is waiting for an answer, so the character turns orange and shows a button that opens it" width="100%">
-</picture>
-
-### Answers questions about your jobs
-
-Pick a question in the chat, such as which job to look at first or how many tokens you used today. The answers come from the data on your machine and use no tokens.
-
-### Reminds you to take a break
-
-After an hour of typing without a break, P.A.L. suggests a short rest. After 8 hours of AI work, it suggests stopping for the day.
-
-## Meet the five
-
-You get one at random the first time. Change it or give it a name in settings.
-
-<div align="center">
-
-<img src="docs/characters.webp" alt="The five characters: a nebula, a UFO, a moon, a star and a rock" width="100%">
-
-**Nebby** the nebula · **Blip** the UFO · **Moonmoon** the moon · **Nova** the star · **Pebble** the space rock
-
-</div>
-
-## Install it yourself
+<details>
+<summary>Install it yourself</summary>
 
 ```sh
 git clone --filter=blob:none --sparse https://github.com/pspapleng/tiny-pal.git
@@ -107,7 +45,7 @@ This downloads only what the app needs, about 1 MB. The pictures on this page, t
 
 Then open http://pal.localhost:8743, or http://127.0.0.1:8743 if that doesn't load. Press Ctrl+C to stop the server.
 
-### Start at login (macOS)
+**Start at login (macOS)**
 
 ```sh
 sh launchd/install.sh          # turn on; run it again if you move the folder
@@ -125,9 +63,56 @@ You don't need to keep a Terminal window open, and the server restarts by itself
 
 </details>
 
-## How to read it
+</details>
 
-Each orb circling the character is one job. The character takes the color of whatever needs you most.
+> [!NOTE]
+> So far tiny-pal has been used for real only on macOS, with T3 Code and the Claude desktop app. [See what has been tested](#what-has-been-tested).
+>
+> It sees only Claude Code jobs on this machine, not regular Claude chats, Claude Code on the web or other AI agents.
+
+## Features
+
+### All your jobs on one page
+
+See at a glance which jobs are working, waiting or done.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/main.webp">
+  <img src="docs/main-moving.webp" alt="The main page: one job is waiting for an answer, so the character turns orange and shows a button that opens it" width="100%">
+</picture>
+
+### Alerts when a job stops to wait
+
+You hear a sound and the character turns orange. One click takes you to the job.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/story-still.webp">
+  <img src="docs/story.webp" alt="The character is blue while three jobs run. One job stops to ask a question, so it turns orange and shows a button. A click opens the job, and it turns blue again" width="100%">
+</picture>
+
+### A floating window
+
+Keep it in a corner of your screen, on top of your other apps.
+
+<img src="docs/floating.webp" alt="The floating window in three sizes: the largest one also lists the open jobs" width="100%">
+
+### Also
+
+- Tells you when a job is done or its context is nearly full
+- Shows which projects Claude worked on today, and for how long
+- Answers questions such as which job to look at first, without using tokens
+- Suggests a break after an hour of typing
+
+## How to use it
+
+1. Open http://pal.localhost:8743 and leave it open. If you close the page, the alerts stop.
+2. Use Claude Code as usual. Your jobs show up by themselves.
+3. To keep P.A.L. in a corner of your screen, click the overlapping-windows icon at the top right.
+4. When the character turns orange, click its button to go to the job. It opens in T3 Code, the Claude desktop app or VS Code. If it can't, P.A.L. tells you where the job is.
+
+### What the colors mean
+
+Each orb circling the character is one job. The character takes the color of the job that needs you most.
 
 | State | Orb | Character | What it means |
 |---|---|---|---|
@@ -137,14 +122,23 @@ Each orb circling the character is one job. The character takes the color of wha
 | Just finished | Yellow | Yellow | The turn ended |
 | Resting | Purple | Purple | Open, with nothing to do |
 
-- **Main page** `/` shows everything at a glance.
-- **Floating window:** click the overlapping-windows icon at the top right of the main page.
-- **Guide** `/guide` explains the character, sounds and limits.
-- **In a terminal:** `python3 agent_log.py` prints the open jobs once.
+The [guide](http://pal.localhost:8743/guide) in the app explains the sounds and the rest of the page. To see the open jobs in a terminal instead, run `python3 agent_log.py`.
+
+## The five characters
+
+You get one at random the first time. Change it or give it a name in settings.
+
+<div align="center">
+
+<img src="docs/characters.webp" alt="The five characters: a nebula, a UFO, a moon, a star and a rock" width="100%">
+
+**Nebby** the nebula · **Blip** the UFO · **Moonmoon** the moon · **Nova** the star · **Pebble** the space rock
+
+</div>
 
 ## Settings
 
-Sound, pop-ups, the language, the character and its name are in the page's settings. The rest is optional and goes in `config.json`.
+Sound, pop-ups, the language, the character and its name are in the page's settings. The rest is optional and goes in `config.json`. The page is in English or Thai, starting with your browser's language.
 
 <details>
 <summary>Settings in config.json</summary>
@@ -186,7 +180,7 @@ For models with a 1M window, tiny-pal uses `autoCompactWindow` from your Claude 
 
 ## Updates
 
-The server checks for a new [release](https://github.com/pspapleng/tiny-pal/releases) once an hour. When there is one, the page shows an update button (labelled "อัปเดต"). Click it, and the server switches to the new version and restarts.
+The server checks for a new [release](https://github.com/pspapleng/tiny-pal/releases) once an hour. When there is one, the page shows an Update button. Click it, and the server switches to the new version and restarts.
 
 <details>
 <summary>When an update is skipped, and how to update by hand</summary>
@@ -266,6 +260,7 @@ For the VS Code extension it reads nothing extra. The button opens the session's
 
 - **You answer in the job itself.** P.A.L. can't approve a permission or send a reply for you. Its button takes you to the job.
 - **The page has to stay open.** Sounds and pop-ups come from the page, so closing it stops them.
+- **It's made for a computer screen.** The layout doesn't fit a phone.
 - **The link to the Claude desktop app may break.** Anthropic doesn't document it, so an app update could change it.
 
 ## What has been tested
