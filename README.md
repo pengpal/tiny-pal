@@ -38,15 +38,37 @@ You need Python 3.9 or newer, and Claude Code on the same machine. The floating 
 
 ## Features
 
-- **Every job on one page,** with today's working time and a timeline for each project.
-- **A floating window** that stays on top of your other apps.
-- **A sound when a job needs you.** Close the page and P.A.L. goes quiet.
-- **One click to the job** in T3 Code, the Claude desktop app or VS Code.
-- **Break reminders** after every hour you keep typing.
+### Shows what every job is doing
+
+Each light circling P.A.L. is one job. Green is working, orange needs you, yellow just finished, and purple is resting. The list says what Claude is doing right now, such as the file it is editing.
+
+### Calls you when a job needs you
+
+P.A.L. turns orange and makes a sound when a job waits for you, is cut off by an error, runs one tool for over 10 minutes, or edits the same file as another job. It also tells you when a job finishes or is nearly out of context. You can turn on pop-ups too. When you close the page, the alerts stop.
+
+### Takes you to that job
+
+One click opens it in T3 Code, the Claude desktop app or VS Code. If it can't be opened from there, P.A.L. tells you where it is.
+
+### Floats above your other apps
+
+Resize the window as you like. The largest size also lists your open jobs.
+
+<img src="docs/floating.webp" alt="The floating window in three sizes: the largest one also lists the open jobs" width="100%">
+
+### Shows the whole day on one page
+
+Every open job, how long Claude has worked today, and a timeline for each project.
 
 <img src="docs/main.webp" alt="The main page: one job is waiting for an answer, so the character turns orange and shows a button that opens it" width="100%">
 
-<img src="docs/floating.webp" alt="The floating window in three sizes: the largest one also lists the open jobs" width="100%">
+### Answers questions about your jobs
+
+Pick a question in the chat, such as which job to look at first or how many tokens you used today. The answers come from the data on your machine and use no tokens.
+
+### Reminds you to take a break
+
+After an hour of typing without a break, P.A.L. suggests a short rest. After 8 hours of AI work, it suggests stopping for the day.
 
 ## Meet the five
 
