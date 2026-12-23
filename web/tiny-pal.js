@@ -471,7 +471,7 @@ function liveView(people, conflicts = []) {
     else if (p.state === "waiting") wasWorking.delete(p.key); // stopped to ask: resting after this is not finishing
     else if (p.state === "sleeping" && wasWorking.has(p.key)) { wasWorking.delete(p.key); doneAt.set(p.key, now); }
   });
-  const list = people.map(p => ({ name: p.name, subs: p.subs || 0, age: p.age, key: p.key, model: p.model || "", task: p.task || "", app: p.app || "", stuck: p.stuck || null, wf: p.waiting_for || null,
+  const list = people.map(p => ({ name: p.name, subs: p.subs || 0, age: p.age, key: p.key, model: p.model || "", task: p.in_background ? "รอผลคำสั่งเบื้องหลัง" : p.task || "", app: p.app || "", stuck: p.stuck || null, wf: p.waiting_for || null,
     ctx: p.context || 0, full: !!p.context_full, tok: p.tokens || 0, win: p.window || 0, at: p.compact_at || 0, atp: p.compact_pct || 0, // context used (%) and near the auto-compact point
     st: p.state === "sleeping" && now - (doneAt.get(p.key) || 0) < DONE_ORB_SEC * 1000 ? "done" : p.state,
     trouble: troubleOf(p, conflicts),

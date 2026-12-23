@@ -69,7 +69,7 @@ The data comes from files Claude Code already writes on your machine. tiny-pal o
 Two things do go out to the internet: an hourly check for new versions on GitHub (you can turn it off, see [Updates](#updates)), and the web pages loading fonts from Google Fonts.
 
 - `~/.claude/sessions/<pid>.json` shows which sessions are open and whether they are in the middle of a turn.
-- `~/.claude/projects/` (the logs) shows what each session is doing, whether it has an unanswered question, and whether it has subagents.
+- `~/.claude/projects/` (the logs) shows what each session is doing, whether it has an unanswered question, whether it has subagents, and whether a command is still running in the background.
 - If you have T3 Code, tiny-pal also reads its database (read-only) to match jobs to threads. The button for answering a job opens its thread, and threads whose idle Claude process T3 has closed still show as resting jobs.
 - If you use the Code tab in the Claude desktop app, tiny-pal reads the app's session list (read-only). The answer button opens that session in the app, and sessions that are not archived still show as resting jobs after the app closes their Claude process.
 - If you use the VS Code extension, the answer button opens that session's tab, as long as only one VS Code window is open and it has that job's folder open.

@@ -53,6 +53,7 @@ def status_json():
             "name": j["name"],
             "state": j["state"],              # working · waiting (someone has to reply or allow) · sleeping
             "waiting_for": j["waiting_for"],  # question · approval · null
+            "in_background": j["in_background"],  # turn ended, waiting for a background command to finish
             "app": j["app"],                  # where it was opened from (cli, t3-code, ...)
             "project": j["project"],
             "task": j["label"],               # latest tool call, "Tool: what"

@@ -17,7 +17,7 @@ const QA = (() => {
     if (!jobs) {
       const st = await getJSON("/api/status");
       jobs = (st.people || []).map(p => {
-        return { key: p.key, name: p.name, st: p.state, wf: p.waiting_for || null, age: p.age, task: p.task || "",
+        return { key: p.key, name: p.name, st: p.state, wf: p.waiting_for || null, age: p.age, task: p.in_background ? "รอผลคำสั่งเบื้องหลัง" : p.task || "",
           stuck: p.stuck || null, full: !!p.context_full, atp: p.compact_pct || 0, tok: p.tokens || 0, at: p.compact_at || 0,
           subs: p.subs || 0, model: p.model || "" };
       });

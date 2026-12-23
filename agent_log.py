@@ -38,6 +38,7 @@ SKIP_DIRS = ("t3code-claude-title-",)  # throwaway sessions T3 Code starts to na
 GAP_SEC = 5 * 60  # today summary: gaps up to 5 minutes count as continuous work
 REST_SEC = 3 * 3600  # no job at work for 3 hours counts as a long rest: the break counter starts over
 SHORT_REST_SEC = 10 * 60  # nothing typed for 10 minutes counts as a short break (common advice: 5 to 10 minutes every hour)
+BACKGROUND_SEC = 30 * 60  # a background command may run this long when the call sets no timeout (Claude Code default)
 CONFLICT_SEC = 30 * 60  # two open jobs editing the same file within 30 minutes
 EDIT_TOOLS = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
 
@@ -239,13 +240,53 @@ def has_block(msg, kind):
     return isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == kind for b in content)
 
 
+# ---------- commands left running in the background ----------
+def note_background(runs, limits, d):
+    """keep `runs` (tool call id -> (task id, start, seconds it may run)) up to date with one log line.
+    A result with backgroundTaskId starts one; a task notification with a status, or a stop call, ends it."""
+    msg = d.get("message") if isinstance(d.get("message"), dict) else {}
+    blocks = [b for b in msg.get("content") or [] if isinstance(b, dict)] if isinstance(msg.get("content"), list) else []
+    if d.get("type") == "assistant":
+        for b in blocks:
+            inp = b.get("input")
+            if b.get("type") != "tool_use" or not isinstance(inp, dict):
+                continue
+            if inp.get("run_in_background") is True and isinstance(inp.get("timeout"), (int, float)):
+                limits[b.get("id")] = inp["timeout"] / 1000
+            if b.get("name") in ("TaskStop", "KillShell"):
+                gone = inp.get("task_id") or inp.get("shell_id")
+                for k in [k for k, r in runs.items() if r[0] == gone]:
+                    del runs[k]
+        return
+    result, ts = d.get("toolUseResult"), parse_ts(d.get("timestamp"))
+    if isinstance(result, dict) and result.get("backgroundTaskId") and ts:
+        for b in blocks:
+            if b.get("type") == "tool_result":
+                k = b.get("tool_use_id")
+                runs[k] = (result["backgroundTaskId"], ts, limits.get(k, BACKGROUND_SEC))
+    # the notice is queued the moment the command ends, then handed to Claude as a user line
+    text = d.get("content") if d.get("type") == "queue-operation" else user_text(msg) if d.get("type") == "user" else None
+    if isinstance(text, str) and text.lstrip().startswith("<task-notification") and "<status>" in text:
+        for k in re.findall(r"<tool-use-id>([^<]+)</tool-use-id>", text):
+            runs.pop(k, None)
+
+
+def background_running(info, now, started):
+    """is a command of this Claude process still running in the background? Claude carries on when it ends.
+    `started`: when the process began (epoch seconds); commands from before that ended with the old process.
+    A server left on cannot be told from a command being waited for, so each counts only for its time limit."""
+    return any(ts.timestamp() >= started and (now - ts).total_seconds() < limit
+               for _, ts, limit in info["background_runs"].values())
+
+
 def _read_session(path):
     info = {"last": None, "cwd": "", "home": "",  # cwd: where it is now, home: the folder it was opened in (names the project)
             "title": "", "label": "", "path": "", "ended": False,
-            "asking": False, "pending": None,
+            "asking": False, "pending": None, "background_runs": {},
             "edits": {},  # files edited: full path -> last edit time
             "tokens": 0, "model": "", "entrypoint": "", "mode": ""}  # context in use = input tokens of the latest turn
     pending = {}  # tool calls with no result yet: id -> (name, time)
+    limits = {}  # background commands that set their own timeout: tool call id -> seconds
     titles = {}
     try:
         fh = open(path, encoding="utf-8", errors="replace")
@@ -266,6 +307,7 @@ def _read_session(path):
             info["mode"] = info["mode"] or d.get("permissionMode") or ""
             if d.get("type") == "system" and d.get("subtype") == "compact_boundary":
                 info["tokens"] = _int(d.get("compactMetadata"), "postTokens")  # conversation was compacted
+            note_background(info["background_runs"], limits, d)
             msg = d.get("message")
             if not isinstance(msg, dict):
                 continue
@@ -375,6 +417,7 @@ def live_sessions():
             "dialog": (d.get("waitingFor") or "dialog") if d.get("status") == "waiting" else None,
             "name": d.get("name") or "",
             "app": d.get("entrypoint") or "",
+            "started": _int(d, "startedAt") / 1000,
         }
     return out
 
@@ -527,6 +570,11 @@ def collect(now):
         if info["ended"] and state != "working":
             closed.append({"key": f.stem, "name": (me and me["name"]) or info["title"] or f.stem[:8]})
             continue
+        # the turn has ended but a background command has not: Claude wakes up when it does, so the job is not resting
+        in_background = bool(state == "sleeping" and me and not overnight
+                             and background_running(info, now, me.get("started") or 0))
+        if in_background:
+            state, age = "working", min(age, WORKING_SEC)
         # helpers (subagents) live in <project>/<session>/subagents/*.jsonl
         subs = []
         for sf in (f.parent / f.stem / "subagents").glob("*.jsonl"):
@@ -543,6 +591,7 @@ def collect(now):
         job = {**info, "key": f.stem, "name": (me and me["name"]) or info["title"] or f.stem[:8],
                "app": me["app"] if me else "", "age": age, "state": state, "overnight": overnight,
                "waiting_for": waiting_for if state == "waiting" else None,
+               "in_background": in_background and not subs,
                "project": project_of(info["home"]), "subs": len(subs),
                "background": background_of(info["home"], info["entrypoint"], info["mode"])}
         job["stuck"] = stuck_of({**job, "subs": subs}, now)
