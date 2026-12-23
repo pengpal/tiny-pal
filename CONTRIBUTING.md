@@ -22,6 +22,15 @@ python3 -m unittest
 
 The tests use made-up logs in a temporary folder and never read yours. GitHub runs them on macOS, Windows and Linux for every push and pull request.
 
+## Draw or change a character
+
+Every character fits the same frame, so none of them ever covers the text above it. In drawing units (the SVG viewBox in `web/bodies.js`):
+
+- The body alone is at most 100 wide and 90 tall.
+- Everything together, with raised arms, jumps, things it holds and anything it wears, stays between 0 and 160 across and between 20 and the floor at 140. Feet may dip to 150. Light and sparkles may leave the frame.
+
+The tests check this in Chrome. To see it, open `tests/frame.html`, or `tests/frame.html?look` for the frame drawn over every character.
+
 ## Before you open a pull request
 
 - For anything bigger than a small fix, open an issue first so we can agree on it.

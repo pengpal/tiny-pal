@@ -53,7 +53,7 @@
   .hud .n small { display: none; font: 500 11.5px "Anuphan", sans-serif; color: var(--c); }
   .hud .mk { width: 8px; height: 8px; } .hud .mk-working { width: 7px; height: 7px; } .hud .mk-waiting { width: 9px; } .hud .mk-sleeping { height: 3px; }
 
-  .stage { position: absolute; left: 50%; top: 52%; width: 1px; height: 1px; z-index: 1; }
+  .stage { position: absolute; left: 50%; top: var(--sy, 52%); width: 1px; height: 1px; z-index: 1; }
   .layer { position: absolute; left: 0; top: 0; overflow: visible; }
   .body { position: absolute; left: -66px; top: -66px; width: 132px; height: 132px; }
   .body svg { width: 100%; height: 100%; overflow: visible; }
@@ -145,11 +145,11 @@
   .win { cursor: default; }
   .narrow { max-width: 260px; }
   /* size tiers: the stage scales with the window; small drops the extras */
-  .stage { scale: var(--k, 1); }
+  .stage { scale: var(--k, 1); } /* --k and --sy: fitStage in tiny-pal.js */
   /* small: one-line bubble, the strip keeps the counts and names only the most urgent one */
-  .win[data-tier="small"] .bubble { font-size: 13px; padding: 4px 8px; gap: 8px; left: 8px; right: 8px; top: 8px; }
-  .win[data-tier="small"] .bubble .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .win[data-tier="small"] .bubble button { font-size: 12px; padding: 1px 8px; }
+  .win:is([data-tier="small"], [data-short]) .bubble { font-size: 13px; padding: 4px 8px; gap: 8px; left: 8px; right: 8px; top: 8px; }
+  .win:is([data-tier="small"], [data-short]) .bubble .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .win:is([data-tier="small"], [data-short]) .bubble button { font-size: 12px; padding: 1px 8px; }
   .win[data-tier="small"] .pad text { display: none; }
   .win[data-tier="small"] .hud { left: 10px; right: 10px; bottom: 7px; justify-content: center; }
   .win[data-tier="small"] .hud .say { display: none; }
@@ -271,7 +271,7 @@
 .voice-panel input[type=checkbox] { flex: none; width: 14px; height: 14px; }
 
 .win.answering .bubble .txt { white-space: normal; display: block; max-height: 4.3em; overflow-y: auto; scrollbar-width: thin; } /* long answers scroll inside the bubble, it follows the typing */
-.win.answering[data-tier="small"] .bubble .txt { max-height: 2.9em; }
+.win.answering:is([data-tier="small"], [data-short]) .bubble .txt { max-height: 2.9em; }
 .win.aside .bubble button { display: none; } /* the bubble says something else for now: its button would not match */
 /* float: the live view in a picture-in-picture window, and the note left in its place */
 .float-btn { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; font-family: "Anuphan", sans-serif; }
@@ -383,10 +383,10 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
 .meet-btns button:first-child { background: var(--c); color: #04101A; }
 .meet-tip { display: none; margin: 0; font-size: 11.5px; color: #9FC4D6; }
 .win[data-tier="large"] .meet-tip { display: block; }
-.win.meeting .stage { top: 40%; }
-.win[data-tier="large"].meeting .stage { top: 44%; }
-.win[data-tier="small"] .meet { left: 8px; right: 56px; bottom: 8px; padding: 6px 8px; gap: 5px; }
-.win[data-tier="small"] .meet-who span, .win[data-tier="small"] .meet-tip { display: none; }
+.win:is([data-tier="small"], [data-short]) .meet { left: 8px; right: 56px; bottom: 8px; padding: 6px 8px; gap: 5px; }
+.win:is([data-tier="small"], [data-short]) .meet-btns { gap: 4px; }
+.win:is([data-tier="small"], [data-short]) .meet-btns button { font-size: 12px; padding: 2px 6px; }
+.win:is([data-tier="small"], [data-short]) .meet-who span, .win:is([data-tier="small"], [data-short]) .meet-tip { display: none; }
 .win[data-tier="large"] .meet { right: 40%; }
 @media (prefers-reduced-motion: no-preference) {
   .win.beam-in .body { animation: beamIn 1.1s ease-out both !important; }

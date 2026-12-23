@@ -169,7 +169,7 @@ function nebula(state, id, mood = "", ownFace = "") {
   const arms = state === "wait" ? `<g class="a-hugL">${arm(32, 98, 8, 15, -68)}</g><g class="a-hugR">${arm(128, 98, 8, 15, 68)}</g>`
     : ""; // working: the paws are in front, on the star
   const crown = state === "done"
-    ? `<g class="a-star"><path transform="translate(80 45) scale(1.35) translate(-80 -124)" d="${STAR}" fill="#FFFBE0" stroke="#FFFBE0" stroke-width="3" stroke-linejoin="round" filter="url(#neon${id})"/>${arm(51, 64, 5.5, 19, 36)}${arm(109, 64, 5.5, 19, -36)}</g>`
+    ? `<g class="a-star"><path transform="translate(80 48) scale(1.25) translate(-80 -124)" d="${STAR}" fill="#FFFBE0" stroke="#FFFBE0" stroke-width="3" stroke-linejoin="round" filter="url(#neon${id})"/>${arm(51, 64, 5.5, 19, 36)}${arm(109, 64, 5.5, 19, -36)}</g>`
     : "";
   const rest = state === "sleep"; // asleep it hugs a small star
   const limbs = `<ellipse cx="70" cy="132" rx="9" ry="6" ${furf}/><ellipse cx="90" cy="132" rx="9" ry="6" ${furf}/>${rest ? "" : arms}`;
@@ -428,6 +428,7 @@ function setup(win, wi) {
     <ellipse cx="0" cy="68" rx="18" ry="3.2" fill="#fff" opacity=".85"/>
     <text class="rate" x="-80" y="90" text-anchor="end" font-family="Chakra Petch" font-size="10" fill="${c}" opacity=".7">${win.dataset.rate ? `${win.dataset.rate} ครั้ง/นาที` : ""}</text>`;
   stage.prepend(pad);
+  watchBubble(win); fitStage(win);
 
   const fx = stage.querySelector(".fx");
   if (fx) {
@@ -705,6 +706,7 @@ function meet() {
   });
   live.append(meetCard);
   meetSay();
+  fitStage(live);
 }
 function endMeeting(answered = true) {
   if (!meetCard) return;
@@ -829,14 +831,46 @@ function drawLeader(leader) {
   c.setAttribute("cx", ox); c.setAttribute("cy", oy);
 }
 
+// The frame: every character, whatever it does or holds or (later) wears, stays inside it. In drawing units (the
+// viewBox of the characters, 80 across is the middle, 140 down is the floor); the body alone is at most bodyW x bodyH,
+// what is left around it is for raised arms, jumps, things in its hands and outfits. tests/frame.html checks it.
+const FRAME = { left: 0, right: 160, top: 20, floor: 140, bottom: 150, bodyW: 100, bodyH: 90 };
+window.tinyPalFrame = FRAME;
+const UNIT = 1.1, STAGE_Y = 88; // one drawing unit on the stage, and the unit that sits on the stage's own point
+// scale and place the stage so the whole frame and the pedestal fit between the bubble and the bottom strip
+function fitStage(win) {
+  const w = win.clientWidth, h = win.clientHeight, tier = win.dataset.tier;
+  if (!w || !h || !tier) return;
+  const bubble = win.querySelector(".bubble"), hud = win.querySelector(".hud"), card = win.querySelector(".meet");
+  const ceil = bubble ? bubble.offsetTop + bubble.offsetHeight + 3 : 0;
+  const ground = Math.min(hud?.offsetHeight ? hud.offsetTop : h, card ? card.offsetTop : h);
+  const up = (STAGE_Y - FRAME.top) * UNIT, down = card ? 66 : 84; // 84: the pedestal; the first-meeting card may cover its rim
+  // large: the character has the left 60%, so it scales to that part and its orbs stay clear of the list
+  const kw = tier === "large" ? w * .6 : w, kmax = tier === "large" ? 2.6 : +(win.dataset.kmax || 1.3);
+  const k = Math.max(.2, Math.min(Math.max(.6, Math.min(kmax, kw / 340, h / 260)), (ground - ceil) / (up + down)));
+  const y = Math.max(ceil + up * k, Math.min(ground - down * k, h * (card ? .42 : .52)));
+  win.style.setProperty("--k", k.toFixed(3));
+  win.style.setProperty("--sy", `${y.toFixed(1)}px`);
+}
+// the bubble grows and shrinks with its text; watched from the window it is in, as the floating one runs on its own
+function watchBubble(win) {
+  const bubble = win.querySelector(".bubble"), RO = win.ownerDocument.defaultView?.ResizeObserver;
+  if (!bubble || !RO || (win._bubble === bubble && win._RO === RO)) return;
+  win._bubbleRO?.disconnect();
+  win._bubble = bubble; win._RO = RO;
+  win._bubbleRO = new RO(() => fitStage(win));
+  win._bubbleRO.observe(bubble);
+}
+
 // tier and character scale follow the window size (PiP windows get resized by hand)
 const onResize = entries => entries.forEach(({ target: win }) => {
   const w = win.clientWidth, h = win.clientHeight;
+  if (!w || !h) return;
   const tier = w < NARROW ? "small" : w >= WIDE && h >= 300 && win.dataset.layout !== "full" ? "large" : "medium";
   win.dataset.tier = tier;
-  // large: the character has the left 60%, so it scales to that part and its orbs stay clear of the list
-  const kw = tier === "large" ? w * .6 : w, kmax = tier === "large" ? 2.6 : +(win.dataset.kmax || 1.3);
-  win.style.setProperty("--k", Math.max(.6, Math.min(kmax, kw / 340, h / 260)).toFixed(3));
+  win.toggleAttribute("data-short", h < 230); // no room for a second line in the bubble
+  watchBubble(win);
+  fitStage(win);
   if (win.dataset.tier === "small") win.querySelector(".card.pop")?.remove();
   const callout = win.querySelector(".card.callout");
   if (callout) placeCard(win, callout);

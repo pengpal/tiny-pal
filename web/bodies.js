@@ -149,11 +149,12 @@
       </radialGradient>
       <linearGradient id="trail${id}" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${HOLO[state][1]}" stop-opacity=".85"/><stop offset="1" stop-color="${HOLO[state][1]}" stop-opacity="0"/></linearGradient>
       <clipPath id="clip${id}">${p.shape}</clipPath>
+      ${p.cover ? `<clipPath id="ground${id}"><rect x="-40" y="-60" width="240" height="200"/></clipPath>` : ""}
       <pattern id="lines${id}" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1.1" fill="#02141F" opacity=".45"/></pattern>
       <linearGradient id="band${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
     </defs>
     <g class="idle-${p.idle || "bob"}${state === "sleep" ? " idle-rest" : ""}">
-    ${fill(p.under || "")}<g class="fig"><g transform="${p.stance || ""}">
+    ${fill(p.under || "")}<g${p.cover ? ` class="ground" clip-path="url(#ground${id})"` : ""}><g class="fig"><g transform="${p.stance || ""}">
     <g fill="${rim}" opacity=".5" filter="url(#halo${id})" transform="translate(80 100) scale(1.08) translate(-80 -100)">${p.shape}</g>
     ${fill(p.back || "")}
     ${fill(feet)}${fill(arms)}
@@ -169,7 +170,7 @@
     ${faceOf(state, id, mood, p)}
     ${fill(p.front || "")}
     </g>
-    </g>${fill(p.cover || "")}</g>
+    </g></g>${fill(p.cover || "")}</g>
     ${scanScreen(state, id)}
   </svg>`;
   }
@@ -415,9 +416,6 @@
     @keyframes p-hide { 0%, 12%, 100% { transform: translateY(17px); } 28%, 48% { transform: none; } 56% { transform: translateY(7px); } 66%, 86% { transform: translateY(-2px) rotate(3deg); } }
     @keyframes c-zz { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
   }`;
-  // the smallest windows: a little smaller while celebrating or calling, so the raised parts stay under the bubble
-  css.textContent += `
-  .win[data-tier="small"]:is(.s-done, .s-wait) .body:has(.act) { scale: .82; transform-origin: 50% 90%; }`;
   // these bring their own sign of sleep, or keep watch and do not sleep at all
   css.textContent += `
   .s-sleep .stage:has(.act-moon-sleep, .act-star-sleep, .act-rock-sleep) .z { display: none; }`;

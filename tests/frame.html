@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Character frame check</title>
+<!-- Open this file in Chrome after drawing or changing a character. It plays every character through every state and
+     mood, and every state in many window sizes, and lists whatever leaves the frame (FRAME in web/tiny-pal.js).
+     test_frame.py runs the same page. ?look shows the frame over the characters instead of measuring. -->
+<link rel="stylesheet" href="../web/tiny-pal.css">
+<style>
+  body { margin: 0; padding: 16px; background: #05070F; color: #DDF6FF; font: 15px/1.5 system-ui, sans-serif; }
+  #out { white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; }
+  #all { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w, 360px), max-content)); gap: 12px; }
+  #all .win { width: var(--w); height: var(--h); min-height: 0; aspect-ratio: auto; }
+  .frame-box { position: absolute; border: 1px dashed #FF3DCB; pointer-events: none; }
+  .frame-box.body-box { border-color: #39FF9E; }
+</style>
+</head>
+<body>
+<pre id="out">measuring...</pre>
+<div id="all"></div>
+<script src="../web/bodies.js"></script>
+<script src="../web/tiny-pal.js"></script>
+<script>
+const LOOK = new URLSearchParams(location.search).has("look");
+const F = tinyPalFrame, CH = tinyPalBodies.CHARACTERS, all = document.getElementById("all"), bad = [], SLACK = .5;
+const STATES = ["work", "scan", "trouble", "done", "wait", "sleep"];
+const MOODS = ["", "worried", "impatient", "sleepy", "tired", "proud", "excited", "fresh", "lonely"];
+const SIZES = [[200, 150], [240, 130], [260, 200], [300, 150], [300, 200], [360, 200], [360, 300], [200, 300], [520, 200], [560, 340], [1000, 700]];
+const LINES = { short: "Shop page", long: "A rather long job name for the shop page, waiting for an answer from someone who is away from the desk" };
+
+function make(c, st, mood, w, h, text) {
+  const state = st === "scan" ? "work" : st, win = document.createElement("div");
+  win.className = `win s-${state}${st === "scan" ? " scanning" : ""}`;
+  win.style.cssText = `--w:${w}px;--h:${h}px`;
+  Object.assign(win.dataset, { state, mood, sessions: JSON.stringify([{ name: "Shop page", st: { wait: "waiting", done: "done", sleep: "sleeping" }[state] || "working", ...(state === "trouble" ? { trouble: "slow" } : {}), subs: 0 }]) });
+  win.innerHTML = `<div class="bubble"><span class="txt">${text}</span>${st === "wait" ? "<button>Reply</button>" : ""}</div><div class="stage"><div class="body"></div></div><div class="hud"><span class="say"></span><span class="n"></span></div>`;
+  all.append(win);
+  tinyPalBodies.mine = () => c; // palDraw asks for this machine's character
+  setup(win, `f${all.childElementCount}`);
+  tinyPalOnResize([{ target: win }]);
+  win._tag = `${c.name} (${c.id}) ${st}${mood ? ` ${mood}` : ""}`;
+  return win;
+}
+// what may leave the frame: light and effects, never the character, its limbs or its things
+const EFFECT = "defs, clipPath, .skin, .wire, .a-beam, .a-trail, .c-zz, .mood, [filter*='halo']";
+const parts = win => [...win.querySelectorAll(".body svg.act :is(path, ellipse, circle, rect, text)")].filter(e => !e.closest(EFFECT));
+const at = t => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = t; } };
+
+function measure(wins, end, step) {
+  const got = new Map(wins.map(w => [w, { l: 1e9, r: -1e9, t: 1e9, b: -1e9, parts: parts(w), stage: w.querySelector(".stage") }]));
+  for (let t = 0; t < end; t += step) {
+    at(t);
+    for (const m of got.values()) {
+      const o = m.stage.getBoundingClientRect(), k = o.width * 1.1;
+      for (const e of m.parts) {
+        const r = e.getBoundingClientRect();
+        if (!r.width && !r.height) continue;
+        m.l = Math.min(m.l, 80 + (r.left - o.left) / k); m.r = Math.max(m.r, 80 + (r.right - o.left) / k);
+        m.t = Math.min(m.t, 88 + (r.top - o.top) / k);
+        if (!e.closest(".ground")) m.b = Math.max(m.b, 88 + (r.bottom - o.top) / k); // .ground is cut off at the floor
+      }
+    }
+  }
+  return got;
+}
+
+function characters() {
+  const wins = CH.flatMap(c => STATES.flatMap(st => MOODS.map(m => make(c, st, m, 360, 300, LINES.short))));
+  const worst = {};
+  for (const [w, m] of measure(wins, 7000, 350)) {
+    const over = [["left", F.left - m.l], ["right", m.r - F.right], ["top", F.top - m.t], ["bottom", m.b - F.bottom]].filter(([, by]) => by > SLACK);
+    if (over.length) bad.push(`${w._tag}: over the frame, ${over.map(([side, by]) => `${side} by ${by.toFixed(1)}`).join(", ")}`);
+    const g = worst[w._tag.split(" ").slice(0, 3).join(" ")] ??= [1e9, -1e9, 1e9, -1e9];
+    g[0] = Math.min(g[0], m.l); g[1] = Math.max(g[1], m.r); g[2] = Math.min(g[2], m.t); g[3] = Math.max(g[3], m.b);
+  }
+  // the body alone, as drawn: its outline is the clip shape
+  for (const w of wins.filter(w => !w.dataset.mood)) {
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.innerHTML = w.querySelector('.body clipPath[id^="clip"]').innerHTML;
+    w.querySelector(".body svg").append(g);
+    const b = g.getBBox();
+    g.remove();
+    if (b.width > F.bodyW + SLACK || b.height > F.bodyH + SLACK) bad.push(`${w._tag}: body ${b.width.toFixed(1)} x ${b.height.toFixed(1)}, the most is ${F.bodyW} x ${F.bodyH}`);
+  }
+  all.replaceChildren();
+  return Object.entries(worst).map(([k, v]) => `${k}: across ${v[0].toFixed(0)} to ${v[1].toFixed(0)}, down ${v[2].toFixed(0)} to ${v[3].toFixed(0)}`);
+}
+
+// the frame itself must sit between the bubble and the strip in any window, whatever the bubble says
+function windows() {
+  const seen = [];
+  for (const [w, h] of SIZES) for (const st of ["work", "wait"]) for (const [len, text] of Object.entries(LINES)) {
+    const win = make(CH[0], st, "", w, h, text), o = win.getBoundingClientRect(), s = win.querySelector(".stage").getBoundingClientRect();
+    const k = s.width * 1.1, x = v => s.left - o.left + (v - 80) * k, y = v => s.top - o.top + (v - 88) * k;
+    const ceil = win.querySelector(".bubble").getBoundingClientRect().bottom - o.top, wide = win.dataset.tier === "large" ? w * .62 : w;
+    const over = [["under the bubble", ceil - y(F.top)], ["past the bottom", y(F.bottom) - h], ["past the left edge", -x(F.left)], ["past the right edge", x(F.right) - wide]].filter(([, by]) => by > SLACK);
+    if (over.length) bad.push(`window ${w}x${h} ${st} ${len}: the frame is ${over.map(([side, by]) => `${by.toFixed(1)}px ${side}`).join(", ")}`);
+    seen.push(`window ${w}x${h} ${st} ${len}: scale ${s.width.toFixed(2)}`);
+    win.remove();
+  }
+  return seen;
+}
+
+function look() {
+  document.getElementById("out").textContent = "pink: everything stays inside · green: the body alone";
+  for (const c of CH) for (const st of STATES) {
+    const win = make(c, st, "", 360, 300, `${c.id} ${st}`), stage = win.querySelector(".stage");
+    for (const [cls, l, t, w, h] of [["", F.left, F.top, F.right - F.left, F.floor - F.top], ["body-box", 80 - F.bodyW / 2, F.floor - F.bodyH, F.bodyW, F.bodyH]]) {
+      const d = document.createElement("div");
+      d.className = `frame-box ${cls}`;
+      d.style.cssText = `left:${(l - 80) * 1.1}px;top:${(t - 88) * 1.1}px;width:${w * 1.1}px;height:${h * 1.1}px`;
+      stage.append(d);
+    }
+  }
+}
+
+addEventListener("load", () => {
+  const out = document.getElementById("out");
+  try {
+    if (LOOK) return look();
+    const sizes = characters(), wins = windows();
+    out.textContent = `${bad.length ? `FRAME-BAD ${bad.length}\n${bad.join("\n")}` : "FRAME-OK"}\nFRAME-END\n\n${sizes.join("\n")}\n\n${wins.join("\n")}`;
+  } catch (e) { out.textContent = `FRAME-BAD error\n${e.stack}\nFRAME-END`; }
+});
+</script>
+</body>
+</html>
