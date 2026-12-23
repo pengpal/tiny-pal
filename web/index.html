@@ -321,6 +321,7 @@ window.onLive = (_people, detail) => {
     : tr(`ใส่ค่าไม่ถูก ${c.key === "update" ? "ใช้ได้แค่" : "ตัวอย่างที่ถูก"} ${esc(c.example)}${c.key === "update" ? " ตอนนี้หยุดเช็กรุ่นใหม่ไว้ก่อน" : ""}`,
         `This value doesn't work. ${c.key === "update" ? "It can only be" : "A working example:"} ${esc(c.example)}${c.key === "update" ? ". The check for new versions is paused for now" : ""}`)}${i === all.length - 1 ? `<br>${tr("แก้แล้วเปิด server ใหม่", "Fix it and restart the server")}` : ""}</small></span></div>`;
   $("alertBody").innerHTML = n ? waits.map(p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${sayOf(p)}</small></span><button type="button" data-key="${esc(p.key)}">${goLabel(p)}</button></div>`).join("") + stuck.map(stuckRow).join("") + clash.map(clashRow).join("") + full.map(fullRow).join("") + config.map(configRow).join("") + '<div class="msg" id="alertMsg"></div>' : "";
+  showNote();
   markJobRow();
 };
 // the row of the job whose card is open stays lit, so the card, its orb and its row read as one
@@ -331,6 +332,10 @@ function markJobRow() {
 // live, not $("live"): the floating window moves the element out of this page
 new MutationObserver(markJobRow).observe(live, { childList: true });
 
+// what a button in "needs you" answered, kept for a few seconds although each poll draws the panel again
+let alertNote = { text: "", until: 0 };
+function showNote() { const m = $("alertMsg"); if (m) m.textContent = Date.now() < alertNote.until ? alertNote.text : ""; }
+
 // tapping a row in the list opens the same card as tapping its orb
 $("jobs").addEventListener("click", e => {
   const li = e.target.closest("li[data-key]");
@@ -338,7 +343,7 @@ $("jobs").addEventListener("click", e => {
 });
 $("alertBody").addEventListener("click", e => {
   const b = e.target.closest("button[data-key]");
-  if (b) goTo(b.dataset.key, t => { const m = $("alertMsg"); if (m) m.textContent = t; });
+  if (b) goTo(b.dataset.key, t => { alertNote = { text: t, until: Date.now() + 8000 }; showNote(); });
 });
 
 // today's numbers come from the fetch tiny-pal.js already makes every few seconds; redraw on the first one, then every 30 s
