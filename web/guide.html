@@ -510,6 +510,7 @@
     <li>รอกดอนุญาตยังไม่เคยเกิดจริง: T3 รัน Claude ในโหมดอนุญาตอัตโนมัติ จึงยังไม่มีคำขอแบบนี้ในฐานข้อมูลให้ดู ส่วนใน terminal การเดาว่าเหตุผลไหนคือขออนุญาตยังไม่ได้ลองกับของจริง</li>
     <li>ต้องรัน <code>python3 server.py</code> ไว้ก่อน ถ้าไม่ได้รัน หน้าจะขึ้นว่าต่อไม่ได้ · ปิดเครื่องแล้วต้องเปิด server ใหม่เอง ยกเว้นบน macOS ที่ติดตั้งด้วย <code>sh launchd/install.sh</code> ซึ่งเปิดให้เองตอนเปิดเครื่อง และเปิดใหม่ถ้าล่ม · ถ้าโฟลเดอร์ tiny-pal อยู่ใน Documents, Desktop หรือ Downloads ครั้งแรก macOS จะถามว่าให้ python3 เข้าโฟลเดอร์นั้นไหม ให้กด Allow ถ้าไม่มีใครกด server จะค้างจนกว่าจะกด</li>
     <li data-fill="tested"></li>
+    <li>แนะนำให้ใช้บนคอมพิวเตอร์ หน้าจอออกแบบมาสำหรับจอคอม ไม่ใช่มือถือ</li>
     <li>หน้าต่างลอยใช้ได้แค่ใน Chrome กับ Edge (Safari ไม่มีฟีเจอร์นี้ ปุ่มจะกดไม่ได้) · ต้องเปิดแท็บหน้านี้ค้างไว้ ปิดแท็บแล้วหน้าต่างลอยปิดตาม · ขนาดกับตำแหน่งที่ลากไว้ เบราว์เซอร์จำเอง</li>
   </ul>
 
@@ -573,6 +574,7 @@
     <li>"Needs permission" has never happened for real yet: T3 runs Claude with permissions given automatically, so there is no such request in its database to look at, and in a terminal, telling which reason means permission has not been tried on a real one.</li>
     <li><code>python3 server.py</code> has to be running, and the page says so when it can't connect. After a restart you have to start it yourself, except on macOS when installed with <code>sh launchd/install.sh</code>, which starts it with the machine and again if it crashes. If the tiny-pal folder is in Documents, Desktop or Downloads, macOS asks the first time whether python3 may open that folder: click Allow. Until someone does, the server hangs.</li>
     <li data-fill="tested"></li>
+    <li>Best used on a desktop or laptop computer. The layout is made for a computer screen, not a phone.</li>
     <li>The floating window works only in Chrome and Edge (Safari doesn't have the feature, so the button is off). This tab has to stay open: closing it closes the floating window. The browser remembers the size and place you gave it.</li>
   </ul>
 

@@ -31,6 +31,8 @@ You need Python 3.9 or newer, and Claude Code on the same machine. The floating 
 
 > [!NOTE]
 > The app speaks English and Thai. It follows your browser's language at first, and you can change it in settings.
+>
+> Best used on a desktop or laptop computer. The layout is made for a computer screen, not a phone.
 
 ## Features
 

@@ -9,8 +9,8 @@
 [ติดตั้ง](#ติดตั้ง) · [วิธีดู](#วิธีดู) · [ตั้งค่า](#ตั้งค่า) · [อัปเดต](#อัปเดต) · [ถอนการติดตั้ง](#ถอนการติดตั้ง) · [ข้อมูลส่วนตัว](#ข้อมูลส่วนตัว) · [English](README.md)
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/story-still.webp">
-  <img src="docs/story.webp" alt="ตัวละครเป็นสีฟ้าตอนทำอยู่สามงาน พองานหนึ่งหยุดรอตอบ ตัวละครเปลี่ยนเป็นสีส้มและมีปุ่มไปตอบ กดแล้วงานเปิดขึ้นมา ตัวละครกลับเป็นสีฟ้า" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/story-still-th.webp">
+  <img src="docs/story-th.webp" alt="ตัวละครเป็นสีฟ้าตอนทำอยู่สามงาน พองานหนึ่งหยุดรอตอบ ตัวละครเปลี่ยนเป็นสีส้มและมีปุ่มไปตอบ กดแล้วงานเปิดขึ้นมา ตัวละครกลับเป็นสีฟ้า" width="100%">
 </picture>
 
 </div>
@@ -31,6 +31,8 @@ Install tiny-pal on this machine by following https://raw.githubusercontent.com/
 
 > [!NOTE]
 > แอปมีภาษาไทยกับอังกฤษ เปิดครั้งแรกใช้ภาษาตามเบราว์เซอร์ เปลี่ยนได้ในตั้งค่า
+>
+> แนะนำให้ใช้บนคอมพิวเตอร์ หน้าจอออกแบบมาสำหรับจอคอม ไม่ใช่มือถือ
 
 ## ทำอะไรได้บ้าง
 
@@ -40,9 +42,9 @@ Install tiny-pal on this machine by following https://raw.githubusercontent.com/
 - **กดครั้งเดียวถึงงาน** ใน T3 Code แอป Claude (Desktop) หรือ VS Code
 - **ชวนพัก** ทุก 1 ชั่วโมงที่พิมพ์ต่อเนื่อง
 
-<img src="docs/main.webp" alt="หน้าหลัก มีงานหนึ่งรอตอบ ตัวละครเป็นสีส้มและมีปุ่มไปตอบ" width="100%">
+<img src="docs/main-th.webp" alt="หน้าหลัก มีงานหนึ่งรอตอบ ตัวละครเป็นสีส้มและมีปุ่มไปตอบ" width="100%">
 
-<img src="docs/floating.webp" alt="จอลอยสามขนาด ขนาดใหญ่สุดมีรายการงานข้างตัว" width="100%">
+<img src="docs/floating-th.webp" alt="จอลอยสามขนาด ขนาดใหญ่สุดมีรายการงานข้างตัว" width="100%">
 
 ## ตัวละครห้าตัว
 
@@ -52,7 +54,7 @@ Install tiny-pal on this machine by following https://raw.githubusercontent.com/
 
 <img src="docs/characters.webp" alt="ตัวละครห้าตัว เนบบี้ บลิป มุนมุน โนวา และเปบเบิ้ล" width="100%">
 
-**เนบบี้** หมอกเนบิวล่า · **บลิป** ยูเอฟโอ · **มุนมุน** ดวงจันทร์ · **โนวา** ดาวน้อย · **เปบเบิ้ล** อุกกาบาต
+**เนบบี้** หมอกเนบิวลา · **บลิป** ยูเอฟโอ · **มุนมุน** ดวงจันทร์ · **โนวา** ดาวน้อย · **เปบเบิ้ล** อุกกาบาต
 
 </div>
 
