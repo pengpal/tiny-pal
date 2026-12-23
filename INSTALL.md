@@ -17,7 +17,7 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 2. **Check Python 3.** Run `python3 --version` (on Windows, `python --version`). If it's missing, tell the person how to install it for their OS and stop.
 
 3. **Pick the folder.** Ask the person where to put tiny-pal. If they don't care, use `~/tiny-pal`.
-   - If the folder already has tiny-pal, this is an update. If `git status` shows local edits to tracked files, stop and ask the person first. Otherwise run `git fetch --tags --force` there, do the checkout below, then restart the server: `launchctl kickstart -k gui/$(id -u)/com.tiny-pal.server` if it runs under launchd (`launchctl print gui/$(id -u)/com.tiny-pal.server` succeeds), otherwise stop the old one and go to step 5.
+   - If the folder already has tiny-pal, this is an update. If `git status` shows local edits to tracked files, stop and ask the person first. Otherwise run `git fetch --tags --force origin` there, do the checkout below (with no tags yet: `git checkout main && git pull --ff-only`), then restart the server: `launchctl kickstart -k gui/$(id -u)/com.tiny-pal.server` if it runs under launchd (`launchctl print gui/$(id -u)/com.tiny-pal.server` succeeds), otherwise stop the old one and go to step 5.
    - Otherwise run `git clone https://github.com/pspapleng/tiny-pal.git <folder>`.
    - Then check out the latest release, not `main`: find the newest tag with `git -C <folder> tag --sort=-v:refname --list 'v*' | head -1` and run `git -C <folder> checkout <tag>`. If there are no tags yet, stay on `main`.
 
