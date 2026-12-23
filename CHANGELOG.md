@@ -9,7 +9,6 @@ The first release will be 0.1.0.
 - Main page with every open Claude Code job, today's working time and a timeline
 - Floating window that stays on top of other apps, in Chrome and Edge
 - Alerts when a job needs an answer, needs permission, finishes, is stuck, or is cut off by an error such as a usage limit
-- On a Mac, pop-ups still come when no tiny-pal page is open
 - A button that opens the job in T3 Code, the Claude desktop app or VS Code
 - With several jobs waiting, the character takes turns between them and the other work
 - Five characters, picked at random the first time

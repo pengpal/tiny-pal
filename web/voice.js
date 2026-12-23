@@ -7,10 +7,6 @@
   // only the settings that still exist: values saved by older versions (quiet hours, say) are dropped
   const load = raw => { const o = JSON.parse(raw || "{}"); return Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, o[k] ?? DEFAULTS[k]])); };
   try { cfg = load(localStorage.getItem(KEY)); } catch {}
-  // pop-ups are also kept by the server: it sends them itself while no page is open (notifier.py)
-  const kept = window.tinyPalSaved?.popup;
-  if (typeof kept === "boolean") cfg.popup = kept;
-  else if (cfg.popup) window.tinyPalBodies?.save({ popup: true });
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
 
   // ---- sound ----
@@ -434,7 +430,7 @@
         cfg[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; save(); paintButton();
         if (el.type === "checkbox") syncInputs();
         if (k === "name") { window.tinyPalApplyName?.(); window.tinyPalBodies?.save({ name: cfg.name }); }
-        if (k === "popup") { window.tinyPalBodies?.save({ popup: cfg.popup }); if (cfg.popup) askPopupPermission(); }
+        if (k === "popup" && cfg.popup) askPopupPermission();
       };
     });
     syncInputs();

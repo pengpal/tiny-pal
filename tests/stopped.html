@@ -3,16 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Stopped jobs check</title>
-<!-- What the page says of a job that finished, was cut off or was stopped, and what its settings send. Run by test_stopped.py. -->
+<!-- What the page says of a job that finished, was cut off or was stopped. Run by test_stopped.py. -->
 </head>
 <body>
 <pre id="out">running...</pre>
-<span data-voice></span>
-<script>const sent = []; window.fetch = async (url, o) => { if (o?.method === "POST") sent.push(`${url} ${o.body}`); throw new Error("no server here"); };</script>
 <script src="../web/bodies.js"></script>
 <script src="../web/tiny-pal.js"></script>
-<script src="../web/qa.js"></script>
-<script src="../web/voice.js"></script>
 <script>
 const bad = [], out = document.getElementById("out");
 const same = (what, got, want) => { if (got !== want) bad.push(`${what}: got "${got}", want "${want}"`); };
@@ -26,9 +22,6 @@ try {
   same("a tool with nothing to add", taskText("AskUserQuestion"), "ถามคำถาม");
   same("the same in a list", taskHTML("AskUserQuestion").replace(/<[^>]*>/g, ""), "ถามคำถาม");
   same("an unknown tool", taskText("some_tool"), "ใช้เครื่องมือ some_tool");
-  sent.length = 0;
-  const box = document.querySelector(".voice-panel [data-k=popup]"); box.checked = false; box.oninput();
-  same("pop-ups off reaches the server", sent.join(), '/pal {"popup":false}');
 } catch (e) { bad.push(e.stack); }
 out.textContent = `${bad.length ? `STOPPED-BAD\n${bad.join("\n")}` : "STOPPED-OK"}\nEND`;
 </script>

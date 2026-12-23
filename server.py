@@ -24,7 +24,6 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 import agent_log
-import notifier
 import updater
 
 HOST, PORT = "127.0.0.1", 8743
@@ -140,7 +139,7 @@ def diary_json(want=DIARY_DAYS):
         return {"days": days, "more": more}
 
 
-# ---------- the character this machine was given, its name, whether it has introduced itself, and if pop-ups are on ----------
+# ---------- the character this machine was given, its name, and whether it has introduced itself ----------
 # kept here, not in the browser: every browser and address (pal.localhost, 127.0.0.1) shows the same one
 PAL = Path(__file__).parent / "pal.json"  # not in git
 PAL_ID = re.compile(r"^[a-z]{1,20}$")
@@ -171,8 +170,6 @@ def pal_save(data):
         new["name"] = pal_name(data["name"])
     if data.get("met") is True:
         new["met"] = True
-    if isinstance(data.get("popup"), bool):
-        new["popup"] = data["popup"]
     with pal_lock:
         kept = pal_json()
         merged = {**new, **kept} if data.get("first") else {**kept, **new}
@@ -324,8 +321,6 @@ class Handler(SimpleHTTPRequestHandler):
             n = parse_qs(urlparse(self.path).query).get("days", [""])[0]
             return self.send_json(diary_json(int(n) if n.isdigit() else DIARY_DAYS))
         if path in API:
-            if path == "/api/status":
-                notifier.page_seen()
             try:
                 data = API[path]()
             except Exception:  # the page then says the data could not be read, not that the server is gone
@@ -399,7 +394,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(400)
         if not isinstance(data, dict):
             return self.send_error(400)
-        notifier.show(str(data.get("title", "")), str(data.get("body", "")))
+        title, body = str(data.get("title", ""))[:80], str(data.get("body", ""))[:200]
+        if sys.platform == "darwin":
+            script = ["-e", "on run argv", "-e", "display notification (item 2 of argv) with title (item 1 of argv)", "-e", "end run"]
+            subprocess.run(["osascript", *script, title, body], check=False)
         self.send_json({"ok": True})
 
     def pal(self):
@@ -441,7 +439,6 @@ if __name__ == "__main__":
     tag = updater.current_tag()
     print(f"tiny-pal{' ' + tag if tag else ''}: http://pal.localhost:{PORT}  (or http://{HOST}:{PORT})")
     updater.start(agent_log.CONFIG.get("update"))
-    notifier.start(status_json, lambda: pal_json().get("popup") is True)
     try:
         ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
     except KeyboardInterrupt:

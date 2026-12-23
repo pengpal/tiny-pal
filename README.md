@@ -23,7 +23,7 @@ P.A.L. (Personal Agent Lookout) watches every Claude Code session on your machin
 
 - **Every job on one page:** the open jobs, today's working time, and a timeline for each project.
 - **Floating window:** P.A.L. stays on top of your other apps, in a window you can resize.
-- **Alerts:** a sound when a job needs you, gets stuck, edits the same file as another job, or is nearly out of context. Pop-ups are optional. On a Mac they still come after you close the page.
+- **Alerts:** a sound when a job needs you, gets stuck, edits the same file as another job, or is nearly out of context. Pop-ups are optional. Close the page and P.A.L. goes quiet.
 - **One click to the job:** opens the job in T3 Code, the Claude desktop app or VS Code, or tells you where the job is open.
 - **Break reminders:** a short break after every hour you keep typing, and a nudge to stop after 8 hours of AI work.
 - **Five characters:** you get one at random. Change it or give it a name in settings.
