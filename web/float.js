@@ -43,7 +43,7 @@
     window.tinyPalFrameHost(pip);
     window.tinyPalTimerHost = pip;
     pip.setInterval(window.tinyPalPoll, 4000);
-    pip.setInterval(window.tinyPalCloseCards, 1000);
+    pip.setInterval(window.tinyPalEverySecond, 1000);
     pip.addEventListener("pagehide", () => {
       live.querySelector(".card.pop")?.remove();
       spot.replaceWith(live);

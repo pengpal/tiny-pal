@@ -293,7 +293,7 @@ function paintStrip(win, sessions) {
   if (!hud) return;
   const count = st => sessions.filter(o => seenAs(o) === st).length;
   const sts = [...new Set([...sessions].sort((a, b) => rankOf(a) - rankOf(b)).map(seenAs))];
-  hud.innerHTML = `<span class="say">${(STRIP[win.dataset.state] || STRIP.sleep)(sessions[0])}</span>`
+  hud.innerHTML = `<span class="say">${(STRIP[win.dataset.state] || STRIP.sleep)(sessions.find(o => o.key === win.dataset.lead) || sessions[0])}</span>`
     + `<span class="n" aria-label="${sts.map(st => `${SAY[st]} ${count(st)}`).join(" ")}">${sts.map((st, i) => `<span>${mark(st)}${count(st)}${i === 0 ? `<small>${SHORT[st]}</small>` : ""}</span>`).join("")}</span>`;
 }
 // large window: the open jobs beside the character, waiting ones first; a row opens the same card as its orb
@@ -455,6 +455,36 @@ const DONE_SAY_SEC = 90, DONE_ORB_SEC = 300;
 const wasWorking = new Set(), doneAt = new Map();
 let lastSig = "", liveDetail = new Map();
 
+// Which job the character talks about. With nothing waiting it is the first in the list. With jobs waiting for a
+// person it takes turns: a waiting job, then the other work, then the next waiting job, so orange does not hide the rest.
+// A job that starts waiting goes first and stays longer. `held`: someone is about to press or read, so keep still.
+const TURN_SEC = 10, NEW_WAIT_SEC = 30;
+let turn = { key: "", other: false, until: 0 }, knownWaits = null;
+const saidAt = new Map(); // waiting job -> when it last had its turn
+function pickLead(list, now = Date.now(), held = false) {
+  if (!list.length) return undefined;
+  const waits = list.filter(o => o.st === "waiting"); // the longest wait first
+  const other = list.find(o => rankOf(o) > 0 && rankOf(o) < 4); // just finished, worth a look or working
+  const give = (o, sec) => {
+    turn = { key: o.key, other: o.st !== "waiting", until: now + sec * 1000 };
+    if (!turn.other) saidAt.set(o.key, now);
+    return o;
+  };
+  if (!waits.length) { knownWaits = new Set(); saidAt.clear(); turn = { key: "", other: false, until: 0 }; return list[0]; }
+  const current = turn.other ? other : waits.find(o => o.key === turn.key);
+  if (held && current) { turn.until = Math.max(turn.until, now + 3000); return current; }
+  const fresh = knownWaits && waits.find(o => !knownWaits.has(o.key)); // none on the first look: all of it is old news
+  knownWaits = new Set(waits.map(o => o.key));
+  for (const k of saidAt.keys()) if (!knownWaits.has(k)) saidAt.delete(k);
+  if (fresh) return give(fresh, NEW_WAIT_SEC);
+  if (current && now < turn.until) return current;
+  if (current && !turn.other && other) return give(other, TURN_SEC);
+  return give(waits.reduce((a, b) => (saidAt.get(b.key) || 0) < (saidAt.get(a.key) || 0) ? b : a), TURN_SEC);
+}
+// the pointer or keyboard is on the bubble, a card is open, or the bubble is saying something else
+const leadHeld = () => !!live && (!!live.querySelector(".bubble:hover, .bubble button:focus-visible, .card.pop, .bubble .txt[data-orig]")
+  || live.classList.contains("aside") || +(live.dataset.hold || 0) > Date.now());
+
 // why a job is worth a look: a tool that has not ended for long, or a file another open job edited too
 function troubleOf(p, conflicts) {
   if (p.stuck) { // "Bash ไม่จบมา 12 นาที (...)" said short, so a small window shows all of it; it may still be running
@@ -480,7 +510,7 @@ function liveView(people, conflicts = []) {
   // several waiting: the longest wait first. Several worth a look: stuck ones, then the job that edited the shared file last
   const lastEdit = o => o.stuck ? -1 : conflicts.findIndex(c => c.keys[0] === o.key) >= 0 ? 0 : 1;
   list.sort((a, b) => rankOf(a) - rankOf(b) || (a.st === "waiting" ? b.age - a.age : seenAs(a) === "trouble" ? lastEdit(a) - lastEdit(b) : 0) || a.key.localeCompare(b.key));
-  const main = list[0];
+  const main = pickLead(list, now, leadHeld());
   const oldDone = main && seenAs(main) === "done" && !main.fresh; // nothing else going on: rest, mention it quietly
   const working = list.filter(p => p.st === "working").length;
   const waiting = list.filter(p => p.st === "waiting").length;
@@ -496,9 +526,9 @@ function liveView(people, conflicts = []) {
   }[state];
   const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, trouble, fresh, ctx, full, tok, win, at, atp, age, model }) => ({ name, st, subs, key, task, app, wf, stuck, trouble, fresh, ctx, full, tok, win, at, atp, age, model }));
   return {
-    state, sessions, waitKey: main && main.st === "waiting" ? main.key : "",
+    state, sessions, leadKey: main ? main.key : "", waitKey: main && main.st === "waiting" ? main.key : "",
     mood: moodOf(sessions, conflicts),
-    sig: JSON.stringify([state, say, moodOf(sessions, conflicts).key, sessions.map(o => [o.name, seenAs(o), o.subs, o.key, o.wf])]),
+    sig: JSON.stringify([state, say, state === "work" ? "" : main?.key, moodOf(sessions, conflicts).key, sessions.map(o => [o.name, seenAs(o), o.subs, o.key, o.wf])]),
     html: `<div class="bubble"><span class="txt">${esc(say)}</span>${state === "wait" || state === "trouble" ? `<button type="button" data-key="${esc(main.key)}">${goLabel(main)}</button>` : ""}</div>
       <div class="stage">${state === "wait" ? '<div class="ring"></div><div class="ring r2"></div>' : ""}${state === "done" ? '<svg class="layer fx" width="1" height="1"></svg>' : ""}${state === "sleep" ? '<span class="z">z</span><span class="z b">z</span><span class="z c">Z</span>' : ""}<div class="body"></div></div>
       <div class="hud"></div>`,
@@ -512,7 +542,7 @@ function paintLive(v) {
     if (v.state !== "wait" || live.dataset.meet === "stay") return;
     endMeeting(false);
   }
-  const lead = v.sessions[0];
+  const lead = v.sessions.find(o => o.key === v.leadKey);
   v.scanning = v.state === "work" && lead && lead.st === "working" && READING.test(lead.task || "");
   if (v.scanning !== live._scan) lastSig = ""; // scan started or stopped: repaint so the bubble and HUD reset
   live._scan = v.scanning;
@@ -535,6 +565,7 @@ function paintLive(v) {
   live.dataset.state = v.state;
   live.dataset.mood = v.mood?.key || "";
   live.dataset.sessions = JSON.stringify(v.sessions);
+  live.dataset.lead = v.leadKey;
   live.innerHTML = v.html;
   live.dataset.say = live.querySelector(".bubble .txt")?.textContent || ""; // voice.js puts this line back after it says something else
   const edge = document.createElement("div");
@@ -591,6 +622,12 @@ async function pollPace() {
   } catch {}
 }
 
+let lastCity = null; // the latest answer, for turns between two polls
+const viewOf = city => ({ ...liveView(city.people || [], city.conflicts || []), closed: city.closed || [], conflicts: city.conflicts || [] });
+function takeTurns() {
+  if (lastCity && turn.key && Date.now() >= turn.until) paintLive(viewOf(lastCity));
+}
+
 async function poll() {
   let city, failed = false;
   try {
@@ -598,6 +635,7 @@ async function poll() {
     failed = !r.ok; // the server is there but could not read the logs
     city = await r.json();
   } catch {
+    lastCity = null;
     const v = liveView([]);
     paintLive({ ...v, sig: failed ? "unread" : "offline", html: v.html.replace(esc(palVoice().rest), failed ? "อ่านข้อมูลงานไม่ได้ เปิด server ใหม่ ถ้ายังเป็นอยู่แจ้งที่ Issues" : "ต่อ server ไม่ได้ รัน python3 server.py ก่อน") });
     return;
@@ -611,7 +649,8 @@ async function poll() {
     window.tinyPalConflicts = city.conflicts || [];
     showUpdate(city.update);
     window.tinyPalBodies?.sync(city.pal); // the character, name or "met" may have changed in another browser
-    paintLive({ ...liveView(people, window.tinyPalConflicts), closed: city.closed || [], conflicts: window.tinyPalConflicts });
+    lastCity = city;
+    paintLive(viewOf(city));
     window.onLive?.(people, liveDetail);
   } catch (e) {
     console.error("tiny-pal: drawing failed", e);
@@ -758,8 +797,9 @@ const closeOldCards = () => everywhere(".win > .card.pop").forEach(card => {
   if (card.matches(":hover")) win._cardUntil = Math.max(win._cardUntil || 0, Date.now() + 5000);
   else if (Date.now() > (win._cardUntil || 0)) card.remove();
 });
-setInterval(closeOldCards, 1000);
-window.tinyPalCloseCards = closeOldCards;
+const everySecond = () => { closeOldCards(); takeTurns(); };
+setInterval(everySecond, 1000);
+window.tinyPalEverySecond = everySecond;
 
 function openCard(win, s, keep = false) {
   win.querySelector(".card.pop")?.remove();

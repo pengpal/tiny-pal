@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Turn-taking check</title>
+<!-- Which job the character talks about when several wait for a person (pickLead in web/tiny-pal.js). Run by test_turns.py. -->
+</head>
+<body>
+<pre id="out">running...</pre>
+<script src="../web/bodies.js"></script>
+<script src="../web/tiny-pal.js"></script>
+<script>
+const bad = [], out = document.getElementById("out");
+const job = (key, st, more) => ({ key, name: key, st, fresh: st === "done", trouble: "", ...more });
+const A = job("A", "waiting"), B = job("B", "waiting"), C = job("C", "waiting"), W = job("w", "working"), D = job("d", "done"), Z = job("z", "sleeping");
+const fresh = () => { knownWaits = null; saidAt.clear(); turn = { key: "", other: false, until: 0 }; };
+// the lead at each second given
+const run = (list, secs, held) => secs.map(s => pickLead(list, 1e12 + s * 1000, held)?.key).join(" ");
+const same = (what, got, want) => { if (got !== want) bad.push(`${what}: got "${got}", want "${want}"`); };
+try {
+  fresh(); same("no jobs", String(pickLead([])), "undefined");
+  fresh(); same("nothing waiting", run([D, W, Z], [0, 10, 20]), "d d d");
+  fresh(); same("one waiting, rest asleep", run([A, Z], [0, 10, 20]), "A A A");
+  fresh(); same("one waiting and work", run([A, W], [0, 9, 10, 19, 20, 30]), "A A w w A w");
+  fresh(); same("three waiting and work", run([A, B, C, W], [0, 10, 20, 30, 40, 50, 60]), "A w B w C w A");
+  fresh(); same("only waiting ones", run([A, B, C, Z], [0, 10, 20, 30]), "A B C A");
+  fresh(); same("old finished job is not a turn", run([A, job("d", "done", { fresh: false })], [0, 10]), "A A");
+  fresh(); run([A, W], [0, 10]);
+  same("a new one comes at once and stays 30 s", run([A, B, W], [12, 41, 42, 52]), "B B w A");
+  fresh(); run([A, B, W], [0]);
+  same("answered: the next one waiting comes at once", run([B, W], [3, 13]), "B w");
+  fresh(); run([A, B, W], [0]);
+  same("held", run([A, B, W], [10, 60, 200], true), "A A A");
+  same("let go", run([A, B, W], [202, 203]), "A w");
+  same("answered while held", run([B], [204], true), "B");
+  fresh(); run([A, W], [0]); run([W], [5]);
+  same("asks again later: new again", run([A, W], [60, 89, 90]), "A A w");
+} catch (e) { bad.push(e.stack); }
+out.textContent = `${bad.length ? `TURNS-BAD\n${bad.join("\n")}` : "TURNS-OK"}\nEND`;
+</script>
+</body>
+</html>

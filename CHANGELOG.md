@@ -10,6 +10,7 @@ The first release will be 0.1.0.
 - Floating window that stays on top of other apps, in Chrome and Edge
 - Alerts when a job needs an answer, needs permission, finishes, or is stuck
 - A button that opens the job in T3 Code, the Claude desktop app or VS Code
+- With several jobs waiting, the character takes turns between them and the other work
 - Five characters, picked at random the first time
 - Reminders to take a short break and to stop for the day
 - Start at login on macOS, and updates from GitHub releases
