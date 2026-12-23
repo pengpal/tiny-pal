@@ -60,9 +60,18 @@ class Today(Case):
 
     def test_long_break_before_midnight(self):
         # a long break before midnight is not carried
-        write("dddddddd-0000-0000-0000-000000000005", [line(midnight - timedelta(hours=1), "user", 0, 300)] +
+        write("dddddddd-0000-0000-0000-000000000005", [line(midnight - timedelta(hours=3), "user", 0, 300)] +
               [line(midnight + timedelta(minutes=m), "user" if m % 2 == 0 else "assistant", 1, 300 + m) for m in range(20, 24)])
         assert a.today_summary(now)["carried"] is False
+
+    def test_short_break_over_midnight(self):
+        # another job was at work 13 minutes before midnight: the day did not start at 00:00, it goes on
+        write("dddddddd-0000-0000-0000-000000000006", [line(midnight - timedelta(minutes=13), "assistant", 1, 800)])
+        t0 = (midnight - timedelta(minutes=13)).timestamp()
+        os.utime(a.PROJECTS / "-w-app" / "dddddddd-0000-0000-0000-000000000006.jsonl", (t0, t0))
+        write("dddddddd-0000-0000-0000-000000000007", [line(midnight + timedelta(minutes=m), "user" if m % 2 == 0 else "assistant", 1, 810 + m) for m in range(4)])
+        t = a.today_summary(now)
+        assert t["carried"] is True and len(t["sessions"]) == 1, t["carried"]
 
     @unittest.skipIf(sys.platform == "win32", "Windows cannot set back the time a file was created")
     def test_diary_reads_one_day(self):

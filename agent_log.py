@@ -80,6 +80,11 @@ CLOSE_COMMANDS = tuple(str(c).lstrip("/") for c in CONFIG["close_commands"] if s
 BACKGROUND_DIRS = [Path(d).expanduser() for d in CONFIG.get("background_dirs") or []]
 CLOSE_TAGS = tuple(f"<command-name>/{c}</command-name>" for c in CLOSE_COMMANDS)
 
+# why Claude stopped before the work was done: the "error" Claude Code writes on the message it shows instead of a reply
+FAILURES = {"rate_limit": "ชนลิมิต", "billing_error": "ติดเรื่องการชำระเงิน", "authentication_failed": "ต้องล็อกอินใหม่",
+            "server_error": "server ของ Claude มีปัญหา"}
+INTERRUPTED = "[Request interrupted by user"  # the line Claude Code logs when a person stops a turn
+
 CORE_TOOLS = ("Bash", "Read", "Edit", "Write", "WebSearch", "WebFetch", "Skill",
               "Artifact", "NotebookEdit", "Agent", "Workflow")
 
@@ -282,6 +287,8 @@ def background_running(info, now, started):
 def _read_session(path):
     info = {"last": None, "cwd": "", "home": "",  # cwd: where it is now, home: the folder it was opened in (names the project)
             "title": "", "label": "", "path": "", "ended": False,
+            "failed": "",  # the turn was cut off by an error (short text), until someone types or Claude goes on
+            "interrupted": False,  # a person stopped the turn
             "asking": False, "pending": None, "background_runs": {},
             "edits": {},  # files edited: full path -> last edit time
             "tokens": 0, "model": "", "entrypoint": "", "mode": ""}  # context in use = input tokens of the latest turn
@@ -321,6 +328,7 @@ def _read_session(path):
                 if text is not None and not text.lstrip().startswith(("<local-command", "<task-notification")):
                     info["ended"] = any(t in text for t in CLOSE_TAGS)
                     info["asking"] = False  # the person replied
+                    info["failed"], info["interrupted"] = "", text.lstrip().startswith(INTERRUPTED)
                 elif has_block(msg, "tool_result"):
                     info["asking"] = False  # a choice was picked, or a tool finished
             if d.get("type") == "user" and isinstance(msg.get("content"), list):
@@ -329,6 +337,9 @@ def _read_session(path):
                         pending.pop(b.get("tool_use_id"), None)
             if d.get("type") != "assistant":
                 continue
+            info["failed"], info["interrupted"] = "", False
+            if d.get("isApiErrorMessage"):
+                info["failed"] = FAILURES.get(str(d.get("error")), "เจอ error")
             content = msg.get("content")
             if not isinstance(content, list):
                 continue
@@ -557,13 +568,15 @@ def collect(now):
             waiting_for = "question" if me["dialog"] == "input needed" else "approval"
         # an unanswered question waits until someone replies or the session closes, also past midnight.
         # Without the sessions folder there is no telling whether it is open, so the time limit stays
-        held = asking and live is not None and not info["ended"]
+        # a turn cut off by an error is unfinished work, so it is kept the same way
+        held = (asking or info["failed"]) and live is not None and not info["ended"]
+        stopped = info["failed"] or info["interrupted"]  # the turn is over, however fresh the log is
         overnight = age > LEAVE_SEC and not held
         if overnight and info["last"] < midnight:
             continue
         if asking and not overnight:
             state = "waiting"
-        elif not overnight and age <= WORKING_SEC and not ((me and me["idle"]) or parked):
+        elif not overnight and age <= WORKING_SEC and not ((me and me["idle"]) or parked or stopped):
             state = "working"
         else:
             state = "sleeping"
@@ -571,7 +584,7 @@ def collect(now):
             closed.append({"key": f.stem, "name": (me and me["name"]) or info["title"] or f.stem[:8]})
             continue
         # the turn has ended but a background command has not: Claude wakes up when it does, so the job is not resting
-        in_background = bool(state == "sleeping" and me and not overnight
+        in_background = bool(state == "sleeping" and me and not overnight and not info["failed"]
                              and background_running(info, now, me.get("started") or 0))
         if in_background:
             state, age = "working", min(age, WORKING_SEC)
@@ -592,6 +605,7 @@ def collect(now):
                "app": me["app"] if me else "", "age": age, "state": state, "overnight": overnight,
                "waiting_for": waiting_for if state == "waiting" else None,
                "in_background": in_background and not subs,
+               "failed": info["failed"] if state == "sleeping" and not overnight else "",
                "project": project_of(info["home"]), "subs": len(subs),
                "background": background_of(info["home"], info["entrypoint"], info["mode"])}
         job["stuck"] = stuck_of({**job, "subs": subs}, now)
@@ -816,13 +830,14 @@ def today_summary(now, since=None, until=None):
                      "waits": [w for k, w in day["waits"] if k in own], "edits": [(t, fp) for k, t, fp in day["edits"] if k in own],
                      "usage": [u for u in day["usage"] if u[0] in own] + [u for s in subs if s for u in s["usage"]],
                      "tools": got["tools"] + sum(s["tools"] for s in subs if s)})
-    for r in rows:  # at work across midnight: its first line today is a carry-on, not a start
-        r["carried"] = bool(r["before"] and (since - r["before"]).total_seconds() <= GAP_SEC
-                            and (r["first"] - since).total_seconds() <= GAP_SEC)
+    for r in rows:  # no long rest since its last line yesterday: its first line today is a carry-on, not a start
+        r["carried"] = bool(r["before"] and (r["first"] - r["before"]).total_seconds() < REST_SEC)
     tell_apart(rows)
     rows.sort(key=lambda r: -r["active"])
     mine = [r for r in rows if not r["background"]]
-    rest = since_rest(eve + [t for r in mine for t in r["earlier"]] + [e[1] for r in mine for e in r["events"]], now)
+    first = min((r["first"] for r in mine), default=None)
+    evening = eve + [t for r in mine for t in r["earlier"]]  # work of the day before, in any job
+    rest = since_rest(evening + [e[1] for r in mine for e in r["events"]], now)
 
     def group(rs, key):
         out = {}
@@ -841,9 +856,9 @@ def today_summary(now, since=None, until=None):
             "active": sum(r["active"] for r in mine), "tools": sum(r["tools"] for r in mine),
             "since_rest": rest, "sitting": sitting(typed + [t for r in mine for t in r["person"]], now),
             "wall": clock_time(mine),  # clock time with at least one job at work; "active" adds jobs up
-            "first": min((r["first"] for r in mine), default=None),
-            # the first work today is only the carry-on of a job that ran past midnight
-            "carried": any(r["carried"] for r in mine),
+            "first": first,
+            # the first work today goes on from last night: no long rest in between, in this job or another
+            "carried": bool(evening and (first - max(evening)).total_seconds() < REST_SEC) if first else False,
             "last": max((r["last"] for r in mine), default=None),
             "done_hour": sum(1 for r in mine for e in r["ends"] if (now - e).total_seconds() <= 3600),
             "tokens": tokens_by_model(mine)}

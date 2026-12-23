@@ -28,6 +28,7 @@ The tests use made-up logs in a temporary folder and never read yours. GitHub ru
 |---|---|
 | `agent_log.py` | Reads the logs |
 | `server.py` | Serves the pages, `/api/status` (open jobs) and `/api/today` (today's summary) |
+| `notifier.py` | Mac notifications while no page is open |
 | `updater.py` | Checks for new releases and installs them |
 | `web/tiny-pal.js` | Orbs, cards and moods |
 | `web/bodies.js` | The five characters |

@@ -18,7 +18,7 @@ const QA = (() => {
       const st = await getJSON("/api/status");
       jobs = (st.people || []).map(p => {
         return { key: p.key, name: p.name, st: p.state, wf: p.waiting_for || null, age: p.age, task: p.in_background ? "รอผลคำสั่งเบื้องหลัง" : p.task || "",
-          stuck: p.stuck || null, full: !!p.context_full, atp: p.compact_pct || 0, tok: p.tokens || 0, at: p.compact_at || 0,
+          stuck: p.stuck || null, failed: p.failed || "", full: !!p.context_full, atp: p.compact_pct || 0, tok: p.tokens || 0, at: p.compact_at || 0,
           subs: p.subs || 0, model: p.model || "" };
       });
       conflicts = st.conflicts || [];
@@ -61,22 +61,25 @@ const QA = (() => {
         return [w.slice(0, 3).map(j => `${j.name} ${j.wf === "approval" ? "รอกดอนุญาต" : "รอตอบ"}${ago(j)}`).join(" · ") + (w.length > 3 ? ` และอีก ${w.length - 3} งาน` : ""), "wait"];
       } },
     { cat: "jobs", q: "ควรไปดูงานไหนก่อน",
-      pri: c => waits(c).length || c.jobs.some(j => j.stuck || j.full) || c.conflicts.length ? 8 : 0,
+      pri: c => waits(c).length || c.jobs.some(j => j.stuck || j.failed || j.full) || c.conflicts.length ? 8 : 0,
       a: c => {
         const w = waits(c), ok = w.filter(j => j.wf === "approval"), qa = w.filter(j => j.wf !== "approval");
-        const st = c.jobs.filter(j => j.stuck), full = c.jobs.filter(j => j.full), cs = c.conflicts;
+        const cut = c.jobs.filter(j => j.failed), st = c.jobs.filter(j => j.stuck), full = c.jobs.filter(j => j.full), cs = c.conflicts;
         const clash = x => x.names.length > 2 ? `${x.names.length} งาน` : x.names.join(" กับ ");
         const pick = ok[0] ? `${ok[0].name} ก่อน รอกดอนุญาต${ago(ok[0])} เปิดงานแล้วกดอนุญาตงานจะเดินต่อทันที`
           : qa[0] ? `${qa[0].name} ก่อน รอตอบ${ago(qa[0])} เปิดงานแล้วตอบคำถามที่ค้างไว้`
+          : cut[0] ? `${cut[0].name} ก่อน หยุดกลางทาง ${cut[0].failed} เปิดงานแล้วสั่งให้ทำต่อ`
           : st[0] ? `${st[0].name} ก่อน ติดอยู่นาน ${st[0].stuck} เปิดงานดู ถ้าไม่ขยับกด Esc แล้วสั่งใหม่`
           : cs[0] ? `${clash(cs[0])} ก่อน แก้ ${cs[0].file} ชนกัน ให้งานหนึ่งเสร็จก่อน หรือบอกอีกงานให้เว้นไฟล์นั้นไว้`
           : full[0] ? `${full[0].name} ก่อน ความจำ ${full[0].atp}% พิมพ์ /compact ในงานนั้น`
           : "";
-        const more = ok.length + qa.length + st.length + cs.length + full.length - 1;
+        const more = ok.length + qa.length + cut.length + st.length + cs.length + full.length - 1;
         return pick ? [`ไปดู ${pick}${more > 0 ? ` ยังมีอีก ${more} เรื่องรออยู่` : ""}`, ok[0] || qa[0] ? "wait" : "stuck"] : ["ตอนนี้ไม่มีงานไหนต้องไปดู ทุกงานเดินเองได้", "done"];
       } },
     { cat: "jobs", q: "มีงานติดอยู่นานไหม", pri: c => c.jobs.some(j => j.stuck) ? 6 : 0,
       a: c => { const st = c.jobs.filter(j => j.stuck); return st.length ? [`ติดอยู่นาน ${st.length} งาน ${join(st.map(j => `${j.name} ${j.stuck}`), 2)}`, "stuck"] : ["ไม่มีงานติดอยู่นาน", "done"]; } },
+    { cat: "jobs", q: "มีงานหยุดกลางทางไหม", pri: c => c.jobs.some(j => j.failed) ? 7 : 0,
+      a: c => { const f = c.jobs.filter(j => j.failed); return f.length ? [`หยุดกลางทาง ${f.length} งาน ${join(f.map(j => `${j.name} ${j.failed}`), 2)}`, "stuck"] : ["ไม่มีงานหยุดกลางทาง", "done"]; } },
     { cat: "jobs", q: "มีงานชนกันไหม", pri: () => 0,
       a: c => c.conflicts.length ? [`งานชนกัน ${c.conflicts.length} ไฟล์ ${join(c.conflicts.map(x => `${x.file} (${x.names.join(" กับ ")})`), 2)}`, "stuck"] : ["ไม่มีงานแก้ไฟล์ชนกัน", "done"] },
     { cat: "jobs", q: "งานไหนใช้ความจำเยอะสุด", pri: c => c.jobs.some(j => j.full) ? 6 : 0,
@@ -204,7 +207,7 @@ const QA = (() => {
     { cat: "pal", q: "สีลูกแสงแปลว่าอะไร", pri: () => 0,
       a: () => ["หนึ่งลูกคือหนึ่งงาน เขียวกำลังทำ ส้มรอตอบหรือรอกดอนุญาต เหลืองเพิ่งเสร็จ ม่วงหม่นพักอยู่ ประกายเล็ก ๆ ที่วนรอบคือตัวช่วย กดลูกแสงเพื่อดูรายละเอียดของงานนั้น", "done"] },
     { cat: "pal", q: "หน้าแต่ละแบบแปลว่าอะไร", pri: () => 0,
-      a: () => ["กังวลคือมีงานติด ชนกัน หรือความจำใกล้เต็ม ใจร้อนคือมีงานรอตอบนาน ง่วงคือดึกแล้ว เหนื่อยคือทำเกิน 8 ชั่วโมง ภูมิใจคือชั่วโมงนี้เสร็จหลายรอบ ตื่นเต้นคือทำพร้อมกันหลายงาน สดชื่นคือชั่วโมงแรกของวัน เหงาคือไม่มีงานขยับนาน", "done"] },
+      a: () => ["กังวลคือมีงานติด หยุดกลางทาง ชนกัน หรือความจำใกล้เต็ม ใจร้อนคือมีงานรอตอบนาน ง่วงคือดึกแล้ว เหนื่อยคือทำเกิน 8 ชั่วโมง ภูมิใจคือชั่วโมงนี้เสร็จหลายรอบ ตื่นเต้นคือทำพร้อมกันหลายงาน สดชื่นคือชั่วโมงแรกของวัน เหงาคือไม่มีงานขยับนาน", "done"] },
     { cat: "pal", q: "วงบนแท่นหมุนเร็วแปลว่าอะไร", pri: () => 0,
       a: () => ["วงบนแท่นแบ่งช่องละหนึ่งงาน สีตามสถานะ หมุนเร็วหรือช้าตามจำนวนครั้งที่ AI ใช้เครื่องมือในนาทีล่าสุด งานเร่งวงก็หมุนไว", "done"] },
     { cat: "pal", q: "ตัวเลขข้างแท่นคืออะไร", pri: () => 0,

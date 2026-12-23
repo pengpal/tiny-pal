@@ -112,11 +112,11 @@ function moodOf(sessions, conflicts = []) {
   const T = today || {}, h = (T.wall || 0) / 3600, hour = new Date().getHours();
   const hrs = h >= 1 ? `${Math.floor(h)} ชั่วโมง${h % 1 >= .5 ? "ครึ่ง" : ""}` : `${Math.round(h * 60)} นาที`;
   const m = (key, name, lead, why) => ({ key, name, why, say: `${lead} ${why}` });
-  const stuck = sessions.filter(s => s.stuck).length, full = sessions.filter(s => s.full).length;
+  const stuck = sessions.filter(s => s.stuck).length, cut = sessions.filter(s => s.failed).length, full = sessions.filter(s => s.full).length;
   const waits = sessions.filter(s => s.st === "waiting"), long = waits.find(s => s.age >= 600);
   const working = sessions.filter(s => s.st === "working").length, rate = livePace?.rate || 0;
-  if (stuck || conflicts.length || full)
-    return m("worried", "กังวล", "กังวลนิดหน่อย", [stuck && `มีงานติดอยู่นาน ${stuck} งาน`, conflicts.length && "มีงานแก้ไฟล์ชนกัน", full && "มีงานความจำใกล้เต็ม"].filter(Boolean).join(" "));
+  if (stuck || cut || conflicts.length || full)
+    return m("worried", "กังวล", "กังวลนิดหน่อย", [cut && `มีงานหยุดกลางทาง ${cut} งาน`, stuck && `มีงานติดอยู่นาน ${stuck} งาน`, conflicts.length && "มีงานแก้ไฟล์ชนกัน", full && "มีงานความจำใกล้เต็ม"].filter(Boolean).join(" "));
   if (long || waits.length >= 2)
     return m("impatient", "ใจร้อน", "ใจร้อนแล้ว", long ? `${long.name} รอตอบมา ${long.age < 3600 ? `${Math.floor(long.age / 60)} นาที` : long.age < 172800 ? `${Math.floor(long.age / 3600)} ชั่วโมง` : `${Math.floor(long.age / 86400)} วัน`}` : `มีงานรอตอบ ${waits.length} งาน`);
   if ((hour >= 23 || hour < 5) && h > 0) return m("sleepy", "ง่วง", "ง่วงแล้ว", "ดึกแล้วยังมีงานอยู่");
@@ -240,6 +240,7 @@ const VERB = { Read: "อ่าน", Grep: "ค้น", Glob: "หาไฟล�
 const taskParts = task => {
   const t = String(task || ""), m = t.match(/^(\w+):\s*(.*)$/);
   if (m) return [VERB[m[1]] || m[1], m[2]];
+  if (VERB[t]) return [VERB[t], ""]; // a tool with nothing to say about it, such as AskUserQuestion
   return /^[\w.-]+_[\w.-]+$/.test(t) ? ["ใช้เครื่องมือ", t] : ["", t]; // a bare tool name such as some_tool_name
 };
 // line icons in the HUD's angular style (square caps, mitred corners), drawn inline so nothing loads from the web
@@ -276,7 +277,8 @@ const taskHTML = task => {
   const t = String(task || ""), m = t.match(/^(\w+):\s*(.*)$/);
   const [verb, rest] = taskParts(t);
   if (!verb) return esc(rest);
-  const ic = m ? VERB_ICON[m[1]] || "bolt" : "bolt";
+  const ic = VERB_ICON[m ? m[1] : t] || "bolt";
+  if (!rest) return `<span class="verb">${icon(ic)}</span>${esc(verb)}`; // nothing beside the icon: say it in words
   return `<span class="verb" data-tip="${esc(verb)}">${icon(ic, esc(verb))}</span>${esc(rest)}`;
 };
 const taskText = task => { const [v, rest] = taskParts(task); return v ? `${v} ${rest}`.trim() : rest; };
@@ -485,8 +487,9 @@ function pickLead(list, now = Date.now(), held = false) {
 const leadHeld = () => !!live && (!!live.querySelector(".bubble:hover, .bubble button:focus-visible, .card.pop, .bubble .txt[data-orig]")
   || live.classList.contains("aside") || +(live.dataset.hold || 0) > Date.now());
 
-// why a job is worth a look: a tool that has not ended for long, or a file another open job edited too
+// why a job is worth a look: an error cut it off, a tool that has not ended for long, or a file another open job edited too
 function troubleOf(p, conflicts) {
+  if (p.failed) return `หยุดกลางทาง ${p.failed}`;
   if (p.stuck) { // "Bash ไม่จบมา 12 นาที (...)" said short, so a small window shows all of it; it may still be running
     const m = p.stuck.match(/^(\S+) ไม่จบมา ([^(]+)/);
     return m ? `${VERB[m[1]] || "ใช้เครื่องมือ"}มา ${m[2].trim()}แล้ว` : p.stuck;
@@ -500,15 +503,16 @@ function liveView(people, conflicts = []) {
   people.forEach(p => {
     if (p.state === "working") { wasWorking.add(p.key); doneAt.delete(p.key); }
     else if (p.state === "waiting") wasWorking.delete(p.key); // stopped to ask: resting after this is not finishing
+    else if (p.failed || p.interrupted) { wasWorking.delete(p.key); doneAt.delete(p.key); } // cut off by an error or stopped by a person: not finished
     else if (p.state === "sleeping" && wasWorking.has(p.key)) { wasWorking.delete(p.key); doneAt.set(p.key, now); }
   });
-  const list = people.map(p => ({ name: p.name, subs: p.subs || 0, age: p.age, key: p.key, model: p.model || "", task: p.in_background ? "รอผลคำสั่งเบื้องหลัง" : p.task || "", app: p.app || "", stuck: p.stuck || null, wf: p.waiting_for || null,
+  const list = people.map(p => ({ name: p.name, subs: p.subs || 0, age: p.age, key: p.key, model: p.model || "", task: p.in_background ? "รอผลคำสั่งเบื้องหลัง" : p.task || "", app: p.app || "", stuck: p.stuck || null, failed: p.failed || "", wf: p.waiting_for || null,
     ctx: p.context || 0, full: !!p.context_full, tok: p.tokens || 0, win: p.window || 0, at: p.compact_at || 0, atp: p.compact_pct || 0, // context used (%) and near the auto-compact point
     st: p.state === "sleeping" && now - (doneAt.get(p.key) || 0) < DONE_ORB_SEC * 1000 ? "done" : p.state,
     trouble: troubleOf(p, conflicts),
     fresh: now - (doneAt.get(p.key) || 0) < DONE_SAY_SEC * 1000 }));
   // several waiting: the longest wait first. Several worth a look: stuck ones, then the job that edited the shared file last
-  const lastEdit = o => o.stuck ? -1 : conflicts.findIndex(c => c.keys[0] === o.key) >= 0 ? 0 : 1;
+  const lastEdit = o => o.failed ? -2 : o.stuck ? -1 : conflicts.findIndex(c => c.keys[0] === o.key) >= 0 ? 0 : 1;
   list.sort((a, b) => rankOf(a) - rankOf(b) || (a.st === "waiting" ? b.age - a.age : seenAs(a) === "trouble" ? lastEdit(a) - lastEdit(b) : 0) || a.key.localeCompare(b.key));
   const main = pickLead(list, now, leadHeld());
   const oldDone = main && seenAs(main) === "done" && !main.fresh; // nothing else going on: rest, mention it quietly
@@ -524,7 +528,7 @@ function liveView(people, conflicts = []) {
     work: working > 1 ? `ทำอยู่ ${working} งาน${subs ? ` มีตัวช่วยอีก ${subs} ตัว` : ""}` : `${main.name}${subs ? ` เรียกตัวช่วยมา ${subs} ตัว` : ""}`,
     sleep: oldDone ? V.restAfter(main.name) : V.rest,
   }[state];
-  const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, trouble, fresh, ctx, full, tok, win, at, atp, age, model }) => ({ name, st, subs, key, task, app, wf, stuck, trouble, fresh, ctx, full, tok, win, at, atp, age, model }));
+  const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, failed, trouble, fresh, ctx, full, tok, win, at, atp, age, model }) => ({ name, st, subs, key, task, app, wf, stuck, failed, trouble, fresh, ctx, full, tok, win, at, atp, age, model }));
   return {
     state, sessions, leadKey: main ? main.key : "", waitKey: main && main.st === "waiting" ? main.key : "",
     mood: moodOf(sessions, conflicts),

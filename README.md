@@ -23,8 +23,8 @@ P.A.L. (Personal Agent Lookout) watches every Claude Code session on your machin
 
 - **Every job on one page:** the open jobs, today's working time, and a timeline for each project.
 - **Floating window:** P.A.L. stays on top of your other apps, in a window you can resize.
-- **Alerts:** a sound when a job needs you, gets stuck, edits the same file as another job, or is nearly out of context. Pop-ups are optional.
-- **One click to the job:** opens the job in T3 Code, the Claude desktop app or VS Code, or copies the command that resumes it.
+- **Alerts:** a sound when a job needs you, gets stuck, edits the same file as another job, or is nearly out of context. Pop-ups are optional. On a Mac they still come after you close the page.
+- **One click to the job:** opens the job in T3 Code, the Claude desktop app or VS Code, or tells you where the job is open.
 - **Break reminders:** a short break after every hour you keep typing, and a nudge to stop after 8 hours of AI work.
 - **Five characters:** you get one at random. Change it or give it a name in settings.
 
@@ -78,7 +78,7 @@ Each orb circling the character is one job. The character takes the color of wha
 |---|---|---|---|
 | Working | Green | Blue | Claude is busy |
 | Needs you | Orange | Orange | Waiting for an answer or a permission click |
-| Worth a look | Orange | Orange | A tool has run for over 10 minutes, or two jobs edited the same file |
+| Worth a look | Orange | Orange | A job was cut off by an error such as a usage limit, a tool has run for over 10 minutes, or two jobs edited the same file |
 | Just finished | Yellow | Yellow | The turn ended |
 | Resting | Purple | Purple | Open, with nothing to do |
 

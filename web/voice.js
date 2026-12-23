@@ -7,6 +7,10 @@
   // only the settings that still exist: values saved by older versions (quiet hours, say) are dropped
   const load = raw => { const o = JSON.parse(raw || "{}"); return Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, o[k] ?? DEFAULTS[k]])); };
   try { cfg = load(localStorage.getItem(KEY)); } catch {}
+  // pop-ups are also kept by the server: it sends them itself while no page is open (notifier.py)
+  const kept = window.tinyPalSaved?.popup;
+  if (typeof kept === "boolean") cfg.popup = kept;
+  else if (cfg.popup) window.tinyPalBodies?.save({ popup: true });
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
 
   // ---- sound ----
@@ -76,10 +80,10 @@
   }
 
   let busyUntil = 0;
-  function speak(win, text, mood = "work", { signal = false } = {}) {
+  function speak(win, text, mood = "work", { signal = false, bubble = true } = {}) {
     if (!cfg.on || !text) return;
     if (!ready()) { // first tap of the page: the browser is still starting audio
-      if (ctx) ctx.resume().then(() => { paintButton(); if (ready()) speak(win, text, mood, { signal }); }).catch(() => {});
+      if (ctx) ctx.resume().then(() => { paintButton(); if (ready()) speak(win, text, mood, { signal, bubble }); }).catch(() => {});
       else paintButton(true);
       return;
     }
@@ -106,20 +110,19 @@
     }
     const dur = n * m.gap;
     busyUntil = t0 + dur + .25;
-    animate(win, text, n, m.gap, (t0 - ctx.currentTime) * 1000);
+    animate(win, text, n, m.gap, (t0 - ctx.currentTime) * 1000, bubble);
   }
 
-  // mouth opens on every syllable, the bubble types along with the voice
-  function animate(win, text, n, gap, delayMs) {
+  // mouth opens on every syllable, the bubble types along with the voice (not for chat answers: those are in the chat)
+  function animate(win, text, n, gap, delayMs, bubble) {
     if (!win) return;
     const setTimeout = (window.tinyPalTimerHost || window).setTimeout; // the floating window's timers keep pace when this tab is hidden
     setTimeout(() => {
-      const mouth = win.querySelector(".mouth"), txt = win.querySelector(".bubble .txt");
+      const mouth = win.querySelector(".mouth"), txt = bubble && win.querySelector(".bubble .txt");
       const full = String(text), chars = [...full];
       if (txt) txt.textContent = "";
-      const aside = win.dataset.say !== undefined && full !== win.dataset.say;
-      win.classList.toggle("aside", aside); // the "go reply" button belongs to the state line, not to this one
-      clearTimeout(win._asideT);
+      const aside = bubble && win.dataset.say !== undefined && full !== win.dataset.say;
+      if (bubble) { win.classList.toggle("aside", aside); clearTimeout(win._asideT); } // the "go reply" button belongs to the state line, not to this one
       if (aside) win._asideT = setTimeout(() => {
         const t = win.querySelector(".bubble .txt");
         if (t && t.textContent === full && win.dataset.say) t.textContent = win.dataset.say;
@@ -156,6 +159,7 @@
       if (s.st === "waiting" && was?.st !== "waiting") { events.push([palVoice().waitSay(s.name, sayOf(s)), "wait", 0]); popup(sayOf(s), s); }
       else if (s.st === "done" && s.fresh && was?.st !== "done") events.push([palVoice().done(s.name), "done", 1]);
       if (s.full && was && !was.full) { events.push([`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.atp}% สั่ง /compact ได้`, "wait", 0]); popup(`ความจำใกล้เต็ม ${s.atp}%`, s); }
+      if (s.failed && !was?.failed) { events.push([`${s.name} ${s.trouble}`, "stuck", 0]); popup(s.trouble, s); }
       if (s.stuck && !was?.stuck) { events.push([`${s.name} ติดอยู่นาน ${s.stuck}`, "stuck", 0]); popup(`ติดอยู่นาน ${s.stuck}`, s); }
     }
     for (const c of v.closed || []) if (prev.has(c.key) && !now.has(c.key)) events.push([`${c.name} ปิดงานแล้ว`, "done", 1]);
@@ -243,7 +247,7 @@
   const baseTitle = () => document.querySelector("title")?.dataset.base?.replace("P.A.L.", palName()) || document.title.replace(/^\(\d+\) /, "");
   function clashWho(c) { return c.names.length > 2 ? `${c.names.length} งาน` : c.names.join(" กับ "); }
   function tabTitle(v) {
-    const n = v.sessions.filter(s => s.st === "waiting" || s.stuck || s.full).length + (v.conflicts || []).length;
+    const n = v.sessions.filter(s => s.st === "waiting" || s.stuck || s.failed || s.full).length + (v.conflicts || []).length;
     document.title = n ? `(${n}) ${baseTitle()}` : baseTitle();
   }
   function popup(what, s) {
@@ -281,16 +285,8 @@
     const win = window.tinyPalLive || document.querySelector(".win");
     const [text, mood] = await window.tinyPalQA.answer(item);
     log.push({ q: item.q, a: text }); if (log.length > 30) log.shift(); drawLog();
-    if (win) {
-      const keep = Math.max(9000, [...text].length * 150); // long answers stay up long enough to read
-      win.dataset.hold = String(Date.now() + keep);
-      clearTimeout(win._answerT);
-      win.classList.add("answering"); win._answerT = setTimeout(() => win.classList.remove("answering"), keep);
-      const txt = win.querySelector(".bubble .txt");
-      if (txt) txt.textContent = text;
-    }
     unlock();
-    speak(win, text, mood);
+    speak(win, text, mood, { bubble: false }); // read in the chat; the bubble keeps telling about the jobs
   }
 
   // ---- settings: the speaker, and a small panel (name, volume, pop-up) wherever the page puts [data-voice] ----
@@ -340,8 +336,20 @@
       <button type="button" class="chat-fab" aria-expanded="false"></button>`;
     (slot || document.body).append(dock);
     const chat = dock.querySelector(".pal-chat"), fab = dock.querySelector(".chat-fab"), picks = dock.querySelector(".chat-picks"), tabs = dock.querySelector(".chat-tabs");
+    // on the main page the chat shares the middle with the character: beside it when both fit, else over it
+    const BESIDE = 356 + 230; // the chat with its gap, and the narrowest the character is drawn at
+    const room = slot?.parentElement;
+    const place = () => {
+      if (!room) return;
+      const on = !chat.hidden, fits = room.clientWidth >= BESIDE;
+      room.classList.toggle("chatting", on);
+      room.classList.toggle("chat-beside", on && fits);
+      room.classList.toggle("chat-over", on && !fits);
+    };
+    if (room) new ResizeObserver(place).observe(room);
     const showChat = on => {
       chat.hidden = !on;
+      place();
       const tip = on ? "ปิดหน้าต่างคุย" : `คุยกับ ${palName()}`;
       fab.innerHTML = icon(on ? "close" : "chat");
       fab.classList.toggle("on", on);
@@ -426,7 +434,7 @@
         cfg[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; save(); paintButton();
         if (el.type === "checkbox") syncInputs();
         if (k === "name") { window.tinyPalApplyName?.(); window.tinyPalBodies?.save({ name: cfg.name }); }
-        if (k === "popup" && cfg.popup) askPopupPermission();
+        if (k === "popup") { window.tinyPalBodies?.save({ popup: cfg.popup }); if (cfg.popup) askPopupPermission(); }
       };
     });
     syncInputs();

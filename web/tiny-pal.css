@@ -270,8 +270,6 @@
 .voice-panel input[type=text] { padding: 3px 6px; font: inherit; background: #04101E; color: inherit; border: 1px solid #1d3b55; }
 .voice-panel input[type=checkbox] { flex: none; width: 14px; height: 14px; }
 
-.win.answering .bubble .txt { white-space: normal; display: block; max-height: 4.3em; overflow-y: auto; scrollbar-width: thin; } /* long answers scroll inside the bubble, it follows the typing */
-.win.answering:is([data-tier="small"], [data-short]) .bubble .txt { max-height: 2.9em; }
 .win.aside .bubble button { display: none; } /* the bubble says something else for now: its button would not match */
 /* float: the live view in a picture-in-picture window, and the note left in its place */
 .float-btn { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; font-family: "Anuphan", sans-serif; }
@@ -328,6 +326,8 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
 /* talk to P.A.L.: a floating button in the corner opens and closes a small window above it */
 .chat-dock { position: fixed; right: 18px; bottom: 18px; z-index: 55; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 .chat-dock.in-slot { position: absolute; right: 0; bottom: 0; }
+.chatting .chat-dock.in-slot { max-height: 100%; } /* the chat never grows past the middle, its lists scroll */
+.chat-dock.in-slot .chat-fab { flex: none; }
 .chat-fab { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; font-size: 24px; cursor: pointer;
   color: var(--cyan); background: rgba(5, 12, 30, .92); border: 1px solid var(--cyan); box-shadow: 0 0 14px rgba(0, 229, 255, .35), inset 0 0 10px rgba(0, 229, 255, .12);
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
@@ -335,26 +335,26 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
 .chat-fab.on { background: var(--cyan); color: #04101A; }
 .chat-fab:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .chat-fab[data-tip]:hover::after { top: auto; bottom: calc(100% + 6px); }
-.pal-chat { width: min(340px, calc(100vw - 32px)); padding: 12px 14px 14px;
+.pal-chat { display: flex; flex-direction: column; min-height: 0; box-sizing: border-box; width: min(340px, calc(100vw - 32px)); padding: 12px 14px 14px;
   background: rgba(5, 12, 30, .96); color: #DDF8FF; border: 1px solid var(--cyan); box-shadow: 0 0 18px rgba(0, 229, 255, .25);
   clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
 .pal-chat[hidden] { display: none; }
 .pal-chat header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--cyan); font: 600 15px "Anuphan", sans-serif; }
 .pal-chat .pal-face { width: 38px; height: 38px; }
 /* the character on the left, the question that was pressed on the right */
-.chat-log { list-style: none; margin: 0 -4px 0 0; padding: 0 4px 12px 0; height: min(210px, 30vh); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font: 14px/1.5 "Anuphan", sans-serif; scrollbar-width: thin; scrollbar-color: #1d3b55 transparent; }
+.chat-log { list-style: none; margin: 0 -4px 0 0; padding: 0 4px 12px 0; flex: 0 1 min(210px, 30vh); min-height: 64px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font: 14px/1.5 "Anuphan", sans-serif; scrollbar-width: thin; scrollbar-color: #1d3b55 transparent; }
 .chat-log li:first-child { margin-top: auto; } /* a short talk sits next to the questions */
 .chat-log li { max-width: 85%; padding: 6px 11px; overflow-wrap: anywhere; }
 .chat-log .a { align-self: flex-start; background: rgba(0, 229, 255, .1); border-left: 2px solid var(--cyan); }
 .chat-log .q { align-self: flex-end; background: #1B2B4B; color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
 .chat-log .q + .a { margin-bottom: 6px; }
-.chat-tabs { display: flex; border-bottom: 1px solid rgba(0, 229, 255, .3); }
+.chat-tabs { flex: none; display: flex; border-bottom: 1px solid rgba(0, 229, 255, .3); }
 .chat-tabs button { flex: 1 1 auto; padding: 7px 4px; font: 13px "Anuphan", sans-serif; color: #9FC4D6; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
 .chat-tabs button:hover { color: #fff; }
 .chat-tabs button[aria-pressed="true"] { color: var(--cyan); font-weight: 600; border-bottom-color: var(--cyan); }
 .chat-tabs button:focus-visible, .chat-picks button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 /* one question per line; the half line at the bottom shows there is more */
-.chat-picks { height: min(150px, 24vh); overflow-y: auto; margin-right: -4px; scrollbar-width: thin; scrollbar-color: #1d3b55 transparent; }
+.chat-picks { flex: 0 4 min(150px, 24vh); min-height: 60px; overflow-y: auto; margin-right: -4px; scrollbar-width: thin; scrollbar-color: #1d3b55 transparent; }
 .chat-picks button { display: block; width: 100%; padding: 6px 4px; text-align: left; font: 14px/1.4 "Anuphan", sans-serif; color: #DDF8FF; background: none; border: 0; border-bottom: 1px solid rgba(0, 229, 255, .12); cursor: pointer; }
 .chat-picks button:hover { color: var(--cyan); background: rgba(0, 229, 255, .1); }
 .chat-log:focus-visible { outline: 1px solid var(--cyan); }

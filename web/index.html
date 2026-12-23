@@ -120,6 +120,10 @@
   .mid .win .bubble { background: linear-gradient(rgba(0, 229, 255, .08), rgba(0, 229, 255, .08)), rgba(4, 8, 20, .92); }
   .mid .win .bubble { left: 50%; right: auto; transform: translateX(-50%); max-width: 90%; }
   .chat-slot { position: absolute; right: 0; bottom: 0; } /* the chat button sits in the corner of the middle, clear of the timeline */
+  /* chat open: the character moves over to the free side. No room for both: its bubble steps back until the chat closes */
+  .stage-wrap.chatting .chat-slot { top: 0; }
+  .stage-wrap.chat-beside > :is(.win, .rings, .float-spot) { width: calc(100% - 356px); justify-self: start; }
+  .stage-wrap.chat-over .bubble { visibility: hidden; }
   .mid .float-spot { border: 0; } /* the character floats in its own window: keep the rings, just say where it went */
   .mid .win .ring { left: -32px; top: -32px; width: 64px; height: 64px; } /* the character is scaled up here, so a smaller frame keeps the waiting pulse inside the middle */
   .today { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: center; }
@@ -298,7 +302,7 @@ window.onLive = (_people, detail) => {
   const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${esc(p.name)}</b><small></small></li>`;
   $("jobs").innerHTML = !list.length ? '<p class="empty">ไม่มีงานเปิดอยู่</p>'
     : busy.map(row).join("") + (rest.length ? `<li class="rest-head">พัก ${rest.length}</li>` + rest.map(restRow).join("") : "");
-  const waits = list.filter(p => p.st === "waiting").sort((a, b) => b.age - a.age), clash = window.tinyPalConflicts || [], stuck = list.filter(p => p.stuck && p.st !== "waiting"), full = list.filter(p => p.full);
+  const waits = list.filter(p => p.st === "waiting").sort((a, b) => b.age - a.age), clash = window.tinyPalConflicts || [], stuck = list.filter(p => (p.stuck || p.failed) && p.st !== "waiting"), full = list.filter(p => p.full);
   const n = waits.length + stuck.length + clash.length + full.length;
   $("alert").classList.toggle("on", n > 0);
   $("alertN").textContent = n ? `${n} เรื่อง` : "ไม่มี";
