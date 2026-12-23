@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-00B8D4)](LICENSE) ![Python 3.9 or newer](https://img.shields.io/badge/python-3.9%2B-00B8D4) ![No packages to install](https://img.shields.io/badge/dependencies-none-00B8D4)
 
-[Install](#install) · [How to read it](#how-to-read-it) · [Settings](#settings) · [Updates](#updates) · [Privacy](#privacy) · [ภาษาไทย](README.th.md)
+[Install](#install) · [How to read it](#how-to-read-it) · [Settings](#settings) · [Updates](#updates) · [Uninstall](#uninstall) · [Privacy](#privacy) · [ภาษาไทย](README.th.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/story-still.webp">
@@ -160,6 +160,40 @@ Then restart the server. If it starts at login, use `launchctl kickstart -k gui/
 
 </details>
 
+## Uninstall
+
+Paste this into Claude Code:
+
+```text
+Uninstall tiny-pal from this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md
+```
+
+<details>
+<summary>Uninstall it yourself</summary>
+
+1. Stop the server. If it starts at login, run this in the tiny-pal folder. Do it before you delete the folder.
+
+   ```sh
+   sh launchd/install.sh remove
+   ```
+
+   If you started it in Terminal, press Ctrl+C there.
+
+   If it runs in the background without starting at login, find it with the first command on macOS or Linux, then stop it with the number under PID:
+
+   ```sh
+   lsof -nP -iTCP:8743 -sTCP:LISTEN
+   kill <PID>
+   ```
+
+   On Windows, end the `python` process that runs `server.py` in Task Manager.
+2. Delete the tiny-pal folder. Your settings and the character's name are in it.
+3. Delete the log if there is one: `~/Library/Logs/tiny-pal.log` or `/tmp/tiny-pal.log`
+
+Your browser keeps the sound settings until you clear the site data for `pal.localhost`. Claude Code and its logs stay as they are.
+
+</details>
+
 ## Privacy
 
 - **Read only.** tiny-pal reads files that are already on your machine. It never edits or deletes them.
@@ -188,7 +222,7 @@ For the VS Code extension it reads nothing extra. The button opens the session's
 | **Automated tests only** | Windows and Linux |
 | **Not tried yet** | VS Code, JetBrains and other apps such as Orca · the floating window in Edge · the "waiting for permission" state with a real request · the update button with a real release |
 
-If you use something that isn't in the first row, it may not work. Please tell us how it went in [Issues](https://github.com/pspapleng/tiny-pal/issues), whether it worked or not.
+If you use something that isn't in the first row, it may not work. Please [tell us how it went](https://github.com/pspapleng/tiny-pal/issues/new?template=tried.yml), whether it worked or not.
 
 ## Contributing
 

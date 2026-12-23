@@ -6,7 +6,7 @@
 
 [![สัญญาอนุญาต MIT](https://img.shields.io/badge/license-MIT-00B8D4)](LICENSE) ![Python 3.9 ขึ้นไป](https://img.shields.io/badge/python-3.9%2B-00B8D4) ![ไม่ต้องลงอะไรเพิ่ม](https://img.shields.io/badge/dependencies-none-00B8D4)
 
-[ติดตั้ง](#ติดตั้ง) · [วิธีดู](#วิธีดู) · [ตั้งค่า](#ตั้งค่า) · [อัปเดต](#อัปเดต) · [ข้อมูลส่วนตัว](#ข้อมูลส่วนตัว) · [English](README.md)
+[ติดตั้ง](#ติดตั้ง) · [วิธีดู](#วิธีดู) · [ตั้งค่า](#ตั้งค่า) · [อัปเดต](#อัปเดต) · [ถอนการติดตั้ง](#ถอนการติดตั้ง) · [ข้อมูลส่วนตัว](#ข้อมูลส่วนตัว) · [English](README.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/story-still.webp">
@@ -157,6 +157,40 @@ git checkout <tag ล่าสุด>
 
 </details>
 
+## ถอนการติดตั้ง
+
+วางประโยคนี้ใน Claude Code
+
+```text
+Uninstall tiny-pal from this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md
+```
+
+<details>
+<summary>ถอนเอง</summary>
+
+1. ปิด server ถ้าตั้งให้เปิดเองตอนเปิดเครื่อง รันคำสั่งนี้ในโฟลเดอร์ tiny-pal ก่อนลบโฟลเดอร์
+
+   ```sh
+   sh launchd/install.sh remove
+   ```
+
+   ถ้าเปิดไว้ใน Terminal กด Ctrl+C ที่หน้าต่างนั้น
+
+   ถ้ารันเบื้องหลังโดยไม่ได้ตั้งให้เปิดเอง บน macOS หรือ Linux ใช้คำสั่งแรกหา server แล้วปิดด้วยเลขในช่อง PID
+
+   ```sh
+   lsof -nP -iTCP:8743 -sTCP:LISTEN
+   kill <PID>
+   ```
+
+   บน Windows ปิด `python` ที่รัน `server.py` ใน Task Manager
+2. ลบโฟลเดอร์ tiny-pal การตั้งค่าและชื่อตัวละครอยู่ในนั้น
+3. ลบ log ถ้ามี อยู่ที่ `~/Library/Logs/tiny-pal.log` หรือ `/tmp/tiny-pal.log`
+
+เบราว์เซอร์ยังจำค่าเสียงไว้จนกว่าจะล้างข้อมูลเว็บของ `pal.localhost` ส่วน Claude Code และ log ของมันอยู่เหมือนเดิม
+
+</details>
+
 ## ข้อมูลส่วนตัว
 
 - **อ่านอย่างเดียว** tiny-pal อ่านไฟล์ที่มีอยู่แล้วในเครื่อง ไม่แก้และไม่ลบ
@@ -185,7 +219,7 @@ extension ของ VS Code ไม่ต้องอ่านไฟล์เพ�
 | **ผ่านแค่เทสต์อัตโนมัติ** | Windows และ Linux |
 | **ยังไม่ได้ลอง** | VS Code, JetBrains และแอปอื่นอย่าง Orca · จอลอยใน Edge · สถานะรอกดอนุญาตกับคำขอจริง · ปุ่มอัปเดตกับ release จริง |
 
-ถ้าใช้อย่างอื่นนอกจากแถวแรก อาจใช้ไม่ได้ ช่วยบอกผลที่ [Issues](https://github.com/pspapleng/tiny-pal/issues) หน่อยนะ ทั้งที่ใช้ได้และใช้ไม่ได้
+ถ้าใช้อย่างอื่นนอกจากแถวแรก อาจใช้ไม่ได้ ช่วย[บอกผลที่ลอง](https://github.com/pspapleng/tiny-pal/issues/new?template=tried.yml)หน่อยนะ ทั้งที่ใช้ได้และใช้ไม่ได้
 
 ## ช่วยพัฒนา
 

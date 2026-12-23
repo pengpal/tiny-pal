@@ -1,6 +1,6 @@
-# Installing tiny-pal (instructions for an AI agent)
+# Installing or uninstalling tiny-pal (instructions for an AI agent)
 
-A person pasted a one-line request asking you to install tiny-pal. Follow these steps in order. If a step fails, stop and tell them what failed and what you saw.
+A person pasted a one-line request asking you to install or uninstall tiny-pal. To install or update, follow the steps below in order. To uninstall, go to [Uninstall](#uninstall) and skip the rest. If a step fails, stop and tell them what failed and what you saw.
 
 tiny-pal is a small web page that runs on this machine and shows what every Claude Code session here is doing. It reads files under `~/.claude/` and never writes to them. The server listens on 127.0.0.1 only.
 
@@ -10,7 +10,7 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 - Do not install packages. tiny-pal uses Python's standard library only.
 - Ask before stopping any process you did not start.
 
-## Steps
+## Install or update
 
 1. **Check where Claude Code runs.** tiny-pal needs Claude Code running on this machine. If you are running in the cloud (for example claude.ai/code), stop and tell the person tiny-pal can't see cloud sessions.
 
@@ -40,4 +40,23 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 - With launchd: it starts at login by itself; `sh launchd/install.sh remove` turns that off. Without it: the server does not start again after a restart, so give the one command that starts it again.
 - tiny-pal checks GitHub for a new release once an hour and shows an "update" button. Setting `"update"` in `config.json` to `"auto"` installs new releases on its own, and `"off"` stops the check.
 - Settings are optional. `config.example.json` lists them. To use them, copy it to `config.json` and restart the server.
-- tiny-pal has been tested with Claude Code in the terminal, in T3 Code and in the Code tab of the Claude desktop app (on a Mac). The authors have not tried these, so nothing is guaranteed there: Windows, Linux, VS Code, JetBrains, other apps (for example Orca), the floating window in Edge, the "waiting for permission" state with a real request, and the update button with a real GitHub release. Tell the person which of these apply to them, and invite them to try and report what works and what doesn't at https://github.com/pspapleng/tiny-pal/issues
+- tiny-pal has been tested with Claude Code in the terminal, in T3 Code and in the Code tab of the Claude desktop app (on a Mac). The authors have not tried these, so nothing is guaranteed there: Windows, Linux, VS Code, JetBrains, other apps (for example Orca), the floating window in Edge, the "waiting for permission" state with a real request, and the update button with a real GitHub release. Tell the person which of these apply to them, and invite them to try and report what works and what doesn't at https://github.com/pspapleng/tiny-pal/issues/new?template=tried.yml
+- How to uninstall: paste "Uninstall tiny-pal from this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md".
+
+## Uninstall
+
+The rules above still apply: leave everything under `~/.claude/` alone.
+
+1. **Find the folder.** On macOS, `launchctl print gui/$(id -u)/com.tiny-pal.server` shows it as `working directory` if tiny-pal starts at login. Otherwise look at the process listening on port 8743, then at `~/tiny-pal`. If you still can't find it, ask the person. Check that it is tiny-pal: it has `server.py`, `agent_log.py` and `launchd/install.sh`.
+
+2. **Show what will be deleted, and ask.** List the folder's full path and the log file from step 5. The folder also holds the person's settings (`config.json`) and the character's name (`pal.json`). If `git status --short` shows local edits, or `git log --branches --not --remotes --oneline` shows commits that are not on GitHub, say so. Wait for a yes.
+
+3. **Stop the server, before deleting the folder.**
+   - macOS, if it starts at login: `sh <folder>/launchd/install.sh remove`. If the folder is already gone: `launchctl bootout gui/$(id -u)/com.tiny-pal.server; rm -f ~/Library/LaunchAgents/com.tiny-pal.server.plist`.
+   - Otherwise stop the process on port 8743, after checking that it is `server.py` from that folder.
+
+4. **Delete the folder** the person agreed to, and nothing around it.
+
+5. **Delete the log**, if there is one: `~/Library/Logs/tiny-pal.log` or `/tmp/tiny-pal.log`.
+
+6. **Check.** Nothing should be listening on port 8743. Then tell the person, in their language, what you removed, and that the browser keeps the sound settings until they clear the site data for `pal.localhost`.

@@ -1,0 +1,57 @@
+name: I tried it / ลองใช้แล้ว
+description: Tell us how tiny-pal went on your machine, whether it worked or not. บอกผลที่ลอง ทั้งที่ใช้ได้และใช้ไม่ได้
+title: "Tried on: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in any language. เขียนภาษาไทยได้
+
+        **This page is public.** Please don't paste Claude Code logs, and hide project names in screenshots.
+        **หน้านี้ทุกคนเห็น** อย่าวาง log ของ Claude Code และปิดชื่อโปรเจคในภาพก่อนแนบ
+  - type: dropdown
+    id: result
+    attributes:
+      label: Did it work? / ใช้ได้ไหม
+      options:
+        - It works / ใช้ได้
+        - Some of it works / ใช้ได้บางส่วน
+        - It doesn't work / ใช้ไม่ได้
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and browser / ระบบและเบราว์เซอร์
+      placeholder: Windows 11, Edge
+    validations:
+      required: true
+  - type: dropdown
+    id: app
+    attributes:
+      label: Where do you run Claude Code? / ใช้ Claude Code ที่ไหน
+      multiple: true
+      options:
+        - Terminal
+        - Claude desktop app
+        - T3 Code
+        - VS Code
+        - JetBrains
+        - Another app / แอปอื่น
+    validations:
+      required: true
+  - type: checkboxes
+    id: parts
+    attributes:
+      label: What worked? / อะไรใช้ได้บ้าง
+      options:
+        - label: The jobs show up / เห็นงานที่เปิดอยู่
+        - label: The character turns orange when a job waits for an answer / งานรอตอบแล้วเปลี่ยนเป็นสีส้ม
+        - label: The character turns orange when a job waits for permission / งานรอกดอนุญาตแล้วเปลี่ยนเป็นสีส้ม
+        - label: The button opens the right job / ปุ่มไปตอบเปิดถูกงาน
+        - label: The floating window / จอลอย
+        - label: The update button / ปุ่มอัปเดต
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else? / อยากเล่าอะไรเพิ่มไหม

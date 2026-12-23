@@ -1,11 +1,11 @@
-name: Idea
-description: Suggest something tiny-pal could do
+name: Idea / เสนอไอเดีย
+description: Suggest something tiny-pal could do. อยากให้ทำอะไรได้เพิ่ม
 labels: [enhancement]
 body:
   - type: textarea
     id: idea
     attributes:
-      label: What would you like, and when would you use it?
-      description: Any language is fine. เขียนภาษาไทยได้
+      label: What would you like, and when would you use it? / อยากได้อะไร และจะใช้ตอนไหน
+      description: Write in any language. เขียนภาษาไทยได้
     validations:
       required: true
