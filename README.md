@@ -19,6 +19,8 @@
 
 You open a few Claude Code jobs, go do something else, and come back to find that one stopped long ago to ask you a question. P.A.L. (Personal Agent Lookout) watches them all and calls you when one needs you.
 
+It reads the files Claude Code already keeps on your machine. It adds no hooks and doesn't change your Claude Code settings.
+
 ## Install
 
 Paste this into Claude Code:
@@ -30,6 +32,8 @@ Install tiny-pal on this machine by following https://raw.githubusercontent.com/
 You need Python 3.9 or newer, and Claude Code on the same machine. The floating window needs Chrome or Edge. The same line also updates an existing install. To see the steps first, read [INSTALL.md](INSTALL.md), or [install it yourself](#install-it-yourself).
 
 > [!NOTE]
+> tiny-pal is new. So far it has been used for real only on macOS, with Claude Code in T3 Code and in the Claude desktop app. See [what has been tested](#what-has-been-tested).
+>
 > P.A.L. sees only Claude Code jobs that run on this machine. It doesn't show regular chats in the Claude app, Claude Code on the web (claude.ai/code), or other AI agents such as Codex or Cursor.
 >
 > The app speaks English and Thai. It follows your browser's language at first, and you can change it in settings.
@@ -129,7 +133,12 @@ Each orb circling the character is one job. The character takes the color of wha
 
 ## Settings
 
-Sound, pop-ups, the language, the character and its name are in the page's settings. The rest is optional and goes in `config.json`. Restart the server after changing it. If a setting is misspelled or has the wrong kind of value, the main page says which one and tiny-pal uses the default.
+Sound, pop-ups, the language, the character and its name are in the page's settings. The rest is optional and goes in `config.json`.
+
+<details>
+<summary>Settings in config.json</summary>
+
+Restart the server after changing the file. If a setting is misspelled or has the wrong kind of value, the main page says which one and tiny-pal uses the default.
 
 ```sh
 cp config.example.json config.json
@@ -161,6 +170,8 @@ An example. Keep only the lines you want to change; the rest stay at their defau
 - New versions install by themselves.
 
 For models with a 1M window, tiny-pal uses `autoCompactWindow` from your Claude Code settings, or 400K if it isn't set.
+
+</details>
 
 ## Updates
 
@@ -222,7 +233,7 @@ Your browser keeps the volume and pop-up settings until you clear the site data 
 
 ## Privacy
 
-- **Read only.** tiny-pal reads files that are already on your machine. It never edits or deletes them.
+- **Read only.** tiny-pal reads files that Claude Code and the apps below already keep on your machine. It never edits or deletes them.
 - **Your logs stay on your machine.** Only two things go online: the hourly check for new versions on GitHub, which you can turn off, and fonts from Google Fonts.
 - **Only you can open it.** The server listens on 127.0.0.1, so other machines on your network can't reach it.
 
@@ -239,6 +250,12 @@ Your browser keeps the volume and pop-up settings until you clear the site data 
 For the VS Code extension it reads nothing extra. The button opens the session's tab when only one VS Code window is open and it has that job's folder open.
 
 </details>
+
+## Limits
+
+- **You answer in the job itself.** P.A.L. can't approve a permission or send a reply for you. Its button takes you to the job.
+- **The page has to stay open.** Sounds and pop-ups come from the page, so closing it stops them.
+- **The link to the Claude desktop app may break.** Anthropic doesn't document it, so an app update could change it.
 
 ## What has been tested
 
