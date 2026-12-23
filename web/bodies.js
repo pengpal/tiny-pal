@@ -153,7 +153,7 @@
       <linearGradient id="band${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
     </defs>
     <g class="idle-${p.idle || "bob"}${state === "sleep" ? " idle-rest" : ""}">
-    <g class="fig"><g transform="${p.stance || ""}">
+    ${fill(p.under || "")}<g class="fig"><g transform="${p.stance || ""}">
     <g fill="${rim}" opacity=".5" filter="url(#halo${id})" transform="translate(80 100) scale(1.08) translate(-80 -100)">${p.shape}</g>
     ${fill(p.back || "")}
     ${fill(feet)}${fill(arms)}
@@ -243,6 +243,10 @@
 
   // Pebble, the space rock: a tall, leaning boulder of flat faces, one big glowing crack, chips of stone floating around it
   const chip = (x, y, r, a, d) => `<g class="a-chip" style="animation-delay:${d}s"><g transform="translate(${x} ${y}) rotate(${a}) scale(${r})"><path d="M-1,-.3 L-.2,-1 L.9,-.6 L1,.4 L.1,1 L-.8,.6 Z" {f}/><path d="M-1,-.3 L-.2,-1 L.9,-.6 L0,0 Z" fill="#fff" opacity=".55"/><path d="M1,.4 L.1,1 L0,0 L.9,-.6 Z" fill="#04101E" opacity=".4"/></g></g>`;
+  // its own stone, always there, always the same size and place: it stands in front of it, hides behind it or sits on it
+  const STONE = "M-52,5 L-42,-10 L-22,-16 L0,-10 L24,-18 L42,-11 L52,6 L42,17 L-40,17 Z";
+  const stone = (state, shade = 0) => `<g transform="translate(80 124) scale(1.12 1.08)"><path d="${STONE}" fill="${HOLO[state][2]}"/><path d="${STONE}" {f} ${EDGE}/>
+      <path d="M-52,5 L-42,-10 L-22,-16 L0,-10 L-14,0 Z" fill="#fff" opacity=".34"/><path d="M0,-10 L24,-18 L42,-11 L18,-1 Z" fill="#fff" opacity=".2"/><path d="M42,-11 L52,6 L42,17 L12,17 L18,-1 Z" fill="#04101E" opacity=".42"/><path d="M-52,5 L-14,0 L-8,17 L-40,17 Z" fill="#04101E" opacity=".2"/>${shade ? `<path d="${STONE}" fill="#04101E" opacity="${shade}"/>` : ""}</g>`;
   const rock = (state, id, mood) => holo(state, id, mood, {
     shape: `<path d="M43,106 L54,70 L87,50 L111,74 L118,114 L101,137 L59,137 Z" stroke-linejoin="round"/>`,
     top: 50, idle: "still", look: "bead", rest: "watch", brows: "worried", mouth: "wobble", glint: ["#B8FFEA", "#FFC79A"], fuzz: 1.6, act: "rock", gentle: true, poses: { done: "bashful", wait: "aside" },
@@ -251,16 +255,16 @@
       <path d="M54,70 L56,88 L82,76 L104,86 M82,76 L87,50 M104,86 L111,74 M106,112 L104,86" fill="none" stroke="#fff" stroke-width="1.1" opacity=".6"/>
       <path d="M92,50 L85,59 L93,67 L84,76 L89,84" fill="none" stroke="${INK}" stroke-width="6" stroke-linejoin="round" opacity=".55"/>
       <path d="M92,50 L85,59 L93,67 L84,76 L89,84 M93,67 L101,70" fill="none" stroke="${LAMP[state]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" filter="url(#neon${id})"/>`,
-    back: chip(33, 82, 7.5, 0, 0) + chip(129, 66, 6, 40, -1.3) + chip(134, 98, 3.8, 90, -2.4),
+    back: chip(33, 82, 7.5, 0, 0) + chip(129, 66, 6, 40, -1.3),
+    under: state === "wait" ? "" : stone(state, state === "sleep" ? .15 : .5), // in the shade behind it, so the two stay apart
+    stance: state === "sleep" ? "translate(0 -19)" : "", // resting: sits up on its stone, keeping watch
     arms: s => s === "wait" || s === "done" ? ""
       : `<g class="a-stepR"><rect x="35" y="110" width="11" height="13" rx="2" {f}/></g><g class="a-stepL"><rect x="115" y="110" width="11" height="13" rx="2" {f}/></g>`,
     // done: hides its glowing cheeks behind both hands
     front: state === "done" ? `<g fill="#FF5FB0" opacity=".85" filter="url(#blush${id})"><ellipse cx="57" cy="106" rx="10" ry="6"/><ellipse cx="103" cy="106" rx="10" ry="6"/></g>
       <rect x="44" y="107" width="17" height="18" rx="4" transform="rotate(14 52 116)" {f} ${EDGE}/><rect x="99" y="107" width="17" height="18" rx="4" transform="rotate(-14 108 116)" {f} ${EDGE}/>` : "",
-    // waiting: too shy to call out, so it hides behind a slab of stone and keeps peeking over it
-    cover: state === "wait" ? `<path d="M28,130 L38,115 L58,109 L80,115 L104,107 L122,114 L132,131 L122,142 L40,142 Z" fill="${HOLO.wait[2]}"/><path d="M28,130 L38,115 L58,109 L80,115 L104,107 L122,114 L132,131 L122,142 L40,142 Z" {f} ${EDGE}/>
-      <path d="M28,130 L38,115 L58,109 L80,115 L66,125 Z" fill="#fff" opacity=".34"/><path d="M80,115 L104,107 L122,114 L98,124 Z" fill="#fff" opacity=".2"/><path d="M122,114 L132,131 L122,142 L92,142 L98,124 Z" fill="#04101E" opacity=".42"/><path d="M28,130 L66,125 L72,142 L40,142 Z" fill="#04101E" opacity=".2"/>
-      <rect x="50" y="103" width="14" height="13" rx="4" {f} ${EDGE}/><rect x="97" y="102" width="14" height="13" rx="4" {f} ${EDGE}/>` : "",
+    // waiting: too shy to call out, so it hides behind its stone and keeps peeking over it
+    cover: state === "wait" ? `${stone(state)}<rect x="50" y="102" width="14" height="13" rx="4" {f} ${EDGE}/><rect x="97" y="100" width="14" height="13" rx="4" {f} ${EDGE}/>` : "",
     feet: `<g class="a-stepL"><rect x="60" y="132" width="17" height="8" rx="2" {f}/></g><g class="a-stepR"><rect x="85" y="132" width="17" height="8" rx="2" {f}/></g>`,
   });
 
