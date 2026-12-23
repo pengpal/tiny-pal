@@ -31,11 +31,11 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 
 6. **Check that it works.** `curl -s http://127.0.0.1:8743/api/status` should return JSON. If not, show the last lines of `/tmp/tiny-pal.log`.
 
-7. **Open the start page** at http://pal.localhost:8743/guide.html in the person's browser. The character introduces itself there, and the page shows how to use the two screens. If `pal.localhost` does not open, use http://127.0.0.1:8743/guide.html.
+7. **Open the start page** at http://pal.localhost:8743/guide in the person's browser. The character introduces itself there, and the page shows how to use the two screens. If `pal.localhost` does not open, use http://127.0.0.1:8743/guide.
 
 ## Tell the person (a few lines, in their language)
 
-- The main page: `/full.html`, a full-screen view of every job. The float button (overlapping windows icon, top right) moves the character into a small window that stays above other apps (Chrome and Edge).
+- The main page: http://pal.localhost:8743, a view of every job. The float button (overlapping windows icon, top right) moves the character into a small window that stays above other apps (Chrome and Edge).
 - How to stop the server: the PID, and the command to stop it.
 - With launchd: it starts at login by itself; `sh launchd/install.sh remove` turns that off. Without it: the server does not start again after a restart, so give the one command that starts it again.
 - tiny-pal checks GitHub for a new release once an hour and shows an "update" button. Setting `"update"` in `config.json` to `"auto"` installs new releases on its own, and `"off"` stops the check.

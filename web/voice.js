@@ -1,7 +1,7 @@
 // wordless voice: the character babbles one blip per syllable, the real words stay in the bubble
 // load after tiny-pal.js; built with Web Audio only, nothing leaves the machine
 (() => {
-  const KEY = "companion.voice";
+  const KEY = "tinyPal.voice";
   const DEFAULTS = { name: "", on: true, volume: 0.6, popup: false };
   let cfg = { ...DEFAULTS };
   // only the settings that still exist: values saved by older versions (quiet hours, say) are dropped
@@ -248,7 +248,7 @@
   }
   function popup(what, s) {
     if (!cfg.popup) return;
-    if (!document.hidden && document.hasFocus()) return; // already looking at the companion
+    if (!document.hidden && document.hasFocus()) return; // already looking at this page
     const title = `${s.name} ${what}`, body = s.task ? doing(s.task) : "กดเพื่อไปที่ thread";
     if ("Notification" in window && Notification.permission === "granted") {
       const n = new Notification(title, { body, tag: s.key, renotify: true });
@@ -256,7 +256,7 @@
       return;
     }
     // the browser cannot show it: ask server.py to post a Mac notification instead (no click-through)
-    fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json", "X-Companion": "1" }, body: JSON.stringify({ title, body }) }).catch(() => {});
+    fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json", "X-Tiny-Pal": "1" }, body: JSON.stringify({ title, body }) }).catch(() => {});
   }
   function askPopupPermission() {
     if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
@@ -327,7 +327,7 @@
   }
   addEventListener("tinypal:character", drawFaces);
   // the chat lives in a small window that a floating button opens and closes, one per page.
-  // A page can mark where the button sits with data-chat (full.html: the corner of the middle area)
+  // A page can mark where the button sits with data-chat (index.html: the corner of the middle area)
   function mountChat() {
     const slot = document.querySelector("[data-chat]"), dock = document.createElement("div");
     dock.className = slot ? "chat-dock in-slot" : "chat-dock";

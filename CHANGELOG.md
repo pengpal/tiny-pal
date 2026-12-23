@@ -1,0 +1,15 @@
+# Changelog
+
+Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
+
+## Unreleased
+
+The first release will be 0.1.0.
+
+- Main page with every open Claude Code job, today's working time and a timeline
+- Floating window that stays on top of other apps, in Chrome and Edge
+- Alerts when a job needs an answer, needs permission, finishes, or is stuck
+- A button that opens the job in T3 Code, the Claude desktop app or VS Code
+- Five characters, picked at random the first time
+- Reminders to take a short break and to stop for the day
+- Start at login on macOS, and updates from GitHub releases

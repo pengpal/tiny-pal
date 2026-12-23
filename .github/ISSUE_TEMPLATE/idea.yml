@@ -1,0 +1,11 @@
+name: Idea
+description: Suggest something tiny-pal could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and when would you use it?
+      description: Any language is fine. เขียนภาษาไทยได้
+    validations:
+      required: true

@@ -397,7 +397,14 @@
   // Picked once at random the first time, then kept; pick again only when asked. The server keeps the character, its
   // name and whether it has introduced itself (pal.json), so every browser and address shows the same one; /pal.js hands
   // them over before this file runs. This browser keeps a copy, which is also what it uses without the server.
-  const KEY = "companion.character", VOICE = "companion.voice", MET = "companion.met";
+  const KEY = "tinyPal.character", VOICE = "tinyPal.voice", MET = "tinyPal.met";
+  // names used before the first release: copy what this browser kept, once.
+  // The old ones stay: a tab still running older code would take their removal as "sound back on"
+  for (const k of ["character", "voice", "met", "voice.rest", "voice.sit"]) try {
+    const old = localStorage.getItem(`companion.${k}`);
+    if (old === null) continue;
+    if (localStorage.getItem(`tinyPal.${k}`) === null) localStorage.setItem(`tinyPal.${k}`, old);
+  } catch {}
   const read = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
   const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const voiceCfg = () => { try { return JSON.parse(read(VOICE) || "{}"); } catch { return {}; } };
@@ -420,7 +427,7 @@
   let busyUntil = 0; // just changed here: an answer from before the change must not undo it
   const post = body => {
     busyUntil = Date.now() + 5000;
-    return fetch("/pal", { method: "POST", headers: { "Content-Type": "application/json", "X-Companion": "1" }, body: JSON.stringify(body) })
+    return fetch("/pal", { method: "POST", headers: { "Content-Type": "application/json", "X-Tiny-Pal": "1" }, body: JSON.stringify(body) })
       .then(r => r.ok ? r.json() : null).catch(() => null);
   };
   let nameT;

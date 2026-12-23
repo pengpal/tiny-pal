@@ -1,0 +1,42 @@
+name: Something is wrong
+description: Report a problem, or tell us how tiny-pal went on a system we have not tried
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Any language is fine. เขียนภาษาไทยได้
+        Claude Code logs hold private text. Please don't paste them here, and check screenshots for project names.
+        For a security problem, use [private reporting](https://github.com/pspapleng/tiny-pal/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: |
+        1. Open the main page
+        2. Click ...
+  - type: input
+    id: system
+    attributes:
+      label: System and browser
+      placeholder: macOS 15, Chrome
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Where do you run Claude Code?
+      placeholder: Terminal, VS Code, Claude desktop app, T3 Code ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: tiny-pal version
+      description: "`git describe --tags --always` in the tiny-pal folder"

@@ -1,0 +1,86 @@
+"""The server answers only its own names, and actions only its own page, and each page has one address"""
+import http.client
+import json
+import threading
+from http.server import ThreadingHTTPServer
+
+import server
+from tests import Case
+
+OURS = {"X-Tiny-Pal": "1"}
+
+
+class Server(Case):
+    def setUp(self):
+        super().setUp()
+        server.API = {"/api/status": lambda: {"name": "\ud83d"}, "/api/today": lambda: 1 / 0}
+        printed = server.traceback.print_exc
+        server.traceback.print_exc = lambda: None
+        self.addCleanup(setattr, server.traceback, "print_exc", printed)
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.port = httpd.server_port
+
+    def ask(self, method, path, host="127.0.0.1", body=None, **headers):
+        status, _, data = self.reply(method, path, host, body, **headers)
+        return status, data
+
+    def reply(self, method, path, host="127.0.0.1", body=None, **headers):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        self.addCleanup(c.close)
+        c.request(method, path, body, {"Host": host, **headers})
+        r = c.getresponse()
+        return r.status, r.headers, r.read()
+
+    def test_only_its_own_names(self):
+        for host in ("127.0.0.1:8743", "localhost:8743", "pal.localhost:8743", "PAL.localhost"):
+            assert self.ask("GET", "/api/status", host)[0] == 200, host
+        for host in ("evil.com", "evil.com:8743", "127.0.0.1.evil.com", "pal.localhost.evil.com", "localhost@evil.com"):
+            for method, path in (("GET", "/api/status"), ("GET", "/pal.js"), ("GET", "/"), ("HEAD", "/"), ("POST", "/open?key=x")):
+                assert self.ask(method, path, host, **OURS)[0] == 403, (host, method, path)
+
+    def test_actions_need_the_header(self):
+        for path in ("/open?key=x", "/notify", "/pal", "/update"):
+            assert self.ask("POST", path, body="{}")[0] == 403, path
+        for path in ("/notify", "/pal", "/update"):
+            assert self.ask("POST", path, body="[1]", **OURS)[0] == 400, path
+
+    def test_unreadable_logs_are_an_error(self):
+        assert self.ask("GET", "/api/today")[0] == 500, "logs that cannot be read are not a missing server"
+
+    def test_pages(self):
+        for path in ("/", "/guide", "/characters", "/?demo"):
+            status, headers, data = self.reply("GET", path)
+            assert status == 200 and headers["Content-Type"].startswith("text/html") and b"<title>" in data, path
+            assert self.ask("HEAD", path) == (200, b""), path
+        moved = {"/index.html": "/", "/full.html": "/", "/hologram.html": "/", "/guide.html": "/guide",
+                 "/characters.html": "/characters", "/guide/": "/guide"}
+        for old, new in moved.items():
+            status, headers, _ = self.reply("GET", old)
+            assert (status, headers["Location"]) == (301, new), old
+
+    def test_never_sends_a_reader_elsewhere(self):
+        for path in ("//evil.com/guide/", "//evil.com/full.html"):  # older Pythons read evil.com as the host here
+            assert self.reply("GET", path)[1]["Location"] in (None, "/", "/guide"), path
+
+    def test_wrong_address(self):
+        for path in ("/nope", "/nope.js", "/404.html", "/../server.py", "/%2e%2e/server.py"):
+            status, headers, data = self.reply("GET", path)
+            assert status == 404 and "ไม่พบหน้านี้".encode() in data, path
+            assert self.ask("HEAD", path) == (404, b""), path
+
+    def test_diary_is_closed(self):
+        for path in ("/diary", "/diary.html", "/api/diary", "/api/diary?days=2"):
+            assert self.ask("GET", path)[0] == 404, path
+
+    def test_open(self):
+        key = "12345678-1234-1234-1234-123456789abc"
+        server.thread_link = server.desktop_link = server.vscode_link = lambda k: None
+        server.session_meta = lambda k: ("cli", "/w/shop")
+        server.agent_log.live_sessions = lambda: {key: {}}
+        got = json.loads(self.ask("POST", f"/open?key={key}", **OURS)[1])
+        assert got["running"] is True and got["folder"] == "shop" and got["from"] == "cli", got
+        server.agent_log.live_sessions = lambda: {}
+        assert json.loads(self.ask("POST", f"/open?key={key}", **OURS)[1])["running"] is False

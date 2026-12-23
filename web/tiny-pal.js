@@ -9,7 +9,7 @@ const LAMP = { work: "#39FF9E", done: "#FFE45C", wait: "#FF7A3D", sleep: "#7C86C
 const NS = "http://www.w3.org/2000/svg";
 
 // the diary (diary.html), the morning brief and the evening note come back in a later release; off for the first one
-const DIARY_ON = false;
+const DIARY_ON = !!window.tinyPalDiaryOn; // the switch is DIARY_ON in server.py
 
 // where tiny-pal has been tried: written once here, shown by the guide and the chat
 // (README.md and INSTALL.md say it in their own words and are updated by hand)
@@ -29,7 +29,7 @@ document.querySelectorAll(".win").forEach(win => {
 // P.A.L. always stays in front, like a title: "P.A.L. Mochi"; no name given, just "P.A.L."
 const PAL = "P.A.L.";
 function palOwn() {
-  try { return String(JSON.parse(localStorage.getItem("companion.voice") || "{}").name || "").trim().slice(0, 16); } catch { return ""; }
+  try { return String(JSON.parse(localStorage.getItem("tinyPal.voice") || "{}").name || "").trim().slice(0, 16); } catch { return ""; }
 }
 const palName = () => palOwn() ? `${PAL} ${palOwn()}` : PAL;
 // "we are ..." in the character's own words
@@ -45,7 +45,7 @@ function applyName() {
 window.palName = palName;
 window.tinyPalApplyName = applyName;
 document.addEventListener("DOMContentLoaded", applyName);
-addEventListener("storage", e => { if (e.key === "companion.voice") applyName(); });
+addEventListener("storage", e => { if (e.key === "tinyPal.voice") applyName(); });
 
 // celebrating or asleep, a glare or a sigh would contradict the pose: those moods wait until the next state
 const moodShown = (state, mood) => (state === "done" && !["proud", "excited", "fresh"].includes(mood))
@@ -625,7 +625,7 @@ function showUpdate(u) {
   const on = u && u.available && u.latest;
   if (!on) { updateBox?.remove(); updateBox = null; return; }
   if (!updateBox) {
-    // a page can mark a slot with data-update (full.html: the top bar); otherwise a chip in the corner
+    // a page can mark a slot with data-update (index.html: the top bar); otherwise a chip in the corner
     const slot = document.querySelector("[data-update]");
     updateBox = document.createElement("div");
     updateBox.className = slot ? "pal-update inline" : "pal-update";
@@ -645,7 +645,7 @@ async function runUpdate(tag) {
   updating = true;
   msg(`กำลังอัปเดตเป็น ${tag}…`);
   try {
-    const r = await (await fetch("/update", { method: "POST", headers: { "Content-Type": "application/json", "X-Companion": "1" }, body: JSON.stringify({ tag }) })).json();
+    const r = await (await fetch("/update", { method: "POST", headers: { "Content-Type": "application/json", "X-Tiny-Pal": "1" }, body: JSON.stringify({ tag }) })).json();
     if (!r.ok) { msg(r.error || "อัปเดตไม่สำเร็จ"); setTimeout(() => { updating = false; updateBox.dataset.sig = ""; }, 8000); return; }
   } catch { msg("ต่อ server ไม่ได้"); updating = false; return; }
   // the server restarts on the new code: wait for it, then load the new pages
@@ -722,7 +722,7 @@ const NARROW = 300, WIDE = 500;
 async function goTo(key, note) {
   if (!key) { note("ร่างตัวอย่าง ยังไม่มี thread จริง"); return; }
   try {
-    const r = await (await fetch(`/open?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "X-Companion": "1" } })).json();
+    const r = await (await fetch(`/open?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "X-Tiny-Pal": "1" } })).json();
     if (r.opened) { note({ desktop: "เปิดในแอป Claude แล้ว", vscode: "เปิดใน VS Code แล้ว" }[r.app] || "เปิด thread ใน T3 แล้ว"); return; }
     // could not open it where it runs: say why, so a link that stopped working after an app update gets noticed
     const app = { "t3-code": "T3", "claude-desktop": "แอป Claude" }[r.from] || (/vscode/.test(r.from || "") ? "VS Code" : "");

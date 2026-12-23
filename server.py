@@ -1,13 +1,14 @@
 """tiny-pal: P.A.L., a small assistant that watches your Claude Code sessions.
 
     python3 server.py
-    then open http://pal.localhost:8743/full.html  (or http://127.0.0.1:8743)
+    then open http://pal.localhost:8743  (or http://127.0.0.1:8743)
 
 Chrome sends any *.localhost name to this machine; the floating window's title bar shows that name.
 Listens on 127.0.0.1 only: logs hold private text. Data comes from agent_log.py, which only reads.
 When T3 Code is installed, it also looks up (read only) which T3 thread runs a session,
 so the "go reply" button can open that thread.
 """
+import io
 import json
 import os
 import re
@@ -176,7 +177,12 @@ def pal_save(data):
         return merged
 
 
-API = {"/api/status": status_json, "/api/today": today_json, "/api/diary": diary_json}
+# the diary, the morning brief and the evening note come back in a later release: off, its page and data do not exist
+DIARY_ON = False
+API = {"/api/status": status_json, "/api/today": today_json}
+PAGES = {"/": "index.html", "/guide": "guide.html", "/characters": "characters.html", **({"/diary": "diary.html"} if DIARY_ON else {})}
+# file names, and addresses from before the first release that may still be bookmarked
+MOVED = {**{f"/{name}": path for path, name in PAGES.items()}, "/full.html": "/", "/hologram.html": "/"}
 
 
 # ---------- T3 Code (optional) ----------
@@ -308,7 +314,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
-        if path == "/api/diary":  # ?days=2 for today and yesterday only
+        if path == "/api/diary" and DIARY_ON:  # ?days=2 for today and yesterday only
             n = parse_qs(urlparse(self.path).query).get("days", [""])[0]
             return self.send_json(diary_json(int(n) if n.isdigit() else DIARY_DAYS))
         if path in API:
@@ -319,16 +325,31 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_error(500)
             return self.send_json(data)
         if path == "/pal.js":  # loaded before bodies.js, so the first drawing already has the right character
-            body = f"window.tinyPalSaved = {json.dumps(pal_json())};".encode()
+            body = f"window.tinyPalSaved = {json.dumps(pal_json())}; window.tinyPalDiaryOn = {json.dumps(DIARY_ON)};".encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/javascript; charset=utf-8")
             self.end_headers()
             return self.wfile.write(body)
-        if path in ("/", "/hologram.html"):  # hologram.html: a page from before, still in bookmarks
-            self.send_response(302)
-            self.send_header("Location", "/full.html")
-            return self.end_headers()
         return super().do_GET()
+
+    def send_head(self):  # GET and HEAD of everything that is not data
+        path = urlparse(self.path).path
+        to = MOVED.get(path) or (path.rstrip("/") if path.rstrip("/") in PAGES else None)
+        if to and to != path:
+            self.send_response(301)
+            self.send_header("Location", to)
+            self.end_headers()
+            return None
+        if path in PAGES:
+            self.path = f"/{PAGES[path]}"
+        elif path.endswith(".html") or not Path(self.translate_path(path)).is_file():
+            body = (WEB / "404.html").read_bytes()
+            self.send_response(404)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return io.BytesIO(body)
+        return super().send_head()
 
     def do_POST(self):
         url = urlparse(self.path)
@@ -340,7 +361,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.pal()
         if url.path != "/open":
             return self.send_error(404)
-        if self.headers.get("X-Companion") != "1":  # same guard as /notify
+        if self.headers.get("X-Tiny-Pal") != "1":  # same guard as /notify
             return self.send_error(403)
         # open a session where it runs: POST /open?key=<session id>
         # T3 thread first, then the Claude desktop app, then VS Code; otherwise the page says where it is.
@@ -362,7 +383,7 @@ class Handler(SimpleHTTPRequestHandler):
     def notify(self):
         # Mac notification when the browser cannot show one: POST /notify {"title", "body"}
         # the custom header makes other sites' pages fail the CORS preflight, so only our page can call it
-        if self.headers.get("X-Companion") != "1":
+        if self.headers.get("X-Tiny-Pal") != "1":
             return self.send_error(403)
         try:
             data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 4096)) or b"{}")
@@ -378,7 +399,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def pal(self):
         # keep the character, its name or "met": POST /pal; same header guard as /notify
-        if self.headers.get("X-Companion") != "1":
+        if self.headers.get("X-Tiny-Pal") != "1":
             return self.send_error(403)
         try:
             data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1024)) or b"{}")
@@ -390,7 +411,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def update(self):
         # install the newer release and restart: POST /update {"tag"}; same header guard as /notify
-        if self.headers.get("X-Companion") != "1":
+        if self.headers.get("X-Tiny-Pal") != "1":
             return self.send_error(403)
         try:
             data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1024)) or b"{}")
@@ -413,7 +434,7 @@ if __name__ == "__main__":
     if not agent_log.PROJECTS.is_dir():
         sys.exit(f"no Claude Code logs at {agent_log.PROJECTS}: is Claude Code installed?")
     tag = updater.current_tag()
-    print(f"tiny-pal{' ' + tag if tag else ''}: http://pal.localhost:{PORT}/full.html  (or http://{HOST}:{PORT})")
+    print(f"tiny-pal{' ' + tag if tag else ''}: http://pal.localhost:{PORT}  (or http://{HOST}:{PORT})")
     updater.start(agent_log.CONFIG.get("update"))
     try:
         ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

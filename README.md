@@ -2,7 +2,7 @@
 
 [ภาษาไทย](README.th.md)
 
-![P.A.L. in full screen: one job is waiting for an answer, so the character turns orange and shows a button that opens it](docs/full.png)
+![The main page: one job is waiting for an answer, so the character turns orange and shows a button that opens it](docs/main.png)
 
 P.A.L. (Personal Agent Lookout) is a small helper at the side of your screen. It tells you what every Claude Code session on your machine is doing: which jobs are waiting for an answer, which need a permission click, which just finished, and which have been stuck for a while. It appears as a hologram character on a projector base, and each job is an orb of light circling it.
 
@@ -34,9 +34,9 @@ python3 server.py
 
 Then open http://pal.localhost:8743 (or http://127.0.0.1:8743).
 
-- **Full screen** `/full.html`: the main page, a HUD with the job list, today's working time, and a timeline.
-- **Floating window**: click the overlapping-windows icon at the top right of the full screen page. P.A.L. moves into a small window that stays on top of every app. Drag its edges to resize it.
-- **Guide** `/guide.html`: how to read the character, sounds, notifications, and limits (in Thai).
+- **Main page** `/`: every job at a glance, with the job list, today's working time, and a timeline.
+- **Floating window**: click the overlapping-windows icon at the top right of the main page. P.A.L. moves into a small window that stays on top of every app. Drag its edges to resize it.
+- **Guide** `/guide`: how to read the character, sounds, notifications, and limits (in Thai).
 
 Press Ctrl+C to stop the server.
 
@@ -118,12 +118,17 @@ The update is skipped, with the reason shown on the page, if:
 
 To update in a terminal, run `git fetch --tags`, then `git checkout <latest tag>`, then restart the server. If you installed with launchd, restart it with `launchctl kickstart -k gui/$(id -u)/com.tiny-pal.server`.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run, test and change it, [SECURITY.md](SECURITY.md) for reporting a security problem privately, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
 ## Files
 
 - `updater.py`: checks for and installs new releases
 - `server.py`: serves the web pages and data (`/api/status` for open jobs, `/api/today` for today's summary)
 - `agent_log.py`: reads the logs
 - `launchd/`: starts the server at login on macOS
+- `tests/`: the tests, run with `python3 -m unittest`
 - `web/`: the web pages
   - `tiny-pal.js`: orbs, cards, and moods
   - `bodies.js`: the five characters
