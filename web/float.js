@@ -22,6 +22,7 @@
     // same look: copy this page's stylesheets and fonts
     document.querySelectorAll('link[rel="stylesheet"], style').forEach(n => d.head.append(n.cloneNode(true)));
     d.title = palName();
+    d.documentElement.lang = LANG;
     d.body.className = "pip";
     const box = d.createElement("div");
     box.className = "pip-box";

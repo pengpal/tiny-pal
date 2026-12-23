@@ -184,6 +184,7 @@
   @media (min-width: 901px) and (max-height: 640px) {
     .top .clock .s { display: none; }
   }
+  @media (max-width: 560px) { .top .clock .dd { display: none; } } /* no room for the date beside the buttons */
   @media (max-width: 900px) {
     body { overflow: auto; }
     .hud-page { height: auto; grid-template-columns: 1fr; grid-template-rows: auto; grid-template-areas: "top" "mid" "left" "right" "time"; }
@@ -236,7 +237,7 @@
     <section class="panel grow"><h2 data-en="Latest">ล่าสุด<span class="hint" tabindex="0" data-en-tip="What the AI just did, newest on top. Below the dashed line are the start and stop times of today's jobs" data-tip="สิ่งที่ AI เพิ่งทำ ใหม่อยู่บน ใต้เส้นประคือเวลาเริ่มและหยุดของแต่ละงานวันนี้" data-en-label="About the latest" aria-label="เกี่ยวกับล่าสุด"></span></h2><ul class="feed" id="feed"><li class="none"><p class="empty" data-en="Waiting for the AI's next step">รอดูว่า AI ทำอะไรต่อ</p></li></ul></section>
   </aside>
 
-  <section class="panel time"><h2 data-en="What ran when today">วันนี้ทำอะไรตอนไหน<span class="tl-tools"><button type="button" class="tl-more" id="tlMore" hidden></button><span class="hint" tabindex="0" data-en-tip="A bar is a stretch of AI work, and a bright bar is a job that is still open. The top row is all projects together. The white line is now. Click the bar of an open job to see its card" data-tip="แถบคือช่วงที่ AI ทำงาน แถบสว่างคืองานที่ยังเปิดอยู่ แถวบนสุดรวมทุกโปรเจค เส้นขาวคือตอนนี้ กดแถบของงานที่เปิดอยู่เพื่อดูการ์ด" data-en-label="About the timeline" aria-label="เกี่ยวกับไทม์ไลน์"></span></span></h2><div class="tl" id="timeline"></div></section>
+  <section class="panel time"><h2 data-en="Today's timeline">วันนี้ทำอะไรตอนไหน<span class="tl-tools"><button type="button" class="tl-more" id="tlMore" hidden></button><span class="hint" tabindex="0" data-en-tip="A bar is a stretch of AI work, and a bright bar is a job that is still open. The top row is all projects together. The white line is now. Click the bar of an open job to see its card" data-tip="แถบคือช่วงที่ AI ทำงาน แถบสว่างคืองานที่ยังเปิดอยู่ แถวบนสุดรวมทุกโปรเจค เส้นขาวคือตอนนี้ กดแถบของงานที่เปิดอยู่เพื่อดูการ์ด" data-en-label="About the timeline" aria-label="เกี่ยวกับไทม์ไลน์"></span></span></h2><div class="tl" id="timeline"></div></section>
 </div>
 <script src="bodies.js"></script>
 <script src="tiny-pal.js"></script>
@@ -312,7 +313,7 @@ window.onLive = (_people, detail) => {
   // a conflict: two or more open jobs edited the same file lately; the button opens the one that edited it last
   const clashRow = c => `<div class="ask"><span title="${esc(c.path)}">${tr(`แก้ ${esc(c.file)} ชนกัน`, `Clash on ${esc(c.file)}`)}<small>${esc(c.names.join(tr(" กับ ", " and ")))}</small></span><button type="button" data-key="${esc(c.keys[0])}">${tr("ไปดู", "View")}</button></div>`;
   const stuckRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${esc(p.trouble)}</small></span><button type="button" data-key="${esc(p.key)}">${tr("ไปดู", "View")}</button></div>`;
-  const fullRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${tr(`ความจำใกล้เต็ม ใช้ไป ${p.atp}% สั่ง /compact ได้`, `Nearly out of context, ${p.atp}% used. You can run /compact`)}</small></span><button type="button" data-key="${esc(p.key)}">${tr("ไปดู", "View")}</button></div>`;
+  const fullRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${tr(`ความจำใกล้เต็ม ใช้ไป ${p.atp}% สั่ง /compact ได้`, `Context ${p.atp}% used. Run /compact`)}</small></span><button type="button" data-key="${esc(p.key)}">${tr("ไปดู", "View")}</button></div>`;
   // a setting in config.json the server could not use: nothing to open, so no button, and the text wraps
   const configRow = (c, i, all) => `<div class="ask cfg"><span>${c.kind === "unreadable" ? tr("อ่าน config.json ไม่ได้", "Can't read config.json") : `config.json: ${esc(c.key)}`}<small>${
     c.kind === "unreadable" ? tr(`${c.line ? `ดูแถวบรรทัด ${c.line} ` : ""}มักเป็นเครื่องหมาย , หรือ " ที่ขาดหรือเกิน ตอนนี้ใช้ค่าตั้งต้น และหยุดเช็กรุ่นใหม่ไว้ก่อน`, `${c.line ? `Look near line ${c.line}. ` : ""}It is often a missing or extra , or ". The defaults are used for now, and the check for new versions is paused`)
@@ -353,13 +354,13 @@ function drawToday(d) {
     <text x="60" y="78" text-anchor="middle" font-family="Anuphan" font-size="11" fill="#7FA8BF">${tr("ชั่วโมง", "hours")}</text>`;
   const stat = (label, n) => `<div><b>${n}</b><span>${label}</span></div>`;
   $("stats").innerHTML = stat(tr("งาน", d.sessions.length === 1 ? "job" : "jobs"), d.sessions.length) + stat(tr("ครั้งที่ใช้เครื่องมือ", "tool calls"), d.tools) + stat(tr("โปรเจค", d.places.length === 1 ? "project" : "projects"), d.places.length);
-  $("start").textContent = d.carried ? tr("ทำต่อจากเมื่อคืน", "On from last night") : d.first ? tr(`เริ่มงาน ${d.first}`, `Started ${d.first}`) : tr("ยังไม่เริ่มงานวันนี้", "Not started yet today");
+  $("start").textContent = d.carried ? tr("ทำต่อจากเมื่อคืน", "Continued from last night") : d.first ? tr(`เริ่มงาน ${d.first}`, `Started ${d.first}`) : tr("ยังไม่เริ่มงานวันนี้", "Not started yet today");
   // history lines for the log: start and stop of each job today, newest first (a job still running has no stop)
   const mins = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
   const nowM = mins(new Date().toTimeString().slice(0, 5));
   const ev = [];
   d.sessions.forEach(s => {
-    const began = s.carried ? tr("ทำต่อจากเมื่อคืน", "On from last night") : tr("เริ่มงาน", "Started");  // carried: at work across midnight, not a start
+    const began = s.carried ? tr("ทำต่อจากเมื่อคืน", "Continued from last night") : tr("เริ่มงาน", "Started");  // carried: at work across midnight, not a start
     ev.push({ t: s.from, what: `<span class="verb" data-tip="${began}">${icon("start", began)}</span>${esc(s.name)}`, who: "" });
     if (nowM - mins(s.to) > 5 && s.to !== s.from) ev.push({ t: s.to, what: `<span class="verb dim" data-tip="${tr("หยุด", "Stopped")}">${icon("stop", tr("หยุด", "Stopped"))}</span>${esc(s.name)}`, who: "" });
   });

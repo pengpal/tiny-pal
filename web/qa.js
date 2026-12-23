@@ -115,7 +115,7 @@ const QA = (() => {
       a: c => {
         const d = c.today; if (!d) return [tr("ตอนนี้ดึงข้อมูลวันนี้ไม่ได้", "I can't get today's numbers right now"), "stuck"];
         if (!d.sessions?.length) return NONE_TODAY;
-        return [tr(`วันนี้ AI ทำงาน ${mins(d.wall ?? d.active)} ${d.carried ? "ต่อจากเมื่อคืน" : `ตั้งแต่ ${d.first}`} ${d.sessions.length} งาน ใช้เครื่องมือ ${d.tools} ครั้ง ชั่วโมงที่ผ่านมาเสร็จ ${d.done_hour || 0} รอบ`, `AI has worked ${mins(d.wall ?? d.active)} today, ${d.carried ? "going on from last night" : `since ${d.first}`}. ${nOf(d.sessions.length, "job")}, ${nOf(d.tools, "tool call")}, ${nOf(d.done_hour || 0, "round")} finished in the past hour`), "done"];
+        return [tr(`วันนี้ AI ทำงาน ${mins(d.wall ?? d.active)} ${d.carried ? "ต่อจากเมื่อคืน" : `ตั้งแต่ ${d.first}`} ${d.sessions.length} งาน ใช้เครื่องมือ ${d.tools} ครั้ง ชั่วโมงที่ผ่านมาเสร็จ ${d.done_hour || 0} รอบ`, `AI has worked ${mins(d.wall ?? d.active)} today, ${d.carried ? "going on from last night" : `since ${d.first}`}. ${nOf(d.sessions.length, "job")}, ${nOf(d.tools, "tool call")}, ${nOf(d.done_hour || 0, "request")} finished in the past hour`), "done"];
       } },
     { cat: "today", q: tr("สรุปวันนี้ให้หน่อย", "Sum up today"), pri: () => new Date().getHours() >= 17 ? 6 : 2,
       a: c => {
@@ -210,7 +210,7 @@ const QA = (() => {
     { cat: "pal", q: tr("สีลูกแสงแปลว่าอะไร", "What do the light colors mean?"), pri: () => 0,
       a: () => [tr("หนึ่งลูกคือหนึ่งงาน เขียวกำลังทำ ส้มรอตอบหรือรอกดอนุญาต เหลืองเพิ่งเสร็จ ม่วงหม่นพักอยู่ ประกายเล็ก ๆ ที่วนรอบคือตัวช่วย กดลูกแสงเพื่อดูรายละเอียดของงานนั้น", "One light is one job. Green is working, orange needs a reply or permission, yellow just finished, and dim purple is resting. The small sparks around a light are its helpers. Click a light to see that job"), "done"] },
     { cat: "pal", q: tr("หน้าแต่ละแบบแปลว่าอะไร", "What do the faces mean?"), pri: () => 0,
-      a: () => [tr("กังวลคือมีงานติด หยุดกลางทาง ชนกัน หรือความจำใกล้เต็ม ใจร้อนคือมีงานรอตอบนาน ง่วงคือดึกแล้ว เหนื่อยคือทำเกิน 8 ชั่วโมง ภูมิใจคือชั่วโมงนี้เสร็จหลายรอบ ตื่นเต้นคือทำพร้อมกันหลายงาน สดชื่นคือชั่วโมงแรกของวัน เหงาคือไม่มีงานขยับนาน", "Worried: a job is stuck, cut off, clashing, or nearly out of context. Impatient: a job has waited long for a reply. Sleepy: it is late. Tired: more than 8 hours of work. Proud: several rounds finished this hour. Excited: many jobs at once. Fresh: the first hour of the day. Lonely: nothing has moved for a while"), "done"] },
+      a: () => [tr("กังวลคือมีงานติด หยุดกลางทาง ชนกัน หรือความจำใกล้เต็ม ใจร้อนคือมีงานรอตอบนาน ง่วงคือดึกแล้ว เหนื่อยคือทำเกิน 8 ชั่วโมง ภูมิใจคือชั่วโมงนี้เสร็จหลายรอบ ตื่นเต้นคือทำพร้อมกันหลายงาน สดชื่นคือชั่วโมงแรกของวัน เหงาคือไม่มีงานขยับนาน", "Worried: a job is stuck, cut off, clashing, or nearly out of context. Impatient: a job has waited long for a reply. Sleepy: it is late. Tired: more than 8 hours of work. Proud: several requests finished this hour. Excited: many jobs at once. Fresh: the first hour of the day. Lonely: nothing has moved for a while"), "done"] },
     { cat: "pal", q: tr("วงบนแท่นหมุนเร็วแปลว่าอะไร", "Why does the ring spin fast?"), pri: () => 0,
       a: () => [tr("วงบนแท่นแบ่งช่องละหนึ่งงาน สีตามสถานะ หมุนเร็วหรือช้าตามจำนวนครั้งที่ AI ใช้เครื่องมือในนาทีล่าสุด งานเร่งวงก็หมุนไว", "The ring has one part for each job, in its status color. It turns with the number of tool calls in the last minute, so when work is busy the ring is quick"), "done"] },
     { cat: "pal", q: tr("ตัวเลขข้างแท่นคืออะไร", "What are the numbers by the stage?"), pri: () => 0,
@@ -220,7 +220,7 @@ const QA = (() => {
     { cat: "pal", q: tr("ปิดเสียงยังไง", "How do I mute the sound?"), pri: () => 0,
       a: () => [tr("กดปุ่มลำโพงเพื่อเปิดหรือปิดทันที ปรับความดังได้ที่ปุ่มตั้งค่าข้าง ๆ", "Click the speaker button to turn it on or off right away. The volume is in the settings button next to it"), "done"] },
     { cat: "pal", q: tr("ทำไมไม่มีเสียง", "Why is there no sound?"), pri: () => 0,
-      a: () => [tr("เบราว์เซอร์ให้เล่นเสียงหลังแตะหน้าเว็บหนึ่งครั้ง ถ้าปุ่มขึ้นว่าแตะจอหนึ่งครั้งให้แตะก่อน ถ้ายังเงียบ ดูว่าปุ่มลำโพงเปิดอยู่ และความดังในปุ่มตั้งค่าไม่ได้อยู่ที่ศูนย์", "The browser allows sound only after you tap the page once. If the button says to tap the page, do that first. If it is still quiet, check that the speaker button is on and the volume in the settings is not at zero"), "done"] },
+      a: () => [tr("เบราว์เซอร์ให้เล่นเสียงหลังแตะหน้าเว็บหนึ่งครั้ง ถ้าปุ่มขึ้นว่าแตะจอหนึ่งครั้งให้แตะก่อน ถ้ายังเงียบ ดูว่าปุ่มลำโพงเปิดอยู่ และความดังในปุ่มตั้งค่าไม่ได้อยู่ที่ศูนย์", "The browser allows sound only after you click the page once. If the button says to click the page, do that first. If it is still quiet, check that the speaker button is on and the volume in the settings is not at zero"), "done"] },
     { cat: "pal", q: tr("ถามอะไรได้บ้าง", "What can I ask?"), pri: () => 0,
       a: () => [tr("ถามเรื่องงานตอนนี้ วันนี้ Claude วิธีใช้ Claude Code และเรื่องของเรา เลือกหมวดเหนือคำถามในแชทได้", "The jobs right now, today, Claude, how to use Claude Code, and me. Pick a topic above the questions in the chat"), "done"] },
     { cat: "pal", q: tr("ใช้โควตาไหม", "Does this use my plan?"), pri: () => 0,

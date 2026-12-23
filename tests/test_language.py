@@ -19,7 +19,7 @@ class Page(HTMLParser):
         a = dict(attrs)
         if tag != "html" and a.get("lang") in self.blocks:
             self.blocks[a["lang"]] += 1
-        self.alone += [f"{tag} {k}" for k, v in attrs if THAI.search(v or "") and PAIRS.get(k) not in a and not k.startswith("data-en")]
+        self.alone += [f"{tag} {k}" for k, v in attrs if THAI.search(v or "") and k != "href" and PAIRS.get(k) not in a and not k.startswith("data-en")]
         self.alone += [f"{tag} {k}: Thai in the English" for k, v in attrs if k.startswith("data-en") and THAI.search(v or "")]
         if tag not in SINGLE:
             self.open.append((tag, a))

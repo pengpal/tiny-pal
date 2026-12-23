@@ -123,11 +123,11 @@ function moodOf(sessions, conflicts = []) {
       conflicts.length && tr("มีงานแก้ไฟล์ชนกัน", "Jobs editing the same file"), full && tr("มีงานความจำใกล้เต็ม", "A job is nearly out of context")].filter(Boolean).join(tr(" ", ". ")));
   if (long || waits.length >= 2)
     return m("impatient", tr("ใจร้อน", "Impatient"), tr("ใจร้อนแล้ว", "Getting impatient."), long ? tr(`${long.name} รอตอบมา ${long.age < 3600 ? `${Math.floor(long.age / 60)} นาที` : long.age < 172800 ? `${Math.floor(long.age / 3600)} ชั่วโมง` : `${Math.floor(long.age / 86400)} วัน`}`,
-      `${long.name} has waited ${long.age < 3600 ? `${Math.floor(long.age / 60)} min` : long.age < 172800 ? nOf(Math.floor(long.age / 3600), "hour") : nOf(Math.floor(long.age / 86400), "day")}`) : tr(`มีงานรอตอบ ${waits.length} งาน`, `${waits.length} jobs need a reply`));
+      `${long.name} has needed a reply for ${long.age < 3600 ? `${Math.floor(long.age / 60)} min` : long.age < 172800 ? nOf(Math.floor(long.age / 3600), "hour") : nOf(Math.floor(long.age / 86400), "day")}`) : tr(`มีงานรอตอบ ${waits.length} งาน`, `${waits.length} jobs need a reply`));
   if ((hour >= 23 || hour < 5) && h > 0) return m("sleepy", tr("ง่วง", "Sleepy"), tr("ง่วงแล้ว", "Getting sleepy."), tr("ดึกแล้วยังมีงานอยู่", "It's late and there is still work"));
   const run = (T.since_rest || 0) / 3600;
   if (run >= TIRED_HOURS) return m("tired", tr("เหนื่อย", "Tired"), tr("เหนื่อยแล้ว", "Tired now."), tr(`AI ทำงานมา ${Math.floor(run)} ชั่วโมงแล้ว`, `AI has worked for ${Math.floor(run)} hours`));
-  if (T.done_hour >= 3) return m("proud", tr("ภูมิใจ", "Proud"), tr("ภูมิใจ", "Proud."), tr(`ชั่วโมงที่ผ่านมาทำเสร็จไป ${T.done_hour} รอบ`, `${T.done_hour} rounds finished in the past hour`));
+  if (T.done_hour >= 3) return m("proud", tr("ภูมิใจ", "Proud"), tr("ภูมิใจ", "Proud."), tr(`ชั่วโมงที่ผ่านมาทำเสร็จไป ${T.done_hour} รอบ`, `${T.done_hour} requests finished in the past hour`));
   if (working >= 3 || rate >= 30) return m("excited", tr("ตื่นเต้น", "Excited"), tr("ตื่นเต้น", "Excited."), working >= 3 ? tr(`ทำพร้อมกัน ${working} งาน`, `${working} jobs at once`) : tr(`ใช้เครื่องมือ ${rate} ครั้งต่อนาที`, `${rate} tool calls a minute`));
   if (T.first && !T.carried) {  // carried on past midnight: not a fresh start
     const [fh, fm] = T.first.split(":").map(Number), since = hour * 60 + new Date().getMinutes() - (fh * 60 + fm);
@@ -291,8 +291,10 @@ const taskHTML = task => {
   return `<span class="verb" data-tip="${esc(verb)}">${icon(ic, esc(verb))}</span>${esc(rest)}`;
 };
 const taskText = task => { const [v, rest] = taskParts(task); return v ? `${v} ${rest}`.trim() : rest; };
+// where a job was opened, as the logs name it, in words
+const appName = a => ({ cli: "terminal", "t3-code": "T3 Code", "claude-desktop": tr("แอป Claude", "Claude app") }[a] || (/vscode/.test(a || "") ? "VS Code" : a || ""));
 const goLabel = s => seenAs(s) === "trouble" ? tr("ไปดู", "View") : s.st !== "waiting" ? tr("ไปที่ thread", "Open") : s.wf === "approval" ? tr("ไปอนุญาต", "Allow") : tr("ไปตอบ", "Reply");
-const kTok = n => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}K`; // 88K, 400K, 1M
+const kTok = n => n < 1e3 ? `${n}` : n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}K`; // 88K, 400K, 1M
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // bottom strip: what the character is busy with in words, then a count per state with its shape mark
@@ -507,7 +509,7 @@ const longFor = sec => sec < 3600 ? `${Math.floor(sec / 60)} ${tr("นาที"
   : tr(`${Math.floor(sec / 86400)} วัน`, nOf(Math.floor(sec / 86400), "day"));
 const FAILED = tr(
   { rate_limit: "ชนลิมิต", billing_error: "ติดเรื่องการชำระเงิน", authentication_failed: "ต้องล็อกอินใหม่", server_error: "server ของ Claude มีปัญหา", other: "เจอ error" },
-  { rate_limit: "usage limit", billing_error: "a billing problem", authentication_failed: "sign in again", server_error: "a problem on Claude's server", other: "an error" });
+  { rate_limit: "usage limit", billing_error: "billing problem", authentication_failed: "sign in again", server_error: "Claude server problem", other: "error" });
 const failedText = code => code ? FAILED[code] || FAILED.other : "";
 const stuckText = s => !s ? null : !s.tool ? tr(`รอตอบมา ${longFor(s.sec)}`, `waiting for a reply for ${longFor(s.sec)}`)
   : tr(`${s.tool} ไม่จบมา ${longFor(s.sec)} (คำสั่งยังรันอยู่ หรือรอกดอนุญาต)`, `${s.tool} has not ended for ${longFor(s.sec)} (still running, or needs permission)`);
@@ -672,7 +674,7 @@ async function poll() {
   } catch {
     lastCity = null;
     const v = liveView([]);
-    paintLive({ ...v, sig: failed ? "unread" : "offline", html: v.html.replace(esc(palVoice().rest), failed ? tr("อ่านข้อมูลงานไม่ได้ เปิด server ใหม่ ถ้ายังเป็นอยู่แจ้งที่ Issues", "Can't read the jobs. Restart the server, and tell us in Issues if it goes on")
+    paintLive({ ...v, sig: failed ? "unread" : "offline", html: v.html.replace(esc(palVoice().rest), failed ? tr("อ่านข้อมูลงานไม่ได้ เปิด server ใหม่ ถ้ายังเป็นอยู่แจ้งที่ Issues", "Can't read the jobs. Restart the server. If it keeps happening, tell us in Issues")
       : tr("ต่อ server ไม่ได้ รัน python3 server.py ก่อน", "Can't reach the server. Run python3 server.py first")) });
     return;
   }
@@ -692,7 +694,7 @@ async function poll() {
   } catch (e) {
     console.error("tiny-pal: drawing failed", e);
     const txt = live?.querySelector(".bubble .txt");
-    if (txt) txt.textContent = `${tr("แสดงผลไม่ได้", "Can't draw this")} (${e?.name || "Error"}: ${String(e?.message || e).slice(0, 80)})`;
+    if (txt) txt.textContent = `${tr("แสดงผลไม่ได้", "Can't show this")} (${e?.name || "Error"}: ${String(e?.message || e).slice(0, 80)})`;
   }
 }
 // ---- newer release on GitHub (server.py checks once an hour; config "update") ----
@@ -708,7 +710,7 @@ const UPDATE_WHY = {
   checkout: w => tr(`เปลี่ยนรุ่นไม่ได้: ${w}`, `Can't switch to the new version: ${w}`),
   none: () => tr("ไม่มีรุ่นใหม่ให้อัปเดต", "There is no new version"),
 };
-const updateWhy = n => UPDATE_WHY[n?.why]?.(n.what || "") || tr("อัปเดตไม่สำเร็จ", "The update did not work");
+const updateWhy = n => UPDATE_WHY[n?.why]?.(n.what || "") || tr("อัปเดตไม่สำเร็จ", "The update failed");
 let updateBox = null, updating = false;
 function showUpdate(u) {
   if (updating) return;
@@ -743,7 +745,7 @@ async function runUpdate(tag) {
     await new Promise(r => setTimeout(r, 1000));
     try { const s = await (await fetch("/api/status", { cache: "no-store" })).json(); if (s.update?.current === tag) return location.reload(); } catch {}
   }
-  msg(tr("เปิด server ใหม่ไม่ขึ้น ลองรัน python3 server.py เอง", "The server did not come back. Try running python3 server.py"));
+  msg(tr("เปิด server ใหม่ไม่ขึ้น ลองรัน python3 server.py เอง", "The server didn't start again. Try running python3 server.py"));
 }
 
 // first paint after the page opens: the character introduces itself for 6 seconds
@@ -781,8 +783,8 @@ function meet() {
   meetCard = document.createElement("div");
   meetCard.className = "meet";
   meetCard.innerHTML = `<div class="meet-who"></div>
-    <div class="meet-btns"><button type="button" data-m="keep">${tr("อยู่ด้วยกัน", "Keep")}</button><button type="button" data-m="again">${tr("สุ่มใหม่", "Pick another")}</button><button type="button" data-m="name">${tr("ตั้งชื่อ", "Give a name")}</button></div>
-    <p class="meet-tip">${tr("แตะจอหนึ่งครั้งจะมีเสียง กดปุ่มคุยเพื่อถามเรื่องงานในเครื่องนี้", "Tap the page once to turn on sound. Press the chat button to ask about your jobs")}</p>`;
+    <div class="meet-btns"><button type="button" data-m="keep">${tr("อยู่ด้วยกัน", "Keep")}</button><button type="button" data-m="again">${tr("สุ่มใหม่", "Pick another")}</button><button type="button" data-m="name">${tr("ตั้งชื่อ", "Name it")}</button></div>
+    <p class="meet-tip">${tr("แตะจอหนึ่งครั้งจะมีเสียง กดปุ่มคุยเพื่อถามเรื่องงานในเครื่องนี้", "Click the page once to turn on sound. Click the chat button to ask about your jobs")}</p>`;
   meetCard.addEventListener("click", e => {
     e.stopPropagation(); // not a tap on the character
     const m = e.target.closest("button")?.dataset.m;
@@ -812,7 +814,7 @@ window.tinyPalPoll = () => { poll(); pollPace(); }; // float.js runs this from t
 // ---- tap an orb: detail card, or a one-line note in the bubble on a narrow screen ----
 const NARROW = 300, WIDE = 500;
 async function goTo(key, note) {
-  if (!key) { note(tr("ร่างตัวอย่าง ยังไม่มี thread จริง", "This is an example, there is no real job")); return; }
+  if (!key) { note(tr("ร่างตัวอย่าง ยังไม่มี thread จริง", "This is an example, so there is no real job to open")); return; }
   try {
     const r = await (await fetch(`/open?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "X-Tiny-Pal": "1" } })).json();
     if (r.opened) { note({ desktop: tr("เปิดในแอป Claude แล้ว", "Opened in the Claude app"), vscode: tr("เปิดใน VS Code แล้ว", "Opened in VS Code") }[r.app] || tr("เปิด thread ใน T3 แล้ว", "Opened in T3")); return; }
@@ -864,7 +866,7 @@ function openCard(win, s, keep = false) {
   card.style.setProperty("--c", DOT[seenAs(s)]);
   card.innerHTML = `<button class="x" type="button" aria-label="${tr("ปิด", "Close")}">×</button>
     <h3>${esc(s.name)}<span>${sayOf(s)}</span></h3>
-    <dl><dt>${tr("ทำอยู่", "Doing")}</dt><dd class="wrap">${esc(taskText(s.task)) || "-"}</dd><dt>${tr("ตัวช่วย", "Helpers")}</dt><dd>${s.subs ? tr(`${s.subs} ตัว`, s.subs) : tr("ไม่มี", "None")}</dd><dt>${tr("แอป", "App")}</dt><dd>${esc(s.app) || "-"}</dd><dt>${tr("ความจำ", "Context")}</dt><dd>${s.at ? tr(`ใช้ไป ${s.atp}% (${kTok(s.tok)} จาก ${kTok(s.at)})${s.full ? " ใกล้เต็ม" : ""}`, `${s.atp}% used (${kTok(s.tok)} of ${kTok(s.at)})${s.full ? ", nearly full" : ""}`) : "-"}</dd></dl>
+    <dl><dt>${tr("ทำอยู่", "Doing")}</dt><dd class="wrap">${esc(taskText(s.task)) || "-"}</dd><dt>${tr("ตัวช่วย", "Helpers")}</dt><dd>${s.subs ? tr(`${s.subs} ตัว`, s.subs) : tr("ไม่มี", "None")}</dd><dt>${tr("แอป", "App")}</dt><dd>${esc(appName(s.app)) || "-"}</dd><dt>${tr("ความจำ", "Context")}</dt><dd class="wrap">${s.at ? tr(`ใช้ไป ${s.atp}% (${kTok(s.tok)} จาก ${kTok(s.at)})${s.full ? " ใกล้เต็ม" : ""}`, `${s.atp}% used (${kTok(s.tok)} of ${kTok(s.at)})${s.full ? ", nearly full" : ""}`) : "-"}</dd></dl>
     <button class="go" type="button">${goLabel(s)}</button><div class="msg"></div>`;
   card.querySelector(".x").onclick = e => { e.stopPropagation(); card.remove(); };
   // callout: the card opens beside the orb that was tapped, a leader line follows the orb as it circles

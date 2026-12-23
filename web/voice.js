@@ -305,7 +305,7 @@
   let btn = null;
   function paintButton(needTap = false) {
     if (!btn) return;
-    const tip = !cfg.on ? tr("เสียงปิดอยู่ กดเพื่อเปิด", "Sound is off. Click to turn it on") : ready() ? tr("เสียงเปิดอยู่ กดเพื่อปิด", "Sound is on. Click to turn it off") : tr("แตะจอหนึ่งครั้งเพื่อให้มีเสียง", "Tap the page once to turn on sound");
+    const tip = !cfg.on ? tr("เสียงปิดอยู่ กดเพื่อเปิด", "Sound is off. Click to turn it on") : ready() ? tr("เสียงเปิดอยู่ กดเพื่อปิด", "Sound is on. Click to turn it off") : tr("แตะจอหนึ่งครั้งเพื่อให้มีเสียง", "Click the page once to turn on sound");
     // swap the icon only when it changes: replacing it mid-press (unlock runs on pointerdown) cancels the click
     const ic = cfg.on ? "sound" : "mute";
     if (btn.dataset.icon !== ic) { btn.innerHTML = icon(ic); btn.dataset.icon = ic; }
@@ -391,7 +391,7 @@
         <div class="pal-pick"><span class="pal-face"></span><span class="pal-who"></span><button type="button" class="pal-again">${tr("สุ่มตัวใหม่", "Pick another")}</button></div>
         <label>${tr("ชื่อ", "Name")} <input type="text" data-k="name" maxlength="16" placeholder="${tr("ต่อท้าย P.A.L. เช่น โมจิ", "After P.A.L., such as Mochi")}" aria-label="${tr("ตั้งชื่อตัวละคร", "Name the character")}"></label>
         <label>${tr("ความดัง", "Volume")} <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
-        <label><input type="checkbox" data-k="popup"> ${tr("ป๊อปอัปเมื่อมีเรื่องต้องไปดู", "Pop-up when something needs a look")}</label>
+        <label><input type="checkbox" data-k="popup"> ${tr("ป๊อปอัปเมื่อมีเรื่องต้องไปดู", "Pop-up when something needs you")}</label>
         <div class="pal-lang" role="group" aria-label="ภาษา Language"><span>${tr("ภาษา", "Language")}</span><button type="button" data-lang="th" lang="th">ไทย</button><button type="button" data-lang="en" lang="en">English</button></div>
       </div>`;
     host.append(wrap);
