@@ -75,6 +75,7 @@ def status_json():
         "closed": closed,
         "conflicts": [{"file": c["file"], "path": c["path"], "ago": round((now - c["last"]).total_seconds()),
                        "keys": c["keys"], "names": c["names"]} for c in clashes],
+        "config_problems": agent_log.CONFIG_PROBLEMS,  # settings in config.json that could not be used
         "update": updater.public(),  # newer GitHub release, if any (updater.py)
     }
 
@@ -438,6 +439,8 @@ if __name__ == "__main__":
         sys.exit(f"no Claude Code logs at {agent_log.PROJECTS}: is Claude Code installed?")
     tag = updater.current_tag()
     print(f"tiny-pal{' ' + tag if tag else ''}: http://pal.localhost:{PORT}  (or http://{HOST}:{PORT})")
+    for p in agent_log.CONFIG_PROBLEMS:
+        print(agent_log.problem_text(p), file=sys.stderr)
     updater.start(agent_log.CONFIG.get("update"))
     try:
         ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

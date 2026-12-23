@@ -103,7 +103,7 @@ Each orb circling the character is one job. The character takes the color of wha
 
 ## Settings
 
-Sound, pop-ups, the character and its name are in the page's settings. The rest is optional and goes in `config.json`. Restart the server after changing it.
+Sound, pop-ups, the character and its name are in the page's settings. The rest is optional and goes in `config.json`. Restart the server after changing it. If a setting is misspelled or has the wrong kind of value, the main page says which one and tiny-pal uses the default.
 
 ```sh
 cp config.example.json config.json

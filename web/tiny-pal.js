@@ -651,6 +651,7 @@ async function poll() {
     // jobs closed with a close command (config close_commands) leave the list; voice.js says so once
     // conflicts: open jobs that edited the same file within 30 minutes (server.py finds them)
     window.tinyPalConflicts = city.conflicts || [];
+    window.tinyPalConfig = city.config_problems || []; // settings the server could not use; index.html lists them
     showUpdate(city.update);
     window.tinyPalBodies?.sync(city.pal); // the character, name or "met" may have changed in another browser
     lastCity = city;

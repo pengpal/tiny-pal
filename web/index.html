@@ -102,6 +102,7 @@
   .alert .ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 14px; margin-top: 8px; }
   .alert .ask span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .alert .ask small { display: block; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .alert .ask.cfg { grid-template-columns: minmax(0, 1fr); } .alert .cfg span, .alert .cfg small { white-space: normal; overflow-wrap: anywhere; }
   .alert button { font: inherit; font-size: 13px; font-weight: 600; padding: 5px 12px; border: 0; background: var(--wait); color: #1A0A02; cursor: pointer; white-space: nowrap;
     clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
   .alert .msg { font-size: 12px; color: var(--dim); min-height: 1em; margin-top: 4px; }
@@ -303,14 +304,20 @@ window.onLive = (_people, detail) => {
   $("jobs").innerHTML = !list.length ? '<p class="empty">ไม่มีงานเปิดอยู่</p>'
     : busy.map(row).join("") + (rest.length ? `<li class="rest-head">พัก ${rest.length}</li>` + rest.map(restRow).join("") : "");
   const waits = list.filter(p => p.st === "waiting").sort((a, b) => b.age - a.age), clash = window.tinyPalConflicts || [], stuck = list.filter(p => (p.stuck || p.failed) && p.st !== "waiting"), full = list.filter(p => p.full);
-  const n = waits.length + stuck.length + clash.length + full.length;
+  const config = window.tinyPalConfig || [];
+  const n = waits.length + stuck.length + clash.length + full.length + config.length;
   $("alert").classList.toggle("on", n > 0);
   $("alertN").textContent = n ? `${n} เรื่อง` : "ไม่มี";
   // a conflict: two or more open jobs edited the same file lately; the button opens the one that edited it last
   const clashRow = c => `<div class="ask"><span title="${esc(c.path)}">แก้ ${esc(c.file)} ชนกัน<small>${esc(c.names.join(" กับ "))}</small></span><button type="button" data-key="${esc(c.keys[0])}">ไปดู</button></div>`;
   const stuckRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${esc(p.trouble)}</small></span><button type="button" data-key="${esc(p.key)}">ไปดู</button></div>`;
   const fullRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>ความจำใกล้เต็ม ใช้ไป ${p.atp}% สั่ง /compact ได้</small></span><button type="button" data-key="${esc(p.key)}">ไปดู</button></div>`;
-  $("alertBody").innerHTML = n ? waits.map(p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${sayOf(p)}</small></span><button type="button" data-key="${esc(p.key)}">${goLabel(p)}</button></div>`).join("") + stuck.map(stuckRow).join("") + clash.map(clashRow).join("") + full.map(fullRow).join("") + '<div class="msg" id="alertMsg"></div>' : "";
+  // a setting in config.json the server could not use: nothing to open, so no button, and the text wraps
+  const configRow = (c, i, all) => `<div class="ask cfg"><span>${c.kind === "unreadable" ? "อ่าน config.json ไม่ได้" : `config.json: ${esc(c.key)}`}<small>${
+    c.kind === "unreadable" ? `${c.line ? `ดูแถวบรรทัด ${c.line} ` : ""}มักเป็นเครื่องหมาย , หรือ " ที่ขาดหรือเกิน ตอนนี้ใช้ค่าตั้งต้น และหยุดเช็กรุ่นใหม่ไว้ก่อน`
+    : c.kind === "unknown" ? (c.near ? `ไม่มีค่านี้ หมายถึง ${esc(c.near)} หรือเปล่า` : "ไม่มีค่านี้ ลบออกได้")
+    : `ใส่ค่าไม่ถูก ${c.key === "update" ? "ใช้ได้แค่" : "ตัวอย่างที่ถูก"} ${esc(c.example)}${c.key === "update" ? " ตอนนี้หยุดเช็กรุ่นใหม่ไว้ก่อน" : ""}`}${i === all.length - 1 ? "<br>แก้แล้วเปิด server ใหม่" : ""}</small></span></div>`;
+  $("alertBody").innerHTML = n ? waits.map(p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${sayOf(p)}</small></span><button type="button" data-key="${esc(p.key)}">${goLabel(p)}</button></div>`).join("") + stuck.map(stuckRow).join("") + clash.map(clashRow).join("") + full.map(fullRow).join("") + config.map(configRow).join("") + '<div class="msg" id="alertMsg"></div>' : "";
   markJobRow();
 };
 // the row of the job whose card is open stays lit, so the card, its orb and its row read as one

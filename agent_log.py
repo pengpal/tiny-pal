@@ -8,6 +8,7 @@ anything there.
     python3 agent_log.py        print the open sessions once
 """
 
+import difflib
 import json
 import os
 import re
@@ -61,20 +62,66 @@ DEFAULT_CONFIG = {
 }
 
 
-def load_config():
-    """config.json next to this file (not in git); defaults when there is none"""
+def _names(v):
+    return isinstance(v, list) and all(isinstance(x, str) and x.strip() for x in v)
+
+
+def _sizes(v):
+    return isinstance(v, dict) and all(type(n) is int and n > 0 for n in v.values())
+
+
+# setting -> (is the value usable, what a usable one looks like)
+CONFIG_RULES = {
+    "workspace": (lambda v: isinstance(v, str), '"~/Projects"'),
+    "close_commands": (_names, '["wrap-up"]'),
+    "context_windows": (_sizes, '{"claude-haiku-4": 150000}'),
+    "context_warn": (lambda v: type(v) in (int, float) and 0 < v <= 100, "80"),
+    "background_dirs": (_names, '["~/.claude-mem"]'),
+    "update": (lambda v: v in ("manual", "auto", "off"), '"manual", "auto", "off"'),
+}
+
+
+def load_config(path=CONFIG_FILE):
+    """config.json next to this file (not in git) -> (settings, problems). A setting that cannot be used keeps its
+    default and is listed in problems, so one typo never stops the server. "update" falls back to "off" instead:
+    the person may have meant to turn it off, so GitHub is not contacted until the file is right."""
     cfg = dict(DEFAULT_CONFIG)
     try:
-        user = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        user = json.loads(path.read_text(encoding="utf-8-sig"))  # Notepad may put a BOM first
+        if not isinstance(user, dict):
+            raise ValueError("not a {...} object")
     except FileNotFoundError:
-        return cfg
-    except ValueError as e:
-        sys.exit(f"cannot read {CONFIG_FILE.name}: {e}")
-    cfg.update({k: v for k, v in user.items() if not k.startswith("_")})
-    return cfg
+        return cfg, []
+    except (OSError, ValueError) as e:
+        return {**cfg, "update": "off"}, [{"kind": "unreadable", "line": getattr(e, "lineno", None), "why": str(e)}]
+    problems = []
+    for key, value in user.items():
+        if key.startswith("_"):
+            continue
+        if key not in CONFIG_RULES:
+            near = difflib.get_close_matches(key, CONFIG_RULES, 1)
+            problems.append({"kind": "unknown", "key": key, "near": near[0] if near else None})
+            continue
+        usable, example = CONFIG_RULES[key]
+        if usable(value):
+            cfg[key] = value
+        else:
+            problems.append({"kind": "wrong", "key": key, "example": example})
+            if key == "update":
+                cfg[key] = "off"
+    return cfg, problems
 
 
-CONFIG = load_config()
+def problem_text(p):
+    """one line for the server log; the page words it in its own language (index.html)"""
+    if p["kind"] == "unreadable":
+        return f"config.json cannot be read, using the defaults without update checks: {p['why']}"
+    if p["kind"] == "unknown":
+        return f"config.json: no setting named \"{p['key']}\"" + (f", did you mean \"{p['near']}\"?" if p["near"] else "")
+    return f"config.json: \"{p['key']}\" cannot be used as written, use for example {p['example']}"
+
+
+CONFIG, CONFIG_PROBLEMS = load_config()
 WORKSPACE = Path(CONFIG["workspace"]).expanduser() if CONFIG["workspace"] else None
 CLOSE_COMMANDS = tuple(str(c).lstrip("/") for c in CONFIG["close_commands"] if str(c).strip("/ "))
 BACKGROUND_DIRS = [Path(d).expanduser() for d in CONFIG.get("background_dirs") or []]
