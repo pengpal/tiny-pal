@@ -97,10 +97,13 @@ P.A.L. เปลี่ยนเป็นสีส้มและส่งเส�
 ## ติดตั้งเอง
 
 ```sh
-git clone https://github.com/pspapleng/tiny-pal.git
+git clone --filter=blob:none --sparse https://github.com/pspapleng/tiny-pal.git
 cd tiny-pal
+git sparse-checkout add web launchd
 python3 server.py
 ```
+
+คำสั่งนี้โหลดเฉพาะส่วนที่แอปใช้ ราว 1 MB รูปในหน้านี้ เทส และไฟล์อื่นที่แอปไม่ใช้จะไม่โหลดมาด้วย
 
 แล้วเปิด http://pal.localhost:8743 ถ้าไม่ขึ้นให้ใช้ http://127.0.0.1:8743 ปิด server ด้วย Ctrl+C
 

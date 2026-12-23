@@ -18,7 +18,7 @@ tiny-pal is a small web page that runs on this machine and shows what every Clau
 
 3. **Pick the folder.** Ask the person where to put tiny-pal. If they don't care, use `~/tiny-pal`.
    - If the folder already has tiny-pal, this is an update. If `git status` shows local edits to tracked files, stop and ask the person first. Otherwise run `git fetch --tags --force origin` there, do the checkout below (with no tags yet: `git checkout main && git pull --ff-only`), then restart the server: `launchctl kickstart -k gui/$(id -u)/com.tiny-pal.server` if it runs under launchd (`launchctl print gui/$(id -u)/com.tiny-pal.server` succeeds), otherwise stop the old one and go to step 5.
-   - Otherwise run `git clone https://github.com/pspapleng/tiny-pal.git <folder>`.
+   - Otherwise download only what the app needs (about 1 MB; the README's pictures and the tests stay on GitHub): run `git clone --filter=blob:none --sparse https://github.com/pspapleng/tiny-pal.git <folder>`, then `git -C <folder> sparse-checkout add web launchd`. If git is too old for either command, delete the folder that clone just made, if any, and run `git clone https://github.com/pspapleng/tiny-pal.git <folder>`.
    - Then check out the latest release, not `main`: find the newest tag with `git -C <folder> tag --sort=-v:refname --list 'v*' | head -1` and run `git -C <folder> checkout <tag>`. If there are no tags yet, stay on `main`.
 
 4. **Check the data folders.** Confirm `~/.claude/projects/` and `~/.claude/sessions/` exist. If `sessions/` is missing, warn the person that their Claude Code version or app may not write it, and orbs may not appear.

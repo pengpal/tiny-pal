@@ -97,10 +97,13 @@ You get one at random the first time. Change it or give it a name in settings.
 ## Install it yourself
 
 ```sh
-git clone https://github.com/pspapleng/tiny-pal.git
+git clone --filter=blob:none --sparse https://github.com/pspapleng/tiny-pal.git
 cd tiny-pal
+git sparse-checkout add web launchd
 python3 server.py
 ```
+
+This downloads only what the app needs, about 1 MB. The pictures on this page, the tests and the like stay on GitHub.
 
 Then open http://pal.localhost:8743, or http://127.0.0.1:8743 if that doesn't load. Press Ctrl+C to stop the server.
 
