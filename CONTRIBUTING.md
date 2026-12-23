@@ -22,6 +22,21 @@ python3 -m unittest
 
 The tests use made-up logs in a temporary folder and never read yours. GitHub runs them on macOS, Windows and Linux for every push and pull request.
 
+## Find your way around
+
+| Path | What it does |
+|---|---|
+| `agent_log.py` | Reads the logs |
+| `server.py` | Serves the pages, `/api/status` (open jobs) and `/api/today` (today's summary) |
+| `updater.py` | Checks for new releases and installs them |
+| `web/tiny-pal.js` | Orbs, cards and moods |
+| `web/bodies.js` | The five characters |
+| `web/voice.js` | Sound, settings and the chat window |
+| `web/qa.js` | Questions and answers in the chat window |
+| `web/float.js` | The floating window |
+| `launchd/` | Starts the server at login on macOS |
+| `tests/` | The tests |
+
 ## Draw or change a character
 
 Every character fits the same frame, so none of them ever covers the text above it. In drawing units (the SVG viewBox in `web/bodies.js`):
