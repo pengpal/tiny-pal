@@ -23,7 +23,7 @@
   /* each pose on its own small stage: dark glass, pedestal light, cut corners */
   .c-pod { position: relative; aspect-ratio: 1; background: radial-gradient(circle at 50% 72%, #10305A 0, var(--glass) 70%);
     clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
-  .c-pod svg { position: absolute; inset: 4% 6% 14%; width: 88%; height: 82%; }
+  .c-pod svg { position: absolute; left: 12%; top: 15%; width: 76%; height: 71%; overflow: visible; } /* raised arms and stars reach past the drawing */
   .c-pod::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 9%; height: 8px; border-radius: 50%; background: var(--k, #00E5FF); opacity: .55; filter: blur(3px); }
   .c-pod span { position: absolute; left: 10px; top: 8px; font-family: "Chakra Petch", "Anuphan", sans-serif; font-size: 12px; color: #DDF6FF; opacity: .8; }
   .c-mine { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: center; margin-top: 10px; }
