@@ -192,7 +192,7 @@ Uninstall tiny-pal from this machine by following https://raw.githubusercontent.
 2. ลบโฟลเดอร์ tiny-pal การตั้งค่าและชื่อตัวละครอยู่ในนั้น
 3. ลบ log ถ้ามี อยู่ที่ `~/Library/Logs/tiny-pal.log` หรือ `/tmp/tiny-pal.log`
 
-เบราว์เซอร์ยังจำค่าเสียงไว้จนกว่าจะล้างข้อมูลเว็บของ `pal.localhost` ส่วน Claude Code และ log ของมันอยู่เหมือนเดิม
+เบราว์เซอร์ยังจำค่าความดังกับป๊อปอัปไว้จนกว่าจะล้างข้อมูลเว็บของ `pal.localhost` ส่วน Claude Code และ log ของมันอยู่เหมือนเดิม
 
 </details>
 

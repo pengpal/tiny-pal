@@ -220,7 +220,7 @@ const QA = (() => {
     { cat: "pal", q: tr("ปิดเสียงยังไง", "How do I mute the sound?"), pri: () => 0,
       a: () => [tr("กดปุ่มลำโพงเพื่อเปิดหรือปิดทันที ปรับความดังได้ที่ปุ่มตั้งค่าข้าง ๆ", "Click the speaker button to turn it on or off right away. The volume is in the settings button next to it"), "done"] },
     { cat: "pal", q: tr("ทำไมไม่มีเสียง", "Why is there no sound?"), pri: () => 0,
-      a: () => [tr("เบราว์เซอร์ให้เล่นเสียงหลังแตะหน้าเว็บหนึ่งครั้ง ถ้าปุ่มขึ้นว่าแตะจอหนึ่งครั้งให้แตะก่อน ถ้ายังเงียบ ดูว่าปุ่มลำโพงเปิดอยู่ และความดังในปุ่มตั้งค่าไม่ได้อยู่ที่ศูนย์", "The browser allows sound only after you click the page once. If the button says to click the page, do that first. If it is still quiet, check that the speaker button is on and the volume in the settings is not at zero"), "done"] },
+      a: () => [tr("เบราว์เซอร์ให้เล่นเสียงหลังแตะหน้าเว็บหนึ่งครั้ง ถ้าเพิ่งเปิดหน้า ให้แตะตรงไหนก็ได้ก่อน ถ้ายังเงียบ ดูว่าปุ่มลำโพงเปิดอยู่ และความดังในปุ่มตั้งค่าไม่ได้อยู่ที่ศูนย์", "The browser allows sound only after you click the page once. If you just opened it, click anywhere first. If it is still quiet, check that the speaker button is on and the volume in the settings is not at zero"), "done"] },
     { cat: "pal", q: tr("ถามอะไรได้บ้าง", "What can I ask?"), pri: () => 0,
       a: () => [tr("ถามเรื่องงานตอนนี้ วันนี้ Claude วิธีใช้ Claude Code และเรื่องของเรา เลือกหมวดเหนือคำถามในแชทได้", "The jobs right now, today, Claude, how to use Claude Code, and me. Pick a topic above the questions in the chat"), "done"] },
     { cat: "pal", q: tr("ใช้โควตาไหม", "Does this use my plan?"), pri: () => 0,

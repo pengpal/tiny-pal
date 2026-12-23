@@ -447,7 +447,7 @@
   document.head.append(css);
 
   // Picked once at random the first time, then kept; pick again only when asked. The server keeps the character, its
-  // name and whether it has introduced itself (pal.json), so every browser and address shows the same one; /pal.js hands
+  // name, whether it has introduced itself and whether the sound is on (pal.json), so every browser and address shows the same one; /pal.js hands
   // them over before this file runs. This browser keeps a copy, which is also what it uses without the server.
   const KEY = "tinyPal.character", VOICE = "tinyPal.voice", MET = "tinyPal.met";
   // names used before the first release: copy what this browser kept, once.
@@ -460,7 +460,7 @@
   const read = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
   const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const voiceCfg = () => { try { return JSON.parse(read(VOICE) || "{}"); } catch { return {}; } };
-  const me = { character: read(KEY), name: String(voiceCfg().name || ""), met: !!read(MET) };
+  const me = { character: read(KEY), name: String(voiceCfg().name || ""), met: !!read(MET), sound: voiceCfg().on };
   const known = id => CHARACTERS.some(x => x.id === id);
 
   // take in what the server has; returns what changed
@@ -469,23 +469,27 @@
     if (known(d.character) && d.character !== me.character) { me.character = d.character; write(KEY, d.character); changed.character = true; }
     if (typeof d.name === "string" && d.name !== me.name) { me.name = d.name; write(VOICE, JSON.stringify({ ...voiceCfg(), name: d.name })); changed.name = true; }
     if (d.met && !me.met) { me.met = true; write(MET, "1"); changed.met = true; }
+    if (typeof d.sound === "boolean" && d.sound !== me.sound) { me.sound = d.sound; write(VOICE, JSON.stringify({ ...voiceCfg(), on: d.sound })); changed.sound = true; }
     return changed;
   }
   function show(changed) {
     if (changed.character) window.palRedraw?.();
     if (changed.name) window.onPalName?.(me.name);
     if (changed.met) window.onPalMet?.();
+    if (changed.sound) window.onPalSound?.(me.sound);
   }
   let busyUntil = 0; // just changed here: an answer from before the change must not undo it
-  const post = body => {
+  let line = Promise.resolve(), unsent = null; // one at a time, in the order they were pressed; what did not arrive is sent again
+  const post = body => line = line.then(() => {
     busyUntil = Date.now() + 5000;
     return fetch("/pal", { method: "POST", headers: { "Content-Type": "application/json", "X-Tiny-Pal": "1" }, body: JSON.stringify(body) })
-      .then(r => r.ok ? r.json() : null).catch(() => null);
-  };
+      .then(r => r.ok ? r.json() : null).catch(() => { if (!body.first) unsent = { ...unsent, ...body }; return null; });
+  });
   let nameT;
   function save(patch) {
     if ("character" in patch) { me.character = patch.character; write(KEY, patch.character); }
     if (patch.met) { me.met = true; write(MET, "1"); }
+    if ("sound" in patch) { me.sound = patch.sound; busyUntil = Date.now() + 5000; }
     if ("name" in patch) { // typed a letter at a time: send it once the typing stops
       me.name = patch.name;
       busyUntil = Date.now() + 5000;
@@ -498,6 +502,7 @@
   // called with every status answer: another browser may have changed something
   const sync = d => {
     if (!d || Date.now() <= busyUntil) return;
+    if (unsent) { const again = unsent; unsent = null; post(again); return; }
     if (d.lang && d.lang !== LANG) return location.reload(); // the language too: every line is written when the page loads
     show(adopt(d));
   };
@@ -519,7 +524,7 @@
   // changed in another tab of this browser: follow it at once
   addEventListener("storage", e => {
     if (e.key === KEY && known(e.newValue) && e.newValue !== me.character) { me.character = e.newValue; show({ character: true }); }
-    if (e.key === VOICE) me.name = String(voiceCfg().name || "");
+    if (e.key === VOICE) { me.name = String(voiceCfg().name || ""); me.sound = voiceCfg().on; }
     if (e.key === MET && e.newValue && !me.met) { me.met = true; show({ met: true }); }
   });
 

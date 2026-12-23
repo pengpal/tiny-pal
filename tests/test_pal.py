@@ -22,7 +22,11 @@ class Pal(Case):
         assert "lang" not in s.pal_json(), "until then the page follows the browser"
         assert s.pal_save({"lang": "en"})["lang"] == "en"
 
+        # the speaker button
+        assert "sound" not in s.pal_json(), "until then every browser keeps its own"
+        assert s.pal_save({"sound": False})["sound"] is False
+
         # nothing odd gets in
-        assert s.pal_save({"character": "../x", "other": 1, "lang": "xx"}) == {"character": "rock", "name": "", "met": True, "lang": "en"}
+        assert s.pal_save({"character": "../x", "other": 1, "lang": "xx", "sound": "yes"}) == {"character": "rock", "name": "", "met": True, "lang": "en", "sound": False}
         s.PAL.write_text("broken")
         assert s.pal_json() == {}, "a broken file counts as nothing kept"

@@ -59,4 +59,4 @@ The rules above still apply: leave everything under `~/.claude/` alone.
 
 5. **Delete the log**, if there is one: `~/Library/Logs/tiny-pal.log` or `/tmp/tiny-pal.log`.
 
-6. **Check.** Nothing should be listening on port 8743. Then tell the person, in their language, what you removed, and that the browser keeps the sound settings until they clear the site data for `pal.localhost`.
+6. **Check.** Nothing should be listening on port 8743. Then tell the person, in their language, what you removed, and that the browser keeps the volume and pop-up settings until they clear the site data for `pal.localhost`.

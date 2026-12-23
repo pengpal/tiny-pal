@@ -2,7 +2,7 @@
 // load after tiny-pal.js; built with Web Audio only, nothing leaves the machine
 (() => {
   const KEY = "tinyPal.voice";
-  const DEFAULTS = { name: "", on: true, volume: 0.6, popup: false };
+  const DEFAULTS = { name: "", on: true, volume: 0.3, popup: false };
   let cfg = { ...DEFAULTS };
   // only the settings that still exist: values saved by older versions (quiet hours, say) are dropped
   const load = raw => { const o = JSON.parse(raw || "{}"); return Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, o[k] ?? DEFAULTS[k]])); };
@@ -14,6 +14,7 @@
   const unlock = () => {
     try {
       ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+      ctx.onstatechange ??= () => paintButton();
       if (ctx.state === "suspended") ctx.resume();
     } catch {}
     paintButton();
@@ -75,7 +76,7 @@
     return Math.max(...notes.map(([, dt, len]) => dt + len * .6));
   }
 
-  let busyUntil = 0;
+  let busyUntil = 0, outs = []; // outs: the last few things said, so that trying a sound can cut them short
   function speak(win, text, mood = "work", { signal = false, bubble = true } = {}) {
     if (!cfg.on || !text) return;
     if (!ready()) { // first tap of the page: the browser is still starting audio
@@ -87,6 +88,7 @@
     const m = { ...base, base: base.base * V.pitch, gap: base.gap * V.pace }; // each character has its own pitch and pace
     let t0 = Math.max(ctx.currentTime + .02, busyUntil);
     const out = ctx.createGain(); out.gain.value = cfg.volume * .35; out.connect(masterOut());
+    outs = [...outs.slice(-2), out];
     if (signal) t0 += chime(mood, t0, out);
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400; lp.Q.value = .7; lp.connect(out);
     for (let i = 0; i < n; i++) {
@@ -253,7 +255,7 @@
     if (!document.hidden && document.hasFocus()) return; // already looking at this page
     const title = `${s.name}${tr(" ", ": ")}${inLine(what)}`, body = s.task ? doing(s.task) : tr("กดเพื่อเปิดงาน", "Click to open the job");
     if ("Notification" in window && Notification.permission === "granted") {
-      const n = new Notification(title, { body, tag: s.key, renotify: true });
+      const n = new Notification(title, { body, tag: s.key, renotify: true, silent: true });
       n.onclick = () => { focus(); goTo(s.key, () => {}); n.close(); };
       return;
     }
@@ -300,12 +302,14 @@
     try { cfg = load(e.newValue); } catch { return; }
     applyOn(); syncInputs(); paintButton();
   });
+  // the sound was turned on or off in another browser (bodies.js)
+  window.onPalSound = on => { cfg.on = on; applyOn(); paintButton(); };
   // the name was changed in another browser (bodies.js)
   window.onPalName = name => { cfg.name = name; syncInputs(); window.tinyPalApplyName?.(); };
   let btn = null;
   function paintButton(needTap = false) {
     if (!btn) return;
-    const tip = !cfg.on ? tr("เสียงปิดอยู่ กดเพื่อเปิด", "Sound is off. Click to turn it on") : ready() ? tr("เสียงเปิดอยู่ กดเพื่อปิด", "Sound is on. Click to turn it off") : tr("แตะจอหนึ่งครั้งเพื่อให้มีเสียง", "Click the page once to turn on sound");
+    const tip = !cfg.on ? tr("เสียงปิดอยู่ กดเพื่อเปิด", "Sound is off. Click to turn it on") : ready() ? tr("เสียงเปิดอยู่ กดเพื่อปิด", "Sound is on. Click to turn it off") : tr("เสียงจะมาหลังแตะหน้าเว็บหนึ่งครั้ง กดปุ่มนี้เพื่อปิดเสียง", "Sound starts after you click the page once. Click here to turn it off");
     // swap the icon only when it changes: replacing it mid-press (unlock runs on pointerdown) cancels the click
     const ic = cfg.on ? "sound" : "mute";
     if (btn.dataset.icon !== ic) { btn.innerHTML = icon(ic); btn.dataset.icon = ic; }
@@ -397,12 +401,10 @@
     host.append(wrap);
     if (window.tinyPalQA && !document.querySelector(".chat-dock")) mountChat();
     btn = wrap.querySelector(".voice-btn");
-    // while it still says "tap the screen once", the tap only starts audio; it does not turn sound off
-    let justUnlock = false;
-    btn.onpointerdown = () => { justUnlock = cfg.on && !ready(); };
+    // every press counts, also the first one on the page, before the browser has started audio
     btn.onclick = () => {
-      if (justUnlock) { justUnlock = false; return; }
       cfg.on = !cfg.on; save(); applyOn(); syncInputs(); paintButton();
+      window.tinyPalBodies?.save({ sound: cfg.on });
     };
     // let go of the volume: one short sound at that level, so it is not set by guessing
     let volT; // the arrow keys report every step: wait for the last one
@@ -445,5 +447,13 @@
     paintButton();
   }
   document.querySelectorAll("[data-voice]").forEach(mount);
+  // buttons that play the sound of an event (guide.html); each press cuts the one before
+  const TRY = { done: tr("เว็บร้านกาแฟ เสร็จแล้ว", "Café site is done"), wait: tr("เว็บร้านกาแฟ รอตอบอยู่", "Café site needs a reply"), stuck: tr("เว็บร้านกาแฟ ติดอยู่นาน", "Café site may be stuck") };
+  document.querySelectorAll("[data-try-sound]").forEach(b => b.onclick = () => {
+    const note = b.parentElement.querySelector(".try-note");
+    if (note) note.textContent = !cfg.on ? tr("เสียงปิดอยู่ กดปุ่มลำโพงด้านบนเพื่อเปิด", "Sound is off. Turn it on with the speaker button at the top") : cfg.volume ? "" : tr("ความดังอยู่ที่ศูนย์ ปรับได้ในตั้งค่า", "The volume is at zero. Change it in the settings");
+    outs.forEach(o => o.gain.value = 0); busyUntil = 0;
+    speak(null, TRY[b.dataset.trySound], b.dataset.trySound, { signal: true });
+  });
   drawFaces();
 })();

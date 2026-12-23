@@ -173,6 +173,8 @@ def pal_save(data):
         new["met"] = True
     if data.get("lang") in ("th", "en"):  # picked in the settings; until then the page follows the browser
         new["lang"] = data["lang"]
+    if isinstance(data.get("sound"), bool):  # the speaker button: off in one browser is off in all of them
+        new["sound"] = data["sound"]
     with pal_lock:
         kept = pal_json()
         merged = {**new, **kept} if data.get("first") else {**kept, **new}

@@ -56,6 +56,11 @@
   th, td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-weight: 600; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .try-sound { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .try-sound button { font: inherit; padding: 4px 14px; border: 1px solid var(--cyan); background: none; color: var(--cyan); cursor: pointer; }
+  .try-sound button:hover { background: rgba(0, 229, 255, .14); }
+  .try-sound button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .try-sound .try-note { color: var(--muted); font-size: 14px; }
   @media (max-width: 640px) { .links li { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -268,6 +273,7 @@
   <h3>เสียงพูด</h3>
   <p>ตัวละครพูดเป็นเสียงพึมพำ ไม่เป็นคำ หนึ่งเสียงต่อหนึ่งพยางค์ของประโยคในกล่องข้อความ ปากขยับและข้อความขึ้นทีละส่วนตามเสียง แต่ละอารมณ์ฟังต่างกัน: เสร็จแล้วเสียงสดใสไล่ขึ้น รอตอบเร็วและท้ายเสียงขึ้นเหมือนถาม ติดอยู่นานเสียงต่ำ เสียงสร้างในเบราว์เซอร์เอง ไม่มีอะไรส่งออกนอกเครื่อง</p>
   <p>ตอนมีเหตุการณ์ มีเสียงสัญญาณสั้น ๆ นำก่อนเสียงพึมพำ ฟังแล้วรู้ได้โดยไม่ต้องมองจอ: เสร็จเป็นเสียงกระดิ่งสามโน้ตไล่ขึ้น รอตอบเป็นเสียงกริ่งประตู "ติ๊ง-ต่อง" สองรอบ ติดอยู่นานเป็นเสียงทุ้มสองโน้ตไล่ลง</p>
+  <p class="try-sound"><span>ลองฟัง</span><button type="button" data-try-sound="done">เสร็จ</button><button type="button" data-try-sound="wait">รอตอบ</button><button type="button" data-try-sound="stuck">ติดอยู่นาน</button><span class="try-note" role="status"></span></p>
   <ul>
     <li>ค่าเริ่มต้น พูดเองตอนมีงานรอตอบ งานเสร็จ งานติดอยู่นาน (รอตอบเกิน 30 นาที หรือใช้เครื่องมือแล้วไม่จบเกิน 10 นาที) งานหยุดกลางทาง หรืองานชนกัน</li>
     <li>หยุดกลางทาง: Claude หยุดเพราะ error เช่น ชนลิมิต หรือ server ของ Claude มีปัญหา ไม่นับว่างานเสร็จ ขึ้นเป็นน่าไปดูพร้อมเหตุผล และค้างไว้จนกว่าจะสั่งงานนั้นต่อหรือปิดงาน ถ้าคนกดหยุดเอง งานนั้นขึ้นเป็นพัก</li>
@@ -286,16 +292,16 @@
       <br>สบาย ๆ: ไม่เข้าข้อไหน
       <br>ตัวละครไม่พูดเองตอนอารมณ์เปลี่ยน ยกเว้นตอนเริ่มเหนื่อย จะชวนเลิกงานหนึ่งครั้ง แล้วไม่ชวนซ้ำจนกว่าจะเริ่มนับใหม่ · อีกอย่างคือชวนพักสั้น ทุก 1 ชั่วโมงที่พิมพ์คุยกับ AI ต่อเนื่อง ไม่พิมพ์ 10 นาทีนับว่าพักแล้ว (รู้แค่ตอนพิมพ์ ถ้านั่งอ่านเฉย ๆ นาน ๆ จะนับว่าพัก) (ถ้าปิดเสียงอยู่จะรอพูดตอนเปิดเสียง) ถามในแชทได้ว่า "ทำไมหน้าเป็นแบบนี้" หน้าหลักบอกอารมณ์พร้อมเหตุผลใต้ตัวเลขในแผงวันนี้</li>
     <li>ปุ่มบนแถบเป็นไอคอน เอาเมาส์ชี้แล้วขึ้นชื่อ: เต็มจอ · ลอยบนจอ · ลำโพง (เปิดปิดเสียง) · แถบเลื่อน (ตั้งค่า: ชื่อ ความดัง ป๊อปอัป ภาษา)</li>
-    <li>กดปุ่มลำโพงเพื่อปิดหรือเปิดเสียงทันที ตอนปิดเป็นลำโพงขีดฆ่า เสียงที่กำลังเล่นอยู่เงียบตามไปด้วย และทุกหน้า tiny-pal ที่เปิดอยู่ในเบราว์เซอร์เดียวกันปิดตามกัน</li>
+    <li>กดปุ่มลำโพงเพื่อปิดหรือเปิดเสียงทันที ตอนปิดเป็นลำโพงขีดฆ่า เสียงที่กำลังเล่นอยู่เงียบตามไปด้วย และทุกหน้า tiny-pal ที่เปิดอยู่ในเครื่องนี้ปิดตามในไม่กี่วินาที แม้เปิดในเบราว์เซอร์อื่น</li>
     <li>ตั้งชื่อตัวละครเองได้ที่ช่อง "ชื่อ" ในปุ่มตั้งค่า ไม่เกิน 16 ตัวอักษร ชื่อขึ้นต่อท้าย P.A.L. เสมอ เช่น P.A.L. โมจิ เว้นว่างไว้จะเป็น P.A.L. อย่างเดียว ชื่อเก็บในเครื่องนี้ (pal.json) เปลี่ยนแล้วชื่อแท็บ ป้ายบนหน้าหลัก คำทัก คำตอบเวลาถามว่าชื่ออะไร หน้าต่างคุย และคำตอบจาก Claude เปลี่ยนตามทุกแท็บและทุกเบราว์เซอร์ ส่วนชื่อโปรแกรม (หน้านี้ README ชื่อ repo) ยังเป็น P.A.L.</li>
     <li>นอกจากเหตุการณ์ของงาน ตัวละครยังพูดเองตอนชวนพักสั้นกับชวนเลิกงาน กดที่ตัวละครก็พูด ไม่อยากได้ยินให้กดปุ่มลำโพง</li>
-    <li>เบราว์เซอร์ให้เล่นเสียงได้หลังแตะหน้าเว็บหนึ่งครั้ง ก่อนแตะ ปุ่มจะขึ้นว่า "แตะจอหนึ่งครั้ง"</li>
+    <li>เบราว์เซอร์ให้เล่นเสียงได้หลังแตะหน้าเว็บหนึ่งครั้ง ก่อนแตะ ปุ่มลำโพงจะจางลง ถ้าไม่อยากได้เสียง กดปุ่มลำโพงเป็นปุ่มแรกได้เลย</li>
   </ul>
 
   <h3>แจ้งเตือน</h3>
   <ul>
     <li>ชื่อแท็บขึ้นจำนวนเรื่องที่ต้องให้คนดู (รอตอบ ติดอยู่นาน หยุดกลางทาง งานชนกัน และความจำใกล้เต็ม) เช่น "(2) P.A.L."</li>
-    <li>ป๊อปอัป: เปิดในปุ่มตั้งค่า ขึ้นตอนมีงานเริ่มรอตอบ ติดอยู่นาน หยุดกลางทาง แก้ไฟล์ชนกัน หรือความจำใกล้เต็ม เฉพาะตอนที่ไม่ได้ดูหน้านี้อยู่ กดป๊อปอัปแล้วไปที่งานนั้น ถ้าเบราว์เซอร์ไม่ยอมให้ขึ้นป๊อปอัป จะใช้การแจ้งเตือนของ Mac แทน (กดแล้วไม่พาไปที่งาน)</li>
+    <li>ป๊อปอัป: เปิดในปุ่มตั้งค่า ขึ้นตอนมีงานเริ่มรอตอบ ติดอยู่นาน หยุดกลางทาง แก้ไฟล์ชนกัน หรือความจำใกล้เต็ม เฉพาะตอนที่ไม่ได้ดูหน้านี้อยู่ กดป๊อปอัปแล้วไปที่งานนั้น ถ้าเบราว์เซอร์ไม่ยอมให้ขึ้นป๊อปอัป จะใช้การแจ้งเตือนของ Mac แทน (กดแล้วไม่พาไปที่งาน) ป๊อปอัปไม่มีเสียงของตัวเอง เสียงมาจากตัวละครอย่างเดียว</li>
     <li>เตือนเฉพาะตอนเปิดหน้านี้หรือจอลอยไว้ สลับไปแท็บหรือแอปอื่นได้ ปิดหน้าแล้วจะไม่เตือน</li>
   </ul>
 
@@ -359,6 +365,7 @@
   <h3>Voice</h3>
   <p>The character mumbles without words, about one sound per syllable of the sentence in the bubble. The mouth moves and the text appears along with it. Each mood sounds different: finished is bright and rising, needs a reply is quick and ends like a question, stuck is low. The sound is made in the browser, and nothing is sent out.</p>
   <p>When something happens, a short signal comes before the mumble, so you know without looking: three rising bells for finished, a "ding-dong" doorbell twice for needs a reply, and two low falling notes for stuck.</p>
+  <p class="try-sound"><span>Try them</span><button type="button" data-try-sound="done">Finished</button><button type="button" data-try-sound="wait">Needs a reply</button><button type="button" data-try-sound="stuck">Stuck</button><span class="try-note" role="status"></span></p>
   <ul>
     <li>By default it speaks when a job needs a reply, finishes, may be stuck (no reply for over 30 minutes, or a tool call that has not ended for over 10), is cut off, or clashes with another.</li>
     <li>Cut off: Claude stopped because of an error, such as a usage limit or a problem on Claude's server. This doesn't count as finished. It shows as "Needs a look" with the reason, and stays until you continue the job or close it. If you stopped it yourself, it shows as resting.</li>
@@ -377,16 +384,16 @@
       <br>Calm: none of the above
       <br>The character doesn't speak when its mood changes, with one exception: when it gets tired it suggests once that you call it a day, and not again until the count starts over. It also suggests a short break for every hour you keep writing to the AI. Ten minutes without typing counts as a break (it only knows when you type, so a long read counts as a break too). If the sound is off, it waits until you turn it on. Ask "Why that face?" in the chat, or see the mood and its reason under the numbers in the Today panel.</li>
     <li>The buttons at the top are icons, and pointing at one shows its name: full screen, float on top, speaker (sound on or off) and sliders (settings: name, volume, pop-ups, language).</li>
-    <li>The speaker button turns the sound on or off right away, and has a line through it when off. A sound that is playing stops too, and every tiny-pal page open in the same browser follows.</li>
+    <li>The speaker button turns the sound on or off right away, and has a line through it when off. A sound that is playing stops too, and every tiny-pal page open on this machine follows within a few seconds, also in other browsers.</li>
     <li>Name the character in the "Name" box in the settings, up to 16 letters. The name always comes after P.A.L., such as P.A.L. Mochi. Leave it empty for just P.A.L. It is kept on this machine (pal.json) and shows in every tab and browser: the tab title, the main page, the greeting, the chat, and Claude's own answers. The app itself (this page, the README, the repo) is still called P.A.L.</li>
     <li>Besides job events, the character speaks when it suggests a short break or calling it a day, and when you click it. To stop that, click the speaker button.</li>
-    <li>The browser allows sound only after you click the page once. Until then the button says "Click the page once to turn on sound".</li>
+    <li>The browser allows sound only after you click the page once. Until then the speaker button is dimmed. If you want no sound at all, you can click the speaker first.</li>
   </ul>
 
   <h3>Alerts</h3>
   <ul>
     <li>The tab title shows how many things need you (needs a reply, stuck, cut off, clashing, nearly out of context), such as "(2) P.A.L."</li>
-    <li>Pop-ups: turn them on in the settings. One appears when a job starts to need a reply, may be stuck, is cut off, clashes on a file or is nearly out of context, and only while you are not looking at this page. Click it to go to the job. If the browser blocks pop-ups, the Mac's own notifications are used instead (clicking those doesn't open the job).</li>
+    <li>Pop-ups: turn them on in the settings. One appears when a job starts to need a reply, may be stuck, is cut off, clashes on a file or is nearly out of context, and only while you are not looking at this page. Click it to go to the job. If the browser blocks pop-ups, the Mac's own notifications are used instead (clicking those doesn't open the job). Pop-ups are silent; the only sound is the character's.</li>
     <li>Alerts work only while this page or the floating window is open. You can switch to another tab or app, but once the page is closed there are no alerts.</li>
   </ul>
 

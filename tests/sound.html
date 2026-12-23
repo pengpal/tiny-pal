@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Speaker button check</title>
+<!-- One press on the speaker button is sound off, also when it is the first press on the page and the browser has not started audio yet. Run by test_sound.py. -->
+</head>
+<body>
+<pre id="out">running...</pre>
+<span data-voice></span>
+<script>
+localStorage.clear();
+window.tinyPalSaved = { lang: "en", character: "rock", met: true };
+const sent = [];
+let down = false;
+window.fetch = (url, o) => { if (url !== "/pal") return Promise.reject(new Error("no server")); if (down) return Promise.reject(new Error("down")); sent.push(JSON.parse(o.body)); return Promise.resolve({ ok: true, json: async () => ({}) }); };
+window.AudioContext = class { state = "suspended"; currentTime = 0; resume() { return new Promise(() => {}); } }; // audio that takes forever to start
+</script>
+<script src="../web/lang.js"></script>
+<script src="../web/bodies.js"></script>
+<script src="../web/tiny-pal.js"></script>
+<script src="../web/voice.js"></script>
+<script>
+const bad = [], out = document.getElementById("out"), btn = document.querySelector(".voice-btn");
+const same = (what, got, want) => { if (got !== want) bad.push(`${what}: got "${got}", want "${want}"`); };
+const press = () => { btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); btn.click(); };
+const kept = () => JSON.parse(localStorage.getItem("tinyPal.voice")).on;
+const soon = () => new Promise(r => setTimeout(r, 50));
+(async () => {
+  same("at first", btn.dataset.icon, "sound");
+  press(); await soon();
+  same("first press", btn.dataset.icon, "mute"); same("kept here", kept(), false); same("told the server", sent.at(-1)?.sound, false);
+  press(); await soon();
+  same("second press", btn.dataset.icon, "sound"); same("told the server again", sent.at(-1)?.sound, true);
+  const now = Date.now; Date.now = () => now() + 6000; // past the wait for answers from before the press
+  tinyPalBodies.sync({ sound: false });
+  same("off in another browser", btn.dataset.icon, "mute"); same("kept here too", kept(), false);
+  press(); await soon(); down = true; press(); await soon(); down = false; // off, but the server did not hear it
+  Date.now = () => now() + 20000;
+  tinyPalBodies.sync({ sound: true }); await soon();
+  same("a press the server missed", btn.dataset.icon, "mute"); same("is sent again", sent.at(-1)?.sound, false);
+})().catch(e => bad.push(String(e))).finally(() => { out.textContent = (bad.join("\n") || "SOUND-OK") + "\nEND"; });
+</script>
+</body>
+</html>
