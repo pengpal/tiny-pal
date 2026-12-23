@@ -1,7 +1,7 @@
 {
   "workspace": "~/Projects",
   "close_commands": [],
-  "context_window": 200000,
+  "context_windows": {},
   "context_warn": 80,
   "background_dirs": [
     "~/.claude-mem"

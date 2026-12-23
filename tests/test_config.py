@@ -23,7 +23,17 @@ class Config(unittest.TestCase):
             found.append(json.loads(re.search(pattern, text, re.S).group(1)))
         self.assertEqual(found[0], found[1])
         self.assertEqual(found[0], found[2])
-        self.assertLessEqual(set(found[0]), set(a.DEFAULT_CONFIG) | {"context_windows"})
+        self.assertLessEqual(set(found[0]), set(a.DEFAULT_CONFIG))
+
+    def test_context_size(self):
+        old, a.CONFIG["context_windows"] = a.CONFIG["context_windows"], {"claude-haiku-4": 150000}
+        try:
+            self.assertEqual(a.model_window("claude-haiku-4-5"), 150000)     # named in the config
+            self.assertEqual(a.model_window("claude-opus-4-1"), 200000)      # built-in sizes
+            self.assertEqual(a.model_window("claude-sonnet-5"), 1000000)
+            self.assertEqual(a.model_window(None), 200000)                   # model not known yet
+        finally:
+            a.CONFIG["context_windows"] = old
 
 
 if __name__ == "__main__":

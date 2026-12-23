@@ -54,7 +54,7 @@ DEFAULT_CONFIG = {
     "workspace": "",                    # folder that holds your projects: its first-level folders name the projects
                                         # empty = name a project after the folder the session runs in
     "close_commands": [],               # your own commands or skills that close a job: it leaves the list until you type again
-    "context_window": 200000,           # window of models without a native 1M window
+    "context_windows": {},               # start of a model name -> its context size, only for models the built-in sizes get wrong
     "context_warn": 80,                 # percent of context used that counts as nearly full
     "background_dirs": ["~/.claude-mem"],  # sessions run from inside these folders are tools' own work, not yours
     "update": "manual",                 # new GitHub release: manual = show a button · auto = install and restart · off = never check
@@ -494,18 +494,19 @@ def stuck_of(p, now):
 
 
 # models with a native 1M window (Claude Code docs, model-config "Default auto-compact thresholds":
-# Fable, Sonnet 5 and later, Haiku 5.5, Opus 4.7 and later). Others fall back to config context_window.
+# Fable, Sonnet 5 and later, Haiku 5.5, Opus 4.7 and later). Others have 200K. config context_windows overrides both.
 # hand-kept list, the Models API max_input_tokens is the real source but needs a network call
 NATIVE_1M = re.compile(r"^claude-(fable|mythos)-|^claude-(opus|sonnet)-5|^claude-haiku-5-5|^claude-opus-4-[789]")
+OTHER = 200_000    # full window of every other model
 AUTO_1M = 400_000  # `auto` window on native 1M models; compaction runs near 367K
 
 
 def model_window(model):
     """the model's full context window"""
     for prefix, size in (CONFIG.get("context_windows") or {}).items():
-        if model.startswith(prefix):
+        if (model or "").startswith(prefix):
             return size
-    return 1_000_000 if NATIVE_1M.search(model or "") else CONFIG["context_window"]
+    return 1_000_000 if NATIVE_1M.search(model or "") else OTHER
 
 
 def compact_window(model):
