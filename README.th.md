@@ -2,15 +2,15 @@
 
 # tiny-pal
 
-**ตัวละครโฮโลแกรมตัวเล็กข้างจอ คอยบอกว่า Claude Code งานไหนรอเราอยู่**
+**ทุกงานของ Claude Code ในหน้าเดียว งานไหนหยุดรอ รู้ทันที**
 
 [![สัญญาอนุญาต MIT](https://img.shields.io/badge/license-MIT-00B8D4)](LICENSE) ![Python 3.9 ขึ้นไป](https://img.shields.io/badge/python-3.9%2B-00B8D4) ![ไม่ต้องลงอะไรเพิ่ม](https://img.shields.io/badge/dependencies-none-00B8D4)
 
 [ติดตั้ง](#ติดตั้ง) · [วิธีดู](#วิธีดู) · [ตั้งค่า](#ตั้งค่า) · [อัปเดต](#อัปเดต) · [ถอนการติดตั้ง](#ถอนการติดตั้ง) · [ข้อมูลส่วนตัว](#ข้อมูลส่วนตัว) · [English](README.md)
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/story-still-th.webp">
-  <img src="docs/story-th.webp" alt="ตัวละครเป็นสีฟ้าตอนทำอยู่สามงาน พองานหนึ่งหยุดรอตอบ ตัวละครเปลี่ยนเป็นสีส้มและมีปุ่มไปตอบ กดแล้วงานเปิดขึ้นมา ตัวละครกลับเป็นสีฟ้า" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/main-th.webp">
+  <img src="docs/teaser-th.webp" alt="คลิปสั้น ตัวละครเป็นสีฟ้าตอนทำอยู่หลายงาน สีส้มเมื่อมีงานรอตอบ สีเหลืองเมื่องานเสร็จ และสีม่วงเมื่อไม่มีงานค้าง แล้วเห็นหน้าเต็มกับตัวละครห้าตัว" width="100%">
 </picture>
 
 </div>
@@ -50,6 +50,11 @@ Install tiny-pal on this machine by following https://raw.githubusercontent.com/
 
 P.A.L. เปลี่ยนเป็นสีส้มและส่งเสียงเมื่องานรอเรา หยุดกลางทางเพราะ error ใช้เครื่องมือเดียวนานเกิน 10 นาที หรือแก้ไฟล์เดียวกับงานอื่น และบอกเมื่องานเสร็จหรือ context ใกล้เต็มด้วย เปิดป๊อปอัปเพิ่มได้ ปิดหน้าเว็บแล้วจะไม่เตือน
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/story-still-th.webp">
+  <img src="docs/story-th.webp" alt="ตัวละครเป็นสีฟ้าตอนทำอยู่สามงาน พองานหนึ่งหยุดรอตอบ ตัวละครเปลี่ยนเป็นสีส้มและมีปุ่มไปตอบ กดแล้วงานเปิดขึ้นมา ตัวละครกลับเป็นสีฟ้า" width="100%">
+</picture>
+
 ### พาไปที่งานนั้น
 
 กดครั้งเดียว งานเปิดขึ้นมาใน T3 Code แอป Claude (Desktop) หรือ VS Code ถ้าเปิดให้ไม่ได้ จะบอกว่างานอยู่ที่ไหน
@@ -64,7 +69,10 @@ P.A.L. เปลี่ยนเป็นสีส้มและส่งเส�
 
 มีทุกงานที่เปิดอยู่ เวลาที่ Claude ทำงานวันนี้ และไทม์ไลน์ของแต่ละโปรเจค
 
-<img src="docs/main-th.webp" alt="หน้าหลัก มีงานหนึ่งรอตอบ ตัวละครเป็นสีส้มและมีปุ่มไปตอบ" width="100%">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/main-th.webp">
+  <img src="docs/main-moving-th.webp" alt="หน้าหลัก มีงานหนึ่งรอตอบ ตัวละครเป็นสีส้มและมีปุ่มไปตอบ" width="100%">
+</picture>
 
 ### ถามเรื่องงานได้
 
