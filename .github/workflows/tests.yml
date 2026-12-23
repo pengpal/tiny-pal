@@ -12,11 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-24.04] # newer Ubuntu images have no Python 3.9
+        os: [windows-latest, ubuntu-24.04] # newer Ubuntu images have no Python 3.9; macOS is in mac.yml
         python: ["3.9", "3.14"]
-        exclude: # GitHub often has no free Mac, and a job that never starts marks main as failed
-          - os: macos-latest
-            python: "3.14"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

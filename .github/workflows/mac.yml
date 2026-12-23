@@ -1,0 +1,23 @@
+# Run by hand before a release: Actions > Tests on a Mac > Run workflow.
+# Not on every push: GitHub often has no free Mac, and a job that never starts marks main as failed.
+name: Tests on a Mac
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.14"]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest -v
