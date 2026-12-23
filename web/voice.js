@@ -251,7 +251,7 @@
   function popup(what, s) {
     if (!cfg.popup) return;
     if (!document.hidden && document.hasFocus()) return; // already looking at this page
-    const title = `${s.name}${tr(" ", ": ")}${inLine(what)}`, body = s.task ? doing(s.task) : tr("กดเพื่อไปที่ thread", "Click to open the job");
+    const title = `${s.name}${tr(" ", ": ")}${inLine(what)}`, body = s.task ? doing(s.task) : tr("กดเพื่อเปิดงาน", "Click to open the job");
     if ("Notification" in window && Notification.permission === "granted") {
       const n = new Notification(title, { body, tag: s.key, renotify: true });
       n.onclick = () => { focus(); goTo(s.key, () => {}); n.close(); };

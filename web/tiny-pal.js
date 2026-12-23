@@ -293,7 +293,7 @@ const taskHTML = task => {
 const taskText = task => { const [v, rest] = taskParts(task); return v ? `${v} ${rest}`.trim() : rest; };
 // where a job was opened, as the logs name it, in words
 const appName = a => ({ cli: "terminal", "t3-code": "T3 Code", "claude-desktop": tr("แอป Claude", "Claude app") }[a] || (/vscode/.test(a || "") ? "VS Code" : a || ""));
-const goLabel = s => seenAs(s) === "trouble" ? tr("ไปดู", "View") : s.st !== "waiting" ? tr("ไปที่ thread", "Open") : s.wf === "approval" ? tr("ไปอนุญาต", "Allow") : tr("ไปตอบ", "Reply");
+const goLabel = s => seenAs(s) === "trouble" ? tr("ไปดู", "View") : s.st !== "waiting" ? tr("เปิดงาน", "Open") : s.wf === "approval" ? tr("ไปอนุญาต", "Allow") : tr("ไปตอบ", "Reply");
 const kTok = n => n < 1e3 ? `${n}` : n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}K`; // 88K, 400K, 1M
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -512,7 +512,7 @@ const FAILED = tr(
   { rate_limit: "usage limit", billing_error: "billing problem", authentication_failed: "sign in again", server_error: "Claude server problem", other: "error" });
 const failedText = code => code ? FAILED[code] || FAILED.other : "";
 const stuckText = s => !s ? null : !s.tool ? tr(`รอตอบมา ${longFor(s.sec)}`, `waiting for a reply for ${longFor(s.sec)}`)
-  : tr(`${s.tool} ไม่จบมา ${longFor(s.sec)} (คำสั่งยังรันอยู่ หรือรอกดอนุญาต)`, `${s.tool} has not ended for ${longFor(s.sec)} (still running, or needs permission)`);
+  : tr(`ใช้ ${s.tool} มา ${longFor(s.sec)} ยังไม่จบ (อาจยังรันอยู่ หรือรอกดอนุญาต)`, `${s.tool} has not ended for ${longFor(s.sec)} (still running, or needs permission)`);
 const taskOf = p => p.in_background ? tr("รอผลคำสั่งเบื้องหลัง", "Waiting for a background command") : p.task || "";
 
 // why a job is worth a look: an error cut it off, a tool that has not ended for long, or a file another open job edited too
@@ -814,10 +814,10 @@ window.tinyPalPoll = () => { poll(); pollPace(); }; // float.js runs this from t
 // ---- tap an orb: detail card, or a one-line note in the bubble on a narrow screen ----
 const NARROW = 300, WIDE = 500;
 async function goTo(key, note) {
-  if (!key) { note(tr("ร่างตัวอย่าง ยังไม่มี thread จริง", "This is an example, so there is no real job to open")); return; }
+  if (!key) { note(tr("นี่คือตัวอย่าง ไม่มีงานจริงให้เปิด", "This is an example, so there is no real job to open")); return; }
   try {
     const r = await (await fetch(`/open?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "X-Tiny-Pal": "1" } })).json();
-    if (r.opened) { note({ desktop: tr("เปิดในแอป Claude แล้ว", "Opened in the Claude app"), vscode: tr("เปิดใน VS Code แล้ว", "Opened in VS Code") }[r.app] || tr("เปิด thread ใน T3 แล้ว", "Opened in T3")); return; }
+    if (r.opened) { note({ desktop: tr("เปิดในแอป Claude แล้ว", "Opened in the Claude app"), vscode: tr("เปิดใน VS Code แล้ว", "Opened in VS Code") }[r.app] || tr("เปิดใน T3 แล้ว", "Opened in T3")); return; }
     // could not open it where it runs: say why, so a link that stopped working after an app update gets noticed
     const app = { "t3-code": "T3", "claude-desktop": tr("แอป Claude", "the Claude app") }[r.from] || (/vscode/.test(r.from || "") ? "VS Code" : "");
     // VS Code opens the link in the focused window, so it is tried only with one window open on the job's folder

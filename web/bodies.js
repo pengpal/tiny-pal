@@ -272,7 +272,7 @@
   // name: what the character is called; kind: what it is; trait: its personality in a few words;
   // says: sample lines for the draft page; voice: the lines tiny-pal.js and voice.js say, with its pitch and pace
   const CHARACTERS = [
-    { id: "nebula", name: "เนบบี้", kind: "หมอกเนบิวล่า", trait: "ขี้อ้อน ชอบกอดดาว งานเสร็จทีไรต้องชวนไปดูด้วยกัน",
+    { id: "nebula", name: "เนบบี้", kind: "หมอกเนบิวลา", trait: "ขี้อ้อน ชอบกอดดาว งานเสร็จทีไรต้องชวนไปดูด้วยกัน",
       says: ["เสร็จแล้วน้า มาดูด้วยกันนะ", "มีงานรอตอบอยู่น้า ไปหาหน่อยนะ", "เงียบ ๆ แบบนี้ก็ดีเหมือนกันน้า"], voice: { meet: "สวัสดีน้า เราคือ P.A.L. ชื่อเนบบี้ เรียกชื่ออื่นก็ได้น้า เราจะคอยดูงานให้อย่างดีเลย", hello: "สวัสดีน้า", rest: "ไม่มีงานเหลือ พักก่อนน้า", restAfter: n => `${n} เสร็จไปแล้ว พักก่อนน้า`, done: n => `${n} เสร็จแล้วน้า มาดูด้วยกันนะ`,
         wait: (n, w) => `${n} ${w}อยู่น้า`, waitSay: (n, w) => `${n} ${w}อยู่น้า ไปหาหน่อยนะ`, pitch: 1, pace: 1 },
       draw: (s, i, m) => nebula(s, i, m, s === "sleep" ? "" : faceOf(s, i, m, { poses: { done: "share", wait: "plead" } })) },
