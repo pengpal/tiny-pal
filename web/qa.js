@@ -38,6 +38,7 @@ const QA = (() => {
   const waits = c => by(c, "waiting").sort((a, b) => b.age - a.age); // the longest wait first
   const hours = c => (c.today?.wall ?? c.today?.active ?? 0) / 3600;
   const run = c => (c.today?.since_rest || 0) / 3600; // since the last long rest, may begin before midnight
+  const sitMax = () => (window.tinyPalBreaks?.every() || 60) * 60, late = () => !!window.tinyPalBreaks?.late(); // the break times in the settings
   const tired = typeof TIRED_HOURS !== "undefined" ? TIRED_HOURS : 8;
   const doingOf = j => j.task ? (typeof taskText === "function" ? taskText(j.task) : j.task) : "";
   const ago = j => j.age ? tr(`มา ${mins(j.age)}`, ` for ${mins(j.age)}`) : "";
@@ -139,11 +140,12 @@ const QA = (() => {
     { cat: "today", q: tr("วันนี้เริ่มงานกี่โมง", "When did work start today?"), pri: () => 0,
       // work that ran past midnight starts today at 00:00: say it went on from last night instead
       a: c => c.today?.first ? [tr(`${c.today.carried ? "วันนี้ทำต่อจากเมื่อคืน งานลากข้ามเที่ยงคืนมา" : `วันนี้งานแรกเริ่ม ${c.today.first}`}${c.today.idle != null ? ` งานขยับล่าสุดเมื่อ ${mins(c.today.idle)}ก่อน` : ""}`, `${c.today.carried ? "Work went on past midnight from last night" : `The first job today started at ${c.today.first}`}${c.today.idle != null ? `. The last move was ${mins(c.today.idle)} ago` : ""}`), "done"] : NONE_TODAY },
-    { cat: "today", q: tr("ควรพักไหม", "Should I take a break?"), pri: c => run(c) >= tired || (c.today?.sit || 0) >= 3600 ? 6 : 0,
+    { cat: "today", q: tr("ควรพักไหม", "Should I take a break?"), pri: c => late() || run(c) >= tired || (c.today?.sit || 0) >= sitMax() ? 6 : 0,
       a: c => {
         const h = run(c);
-        return h >= tired ? [tr(`ควรพักนะ AI ทำงานมา ${mins(h * 3600)} เกิน ${tired} ชั่วโมงแล้ว ไปนอนหรือไปทำอย่างอื่นก่อน แล้วค่อยกลับมาทำต่อ`, `Yes. AI has worked for ${mins(h * 3600)}, past the ${tired}-hour mark. Get some sleep or do something else, and come back to it later`), "sleep"]
-          : (c.today?.sit || 0) >= 3600 ? [tr(`ควรลุกพักสัก 10 นาที คุยกับ AI ต่อเนื่องมา ${mins(c.today.sit)}แล้ว`, `Take 10 minutes. You have been writing to the AI for ${mins(c.today.sit)}`), "sleep"]
+        return late() ? [tr("ควรพักนะ ถึงเวลาเลิกที่ตั้งไว้แล้ว จดเรื่องที่ค้างไว้ก่อน แล้วค่อยกลับมาทำต่อ", "Yes. It's past the time you set to stop. Write down what is left and come back to it later"), "sleep"]
+          : h >= tired ? [tr(`ควรพักนะ AI ทำงานมา ${mins(h * 3600)} เกิน ${tired} ชั่วโมงแล้ว ไปนอนหรือไปทำอย่างอื่นก่อน แล้วค่อยกลับมาทำต่อ`, `Yes. AI has worked for ${mins(h * 3600)}, past the ${tired}-hour mark. Get some sleep or do something else, and come back to it later`), "sleep"]
+          : (c.today?.sit || 0) >= sitMax() ? [tr(`ควรลุกพักสัก 10 นาที คุยกับ AI ต่อเนื่องมา ${mins(c.today.sit)}แล้ว`, `Take 10 minutes. You have been writing to the AI for ${mins(c.today.sit)}`), "sleep"]
           : [tr(`ยังไหว AI ทำงานมา ${mins(h * 3600)} จากเกณฑ์ ${tired} ชั่วโมง แต่ถ้านั่งนานแล้วก็ลุกเดินสักหน่อยได้`, `Not yet. AI has worked for ${mins(h * 3600)} of the ${tired}-hour mark. If you have been sitting for long, a short walk is still nice`), "done"];
       } },
     { cat: "today", q: tr("ทำไมหน้าเป็นแบบนี้", "Why that face?"),

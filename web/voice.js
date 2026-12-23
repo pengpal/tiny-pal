@@ -2,7 +2,7 @@
 // load after tiny-pal.js; built with Web Audio only, nothing leaves the machine
 (() => {
   const KEY = "tinyPal.voice";
-  const DEFAULTS = { name: "", on: true, volume: 0.3, popup: false };
+  const DEFAULTS = { name: "", on: true, volume: 0.3, popup: false, breakEvery: 60, stopAt: "8h" }; // breakEvery: minutes, 0 is off; stopAt: "8h" of AI work (TIRED_HOURS), a time such as "23:00", or empty for off
   let cfg = { ...DEFAULTS };
   // only the settings that still exist: values saved by older versions (quiet hours, say) are dropped
   const load = raw => { const o = JSON.parse(raw || "{}"); return Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, o[k] ?? DEFAULTS[k]])); };
@@ -173,7 +173,7 @@
       events.slice(0, 2).forEach(([t, m]) => speak(live, t, m, { signal: true }));
       return;
     }
-    if (rest(live) || stretch(live)) return;
+    if (late(live) || rest(live) || stretch(live)) return;
     morning(v, live); // again here: on the first look the audio may not have started yet
     diaryDone(live);
   };
@@ -218,7 +218,7 @@
   // Marked as said only when the voice can speak (sound on, audio started by a tap),
   // so it waits for that instead of being lost.
   function rest(live) {
-    if (!cfg.on || !ready() || !today) return false;
+    if (cfg.stopAt !== "8h" || !cfg.on || !ready() || !today) return false;
     const h = (today.since_rest || 0) / 3600;
     if (h < TIRED_HOURS) return false;
     const run = today.rest_start; // when this run of work began: midnight does not make it a new one
@@ -229,17 +229,44 @@
     return true;
   }
 
-  // every hour a person keeps writing to the AI without a 10 minute break: get up for a bit
-  const sitHours = () => Math.floor((today?.sit || 0) / 3600);
+  // the time to stop that was picked in the settings: say so when it comes, then once an hour, for 6 hours, only while
+  // a person is still writing to the AI. Late at night the sound is often off, so this one also shows without it.
+  const LATE_HOURS = 6;
+  function lateNow(now = new Date()) {
+    if (!cfg.stopAt.includes(":")) return null;
+    const start = new Date(now);
+    start.setHours(parseInt(cfg.stopAt, 10), 0, 0, 0);
+    if (start > now) start.setDate(start.getDate() - 1);
+    const hour = Math.floor((now - start) / 3600000);
+    return hour < LATE_HOURS ? { id: `${start.toDateString()} ${cfg.stopAt} ${hour}` } : null;
+  }
+  function late(live) {
+    const at = lateNow();
+    if (!at || !today?.sit_start) return false;
+    if (live?.classList.contains("aside")) return true; // the greeting or another line is still up: wait for it to end
+    try { if (localStorage.getItem(KEY + ".late") === at.id) return true; localStorage.setItem(KEY + ".late", at.id); } catch { return true; }
+    const clock = new Date().toTimeString().slice(0, 5);
+    const text = tr(`ตอนนี้ ${clock} น. ถึงเวลาเลิกที่ตั้งไว้แล้ว จดเรื่องที่ค้างไว้ พักก่อนแล้วค่อยกลับมาทำต่อนะ`,
+      `It's ${clock}, past the time you set to stop. Write down what is left, get some rest, and come back to it later`);
+    if (cfg.on && ready()) speak(live, text, "sleep", { signal: true });
+    else animate(live, text, syllables(text), MOOD.sleep.gap, 0, true);
+    notify(tr("ถึงเวลาเลิกที่ตั้งไว้แล้ว", "Time to stop for the day"), tr("จดเรื่องที่ค้างไว้ แล้วค่อยกลับมาทำต่อ", "Write down what is left and come back to it later"), "tiny-pal-stop");
+    return true;
+  }
+  window.tinyPalBreaks = { every: () => cfg.breakEvery || DEFAULTS.breakEvery, late: () => !!lateNow() }; // for the chat (qa.js)
+
+  // each time a person has kept writing to the AI for this long without a 10 minute break: get up for a bit
+  const sitTurns = () => cfg.breakEvery ? Math.floor((today?.sit || 0) / 60 / cfg.breakEvery) : 0;
   function markSit() {
-    const now = `${today.sit_start} ${sitHours()}`;
+    const now = `${today.sit_start} ${sitTurns()}`;
     try { if (localStorage.getItem(KEY + ".sit") === now) return false; localStorage.setItem(KEY + ".sit", now); } catch {}
     return true;
   }
   function stretch(live) {
-    if (!cfg.on || !ready() || sitHours() < 1 || !markSit()) return false;
-    speak(live, tr(`คุยกับ AI ต่อเนื่องมา ${sitHours()} ชั่วโมงแล้ว ลุกยืดเส้นยืดสาย พักสายตาสัก 10 นาทีนะ`,
-      `You have been writing to the AI for ${nOf(sitHours(), "hour")}. Get up, stretch, and rest your eyes for 10 minutes`), "sleep", { signal: true });
+    if (!cfg.on || !ready() || sitTurns() < 1 || !markSit()) return false;
+    const mins = sitTurns() * cfg.breakEvery, h = mins / 60;
+    speak(live, tr(`คุยกับ AI ต่อเนื่องมา ${h < 1 ? `${mins} นาที` : `${Math.floor(h)} ชั่วโมง${h % 1 ? "ครึ่ง" : ""}`}แล้ว ลุกยืดเส้นยืดสาย พักสายตาสัก 10 นาทีนะ`,
+      `You have been writing to the AI for ${h < 1 ? `${mins} minutes` : nOf(h, "hour")}. Get up, stretch, and rest your eyes for 10 minutes`), "sleep", { signal: true });
     return true;
   }
 
@@ -251,12 +278,14 @@
     document.title = n ? `(${n}) ${baseTitle()}` : baseTitle();
   }
   function popup(what, s) {
+    notify(`${s.name}${tr(" ", ": ")}${inLine(what)}`, s.task ? doing(s.task) : tr("กดเพื่อเปิดงาน", "Click to open the job"), s.key, () => goTo(s.key, () => {}));
+  }
+  function notify(title, body, tag, open) {
     if (!cfg.popup) return;
     if (!document.hidden && document.hasFocus()) return; // already looking at this page
-    const title = `${s.name}${tr(" ", ": ")}${inLine(what)}`, body = s.task ? doing(s.task) : tr("กดเพื่อเปิดงาน", "Click to open the job");
     if ("Notification" in window && Notification.permission === "granted") {
-      const n = new Notification(title, { body, tag: s.key, renotify: true, silent: true });
-      n.onclick = () => { focus(); goTo(s.key, () => {}); n.close(); };
+      const n = new Notification(title, { body, tag, renotify: true, silent: true });
+      n.onclick = () => { focus(); open?.(); n.close(); };
       return;
     }
     // the browser cannot show it: ask server.py to post a Mac notification instead (no click-through)
@@ -289,7 +318,7 @@
     speak(win, text, mood, { bubble: false }); // read in the chat; the bubble keeps telling about the jobs
   }
 
-  // ---- settings: the speaker, and a small panel (name, volume, pop-up) wherever the page puts [data-voice] ----
+  // ---- settings: the speaker, and a small panel (name, volume, breaks, pop-up) wherever the page puts [data-voice] ----
   function syncInputs() {
     document.querySelectorAll(".voice-panel [data-k]").forEach(el => {
       const k = el.dataset.k;
@@ -306,6 +335,8 @@
   window.onPalSound = on => { cfg.on = on; applyOn(); paintButton(); };
   // the name was changed in another browser (bodies.js)
   window.onPalName = name => { cfg.name = name; syncInputs(); window.tinyPalApplyName?.(); };
+  // the break times were changed in another browser (bodies.js)
+  window.onPalBreaks = b => { Object.assign(cfg, b); syncInputs(); };
   let btn = null;
   function paintButton(needTap = false) {
     if (!btn) return;
@@ -316,6 +347,9 @@
     btn.dataset.tip = tip; btn.setAttribute("aria-label", tip);
     btn.classList.toggle("need", cfg.on && !ready());
     btn.classList.toggle("off", !cfg.on);
+    document.querySelectorAll(".voice-panel .vol").forEach(v => { // with the sound off the volume does nothing: say so
+      v.querySelector("input").disabled = !cfg.on; v.querySelector("small").hidden = cfg.on;
+    });
     btn.setAttribute("aria-pressed", String(cfg.on));
     if (needTap) btn.classList.add("nudge"), setTimeout(() => btn.classList.remove("nudge"), 1200);
   }
@@ -392,11 +426,20 @@
     wrap.className = "voice";
     wrap.innerHTML = `<button type="button" class="voice-btn ic-btn"></button><button type="button" class="voice-more ic-btn" aria-expanded="false" aria-label="${tr("ตั้งค่า", "Settings")}" data-tip="${tr("ตั้งค่า", "Settings")}">${icon("settings")}</button>
       <div class="voice-panel" hidden>
-        <div class="pal-pick"><span class="pal-face"></span><span class="pal-who"></span><button type="button" class="pal-again">${tr("สุ่มตัวใหม่", "Pick another")}</button></div>
-        <label>${tr("ชื่อ", "Name")} <input type="text" data-k="name" maxlength="16" placeholder="${tr("ต่อท้าย P.A.L. เช่น โมจิ", "After P.A.L., such as Mochi")}" aria-label="${tr("ตั้งชื่อตัวละคร", "Name the character")}"></label>
-        <label>${tr("ความดัง", "Volume")} <input type="range" min="0" max="1" step=".05" data-k="volume"></label>
-        <label><input type="checkbox" data-k="popup"> ${tr("ป๊อปอัปเมื่อมีเรื่องต้องไปดู", "Pop-up when something needs you")}</label>
-        <div class="pal-lang" role="group" aria-label="ภาษา Language"><span>${tr("ภาษา", "Language")}</span><button type="button" data-lang="th" lang="th">ไทย</button><button type="button" data-lang="en" lang="en">English</button></div>
+        <div class="set" role="group" aria-label="${tr("ตัวละคร", "Character")}"><h3>${tr("ตัวละคร", "Character")}</h3>
+          <div class="pal-pick"><span class="pal-face"></span><span class="pal-who"></span><button type="button" class="pal-again">${tr("สุ่มตัวใหม่", "Pick another")}</button></div>
+          <label><span>${tr("ชื่อ", "Name")}</span><input type="text" data-k="name" maxlength="16" placeholder="${tr("เช่น โมจิ", "Such as Mochi")}" aria-label="${tr("ตั้งชื่อตัวละคร", "Name the character")}"></label>
+        </div>
+        <div class="set" role="group" aria-label="${tr("การเตือน", "Alerts")}"><h3>${tr("การเตือน", "Alerts")}</h3>
+          <label><span>${tr("ความดัง", "Volume")}</span><span class="vol"><input type="range" min="0" max="1" step=".05" data-k="volume"><small hidden>${tr("ปิดเสียงอยู่", "Sound is off")}</small></span></label>
+          <label><span>${tr("ป๊อปอัป", "Pop-ups")}</span><span class="tick"><input type="checkbox" data-k="popup"> ${tr("เมื่อมีเรื่องต้องไปดู", "When you're needed")}</span></label>
+          <label><span>${tr("พักสั้นทุก", "Short break every")}</span><select data-k="breakEvery">${[[30, "30 นาที", "30 min"], [60, "1 ชั่วโมง", "1 hour"], [90, "1 ชั่วโมงครึ่ง", "1.5 hours"], [120, "2 ชั่วโมง", "2 hours"], [0, "ปิด", "Off"]].map(([v, th, en]) => `<option value="${v}">${tr(th, en)}</option>`).join("")}</select></label>
+          <label><span>${tr("ชวนเลิกงาน", "Stop for the day")}</span><select data-k="stopAt"><option value="8h">${tr(`AI ทำงานครบ ${TIRED_HOURS} ชม.`, `${TIRED_HOURS} h of AI work`)}</option>${Array.from({ length: 24 }, (_, i) => `${String((i + 17) % 24).padStart(2, "0")}:00`).map(t => `<option value="${t}">${t}${tr(" น.", "")}</option>`).join("")}<option value="">${tr("ปิด", "Off")}</option></select></label>
+        </div>
+        <div class="set" role="group" aria-label="${tr("ทั่วไป", "General")}"><h3>${tr("ทั่วไป", "General")}</h3>
+          <div class="row"><span>${tr("ภาษา", "Language")}</span><div class="pal-lang" role="group" aria-label="ภาษา Language"><button type="button" data-lang="th" lang="th">ไทย</button><button type="button" data-lang="en" lang="en">English</button></div></div>
+          <label><span>${tr("อัปเดต", "Updates")}</span><span class="upd"><select data-update-mode>${[["manual", "กดเอง", "When I click"], ["auto", "อัตโนมัติ", "Automatic"], ["off", "ไม่เช็ก", "Never check"]].map(([v, th, en]) => `<option value="${v}">${tr(th, en)}</option>`).join("")}</select><small role="status" hidden>${tr("บันทึกไม่ได้ ดู config.json", "Not saved. Check config.json")}</small></span></label>
+        </div>
       </div>`;
     host.append(wrap);
     if (window.tinyPalQA && !document.querySelector(".chat-dock")) mountChat();
@@ -431,15 +474,31 @@
       b.setAttribute("aria-pressed", String(b.dataset.lang === LANG));
       b.onclick = () => { if (b.dataset.lang !== LANG) B?.setLang(b.dataset.lang); };
     });
+    // how to update lives in config.json on the server: the page shows that value and changes it there
+    const upd = wrap.querySelector("[data-update-mode]"), updBad = wrap.querySelector(".upd small");
+    let mode = window.tinyPalUpdate || "manual", sending = 0;
+    upd.value = mode;
+    window.onPalUpdate = m => { if (m && !sending && Date.now() > quiet && m !== mode) { mode = m; upd.value = m; updBad.hidden = true; } };
+    let quiet = 0; // an answer that left the server before the change must not undo it
+    upd.onchange = async () => {
+      sending++;
+      let d = null;
+      try { d = await (await fetch("/update", { method: "POST", headers: { "Content-Type": "application/json", "X-Tiny-Pal": "1" }, body: JSON.stringify({ mode: upd.value }) })).json(); } catch {}
+      sending--; quiet = Date.now() + 5000;
+      if (d?.mode) mode = d.mode;
+      updBad.hidden = !!d?.ok;
+      if (!sending) upd.value = mode;
+    };
     wrap.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) { showPanel(false); more.focus(); } });
     document.addEventListener("pointerdown", e => { if (!wrap.contains(e.target)) showPanel(false); });
     wrap.querySelectorAll("[data-k]").forEach(el => {
       const k = el.dataset.k;
       if (el.type === "checkbox") el.checked = !!cfg[k]; else el.value = cfg[k];
       el.oninput = () => {
-        cfg[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; save(); paintButton();
+        cfg[k] = el.type === "checkbox" ? el.checked : typeof DEFAULTS[k] === "number" ? +el.value : el.value; save(); paintButton();
         if (el.type === "checkbox") syncInputs();
         if (k === "name") { window.tinyPalApplyName?.(); window.tinyPalBodies?.save({ name: cfg.name }); }
+        if (k === "breakEvery" || k === "stopAt") window.tinyPalBodies?.save({ [k]: cfg[k] });
         if (k === "popup" && cfg.popup) askPopupPermission();
       };
     });

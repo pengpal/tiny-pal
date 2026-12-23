@@ -13,5 +13,5 @@ The first release will be 0.1.0.
 - With several jobs waiting, the character takes turns between them and the other work
 - Five characters, picked at random the first time
 - English and Thai, following the browser until you pick one in settings
-- Reminders to take a short break and to stop for the day
-- Start at login on macOS, and updates from GitHub releases
+- Reminders to take a short break and to stop for the day, at the times you pick in the settings
+- Start at login on macOS, and updates from GitHub releases: when you click, automatic, or never, picked in the settings

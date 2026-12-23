@@ -26,6 +26,7 @@ class Case(unittest.TestCase):
         agent_log.WORKSPACE, agent_log.BACKGROUND_DIRS = None, []
         agent_log.CLOSE_COMMANDS = agent_log.CLOSE_TAGS = ()
         agent_log._cache, agent_log._day_cache = {}, {}
+        agent_log.CONFIG_FILE = self.tmp / "config.json"
         agent_log.PROJECTS = self.tmp / "projects"
         agent_log.LIVE_DIR = self.tmp / "sessions"
         agent_log.CLAUDE_SETTINGS = self.tmp / "settings.json"

@@ -713,6 +713,7 @@ const UPDATE_WHY = {
 const updateWhy = n => UPDATE_WHY[n?.why]?.(n.what || "") || tr("อัปเดตไม่สำเร็จ", "The update failed");
 let updateBox = null, updating = false;
 function showUpdate(u) {
+  window.onPalUpdate?.(u?.mode); // the settings (voice.js)
   if (updating) return;
   const on = u && u.available && u.latest;
   if (!on) { updateBox?.remove(); updateBox = null; return; }

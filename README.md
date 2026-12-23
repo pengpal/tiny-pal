@@ -138,7 +138,7 @@ You get one at random the first time. Change it or give it a name in settings.
 
 ## Settings
 
-Sound, pop-ups, the language, the character and its name are in the page's settings. The rest is optional and goes in `config.json`. The page is in English or Thai, starting with your browser's language.
+Sound, pop-ups, the language, the character and its name are in the page's settings. So are how often P.A.L. suggests a break, and a time to stop for the day, such as 23:00. The rest is optional and goes in `config.json`. The page is in English or Thai, starting with your browser's language.
 
 <details>
 <summary>Settings in config.json</summary>
@@ -153,7 +153,7 @@ cp config.example.json config.json
 |---|---|---|
 | `workspace` | empty | The folder that holds your projects. Its first-level folders become the project names. When empty, a project is named after the folder the session runs in |
 | `close_commands` | none | Your own commands or skills that close a job. It leaves the page until you type in it again. Without any, a job leaves when you close it in the app or terminal it runs in |
-| `update` | `"manual"` | `"manual"` shows a button, `"auto"` installs new versions by itself, `"off"` never checks |
+| `update` | `"manual"` | `"manual"` shows a button, `"auto"` installs new versions by itself, `"off"` never checks. Also in the page's settings: change either one and the other follows, without a restart |
 | `context_warn` | `80` | Warn when this percentage of the context is used |
 | `context_windows` | none | Context size for the models you name, by the start of the name. tiny-pal already knows the usual sizes (1M or 200K), so set this only when one is wrong |
 | `background_dirs` | `["~/.claude-mem"]` | Folders whose jobs are background work: no orb, no alerts, not counted in today's time |

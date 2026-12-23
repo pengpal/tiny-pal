@@ -76,7 +76,7 @@ def status_json():
         "conflicts": [{"file": c["file"], "path": c["path"], "ago": round((now - c["last"]).total_seconds()),
                        "keys": c["keys"], "names": c["names"]} for c in clashes],
         "config_problems": agent_log.CONFIG_PROBLEMS,  # settings in config.json that could not be used
-        "update": updater.public(),  # newer GitHub release, if any (updater.py)
+        "update": update_now(),  # newer GitHub release, if any (updater.py)
     }
 
 
@@ -140,6 +140,30 @@ def diary_json(want=DIARY_DAYS):
         return {"days": days, "more": more}
 
 
+# ---------- how to update: kept in config.json only, the page and the file change the same value ----------
+_config_seen = None
+
+
+def update_mode():
+    """follow config.json when it was edited by hand; the other settings there still wait for a restart"""
+    global _config_seen
+    try:
+        seen = agent_log.CONFIG_FILE.stat().st_mtime_ns
+    except OSError:
+        seen = 0
+    if seen == _config_seen:
+        return
+    _config_seen = seen
+    cfg, problems = agent_log.load_config(agent_log.CONFIG_FILE)
+    agent_log.CONFIG_PROBLEMS = [p for p in agent_log.CONFIG_PROBLEMS if p.get("key") != "update"] + [p for p in problems if p.get("key") == "update"]
+    updater.set_mode(cfg["update"])
+
+
+def update_now():
+    update_mode()
+    return updater.public()
+
+
 # ---------- the character this machine was given, its name, the language, and whether it has introduced itself ----------
 # kept here, not in the browser: every browser and address (pal.localhost, 127.0.0.1) shows the same one
 PAL = Path(__file__).parent / "pal.json"  # not in git
@@ -175,6 +199,10 @@ def pal_save(data):
         new["lang"] = data["lang"]
     if isinstance(data.get("sound"), bool):  # the speaker button: off in one browser is off in all of them
         new["sound"] = data["sound"]
+    if type(data.get("breakEvery")) is int and data["breakEvery"] in (0, 30, 60, 90, 120):  # minutes of writing before a break is suggested, 0 is off
+        new["breakEvery"] = data["breakEvery"]
+    if isinstance(data.get("stopAt"), str) and re.fullmatch(r"(8h|([01][0-9]|2[0-3]):00)?", data["stopAt"]):  # when to stop for the day: after 8 hours of AI work, at a time, or empty for off
+        new["stopAt"] = data["stopAt"]
     with pal_lock:
         kept = pal_json()
         merged = {**new, **kept} if data.get("first") else {**kept, **new}
@@ -333,7 +361,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_error(500)
             return self.send_json(data)
         if path == "/pal.js":  # loaded before bodies.js, so the first drawing already has the right character
-            body = f"window.tinyPalSaved = {json.dumps(pal_json())}; window.tinyPalDiaryOn = {json.dumps(DIARY_ON)};".encode()
+            body = f"window.tinyPalSaved = {json.dumps(pal_json())}; window.tinyPalDiaryOn = {json.dumps(DIARY_ON)}; window.tinyPalUpdate = {json.dumps(update_now()['mode'])};".encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/javascript; charset=utf-8")
             self.end_headers()
@@ -418,7 +446,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_json(pal_save(data))
 
     def update(self):
-        # install the newer release and restart: POST /update {"tag"}; same header guard as /notify
+        # install the newer release and restart: POST /update {"tag"}, or change how to update: {"mode"}; same header guard as /notify
         if self.headers.get("X-Tiny-Pal") != "1":
             return self.send_error(403)
         try:
@@ -427,6 +455,11 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(400)
         if not isinstance(data, dict):
             return self.send_error(400)
+        if "mode" in data:
+            if data["mode"] not in ("manual", "auto", "off"):
+                return self.send_error(400)
+            ok = agent_log.save_setting("update", data["mode"])
+            return self.send_json({"ok": ok, "mode": update_now()["mode"]})
         info = updater.public()
         tag = str(data.get("tag", ""))
         if not info["available"] or tag != info["latest"]:
@@ -445,7 +478,7 @@ if __name__ == "__main__":
     print(f"tiny-pal{' ' + tag if tag else ''}: http://pal.localhost:{PORT}  (or http://{HOST}:{PORT})")
     for p in agent_log.CONFIG_PROBLEMS:
         print(agent_log.problem_text(p), file=sys.stderr)
-    updater.start(agent_log.CONFIG.get("update"))
+    updater.start(agent_log.CONFIG.get("update"), update_mode)
     try:
         ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
     except KeyboardInterrupt:

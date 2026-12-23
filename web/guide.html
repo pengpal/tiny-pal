@@ -290,11 +290,13 @@
       <br>สดชื่น (ตัวโน้ตลอย): ชั่วโมงแรกหลังงานแรกของวันเริ่ม
       <br>เหงา (มองต่ำ จุดสามจุด): 8 โมงถึง 2 ทุ่ม ไม่มีงานขยับเกิน 2 ชั่วโมง
       <br>สบาย ๆ: ไม่เข้าข้อไหน
-      <br>ตัวละครไม่พูดเองตอนอารมณ์เปลี่ยน ยกเว้นตอนเริ่มเหนื่อย จะชวนเลิกงานหนึ่งครั้ง แล้วไม่ชวนซ้ำจนกว่าจะเริ่มนับใหม่ · อีกอย่างคือชวนพักสั้น ทุก 1 ชั่วโมงที่พิมพ์คุยกับ AI ต่อเนื่อง ไม่พิมพ์ 10 นาทีนับว่าพักแล้ว (รู้แค่ตอนพิมพ์ ถ้านั่งอ่านเฉย ๆ นาน ๆ จะนับว่าพัก) (ถ้าปิดเสียงอยู่จะรอพูดตอนเปิดเสียง) ถามในแชทได้ว่า "ทำไมหน้าเป็นแบบนี้" หน้าหลักบอกอารมณ์พร้อมเหตุผลใต้ตัวเลขในแผงวันนี้</li>
-    <li>ปุ่มบนแถบเป็นไอคอน เอาเมาส์ชี้แล้วขึ้นชื่อ: เต็มจอ · ลอยบนจอ · ลำโพง (เปิดปิดเสียง) · แถบเลื่อน (ตั้งค่า: ชื่อ ความดัง ป๊อปอัป ภาษา)</li>
+      <br>ตัวละครไม่พูดเองตอนอารมณ์เปลี่ยน ยกเว้นตอนเริ่มเหนื่อย จะชวนเลิกงานหนึ่งครั้ง แล้วไม่ชวนซ้ำจนกว่าจะเริ่มนับใหม่ · อีกอย่างคือชวนพักสั้น ทุก 1 ชั่วโมงที่พิมพ์คุยกับ AI ต่อเนื่อง (เปลี่ยนได้ในตั้งค่า) ไม่พิมพ์ 10 นาทีนับว่าพักแล้ว (รู้แค่ตอนพิมพ์ ถ้านั่งอ่านเฉย ๆ นาน ๆ จะนับว่าพัก) (ถ้าปิดเสียงอยู่จะรอพูดตอนเปิดเสียง) ถามในแชทได้ว่า "ทำไมหน้าเป็นแบบนี้" หน้าหลักบอกอารมณ์พร้อมเหตุผลใต้ตัวเลขในแผงวันนี้</li>
+    <li>ปุ่มบนแถบเป็นไอคอน เอาเมาส์ชี้แล้วขึ้นชื่อ: เต็มจอ · ลอยบนจอ · ลำโพง (เปิดปิดเสียง) · แถบเลื่อน (ตั้งค่า: ชื่อ ความดัง เวลาชวนพัก เวลาเลิก ป๊อปอัป ภาษา อัปเดต)</li>
     <li>กดปุ่มลำโพงเพื่อปิดหรือเปิดเสียงทันที ตอนปิดเป็นลำโพงขีดฆ่า เสียงที่กำลังเล่นอยู่เงียบตามไปด้วย และทุกหน้า tiny-pal ที่เปิดอยู่ในเครื่องนี้ปิดตามในไม่กี่วินาที แม้เปิดในเบราว์เซอร์อื่น</li>
     <li>ตั้งชื่อตัวละครเองได้ที่ช่อง "ชื่อ" ในปุ่มตั้งค่า ไม่เกิน 16 ตัวอักษร ชื่อขึ้นต่อท้าย P.A.L. เสมอ เช่น P.A.L. โมจิ เว้นว่างไว้จะเป็น P.A.L. อย่างเดียว ชื่อเก็บในเครื่องนี้ (pal.json) เปลี่ยนแล้วชื่อแท็บ ป้ายบนหน้าหลัก คำทัก คำตอบเวลาถามว่าชื่ออะไร หน้าต่างคุย และคำตอบจาก Claude เปลี่ยนตามทุกแท็บและทุกเบราว์เซอร์ ส่วนชื่อโปรแกรม (หน้านี้ README ชื่อ repo) ยังเป็น P.A.L.</li>
-    <li>นอกจากเหตุการณ์ของงาน ตัวละครยังพูดเองตอนชวนพักสั้นกับชวนเลิกงาน กดที่ตัวละครก็พูด ไม่อยากได้ยินให้กดปุ่มลำโพง</li>
+    <li>นอกจากเหตุการณ์ของงาน ตัวละครยังพูดเองตอนชวนพักสั้นกับชวนเลิกงาน กดที่ตัวละครก็พูด ไม่อยากได้ยินอะไรเลยให้กดปุ่มลำโพง</li>
+    <li>พักสั้นทุก: เลือกในตั้งค่าได้ว่าพิมพ์ต่อเนื่องนานแค่ไหนถึงชวนพัก หรือปิด งานที่รอเรายังเตือนเหมือนเดิม</li>
+    <li>ชวนเลิกงาน: ตอนแรกชวนเมื่อ AI ทำงานครบ 8 ชั่วโมง เปลี่ยนเป็นเวลาที่อยากเลิกได้ เช่น 23:00 น. หรือปิด ถ้าตั้งเป็นเวลา ถึงเวลาแล้วถ้ายังพิมพ์อยู่ ตัวละครจะชวนเลิก แล้วชวนอีกชั่วโมงละครั้งจนครบ 6 ชั่วโมง ไม่ได้พิมพ์ก็ไม่ชวน ปิดเสียงอยู่ก็ยังขึ้นในกล่องข้อความ และขึ้นป๊อปอัปด้วยถ้าเปิดไว้</li>
     <li>เบราว์เซอร์ให้เล่นเสียงได้หลังแตะหน้าเว็บหนึ่งครั้ง ก่อนแตะ ปุ่มลำโพงจะจางลง ถ้าไม่อยากได้เสียง กดปุ่มลำโพงเป็นปุ่มแรกได้เลย</li>
   </ul>
 
@@ -382,11 +384,13 @@
       <br>Fresh (a floating music note): the first hour after the day's first job started
       <br>Lonely (looking down, three dots): 8 am to 8 pm, and no job has moved for over 2 hours
       <br>Calm: none of the above
-      <br>The character doesn't speak when its mood changes, with one exception: when it gets tired it suggests once that you call it a day, and not again until the count starts over. It also suggests a short break for every hour you keep writing to the AI. Ten minutes without typing counts as a break (it only knows when you type, so a long read counts as a break too). If the sound is off, it waits until you turn it on. Ask "Why that face?" in the chat, or see the mood and its reason under the numbers in the Today panel.</li>
-    <li>The buttons at the top are icons, and pointing at one shows its name: full screen, float on top, speaker (sound on or off) and sliders (settings: name, volume, pop-ups, language).</li>
+      <br>The character doesn't speak when its mood changes, with one exception: when it gets tired it suggests once that you call it a day, and not again until the count starts over. It also suggests a short break for every hour you keep writing to the AI (you can change this in the settings). Ten minutes without typing counts as a break (it only knows when you type, so a long read counts as a break too). If the sound is off, it waits until you turn it on. Ask "Why that face?" in the chat, or see the mood and its reason under the numbers in the Today panel.</li>
+    <li>The buttons at the top are icons, and pointing at one shows its name: full screen, float on top, speaker (sound on or off) and sliders (settings: name, volume, break and stop times, pop-ups, language, updates).</li>
     <li>The speaker button turns the sound on or off right away, and has a line through it when off. A sound that is playing stops too, and every tiny-pal page open on this machine follows within a few seconds, also in other browsers.</li>
     <li>Name the character in the "Name" box in the settings, up to 16 letters. The name always comes after P.A.L., such as P.A.L. Mochi. Leave it empty for just P.A.L. It is kept on this machine (pal.json) and shows in every tab and browser: the tab title, the main page, the greeting, the chat, and Claude's own answers. The app itself (this page, the README, the repo) is still called P.A.L.</li>
-    <li>Besides job events, the character speaks when it suggests a short break or calling it a day, and when you click it. To stop that, click the speaker button.</li>
+    <li>Besides job events, the character speaks when it suggests a short break or calling it a day, and when you click it. To hear nothing at all, click the speaker button.</li>
+    <li>Short break every: pick in the settings how long you write before it suggests a break, or turn it off. Jobs that need you still alert as before.</li>
+    <li>Stop for the day: at first it suggests this after 8 hours of AI work. You can pick a time instead, such as 23:00, or turn it off. With a time, if you are still writing after it, the character suggests stopping, then once an hour for 6 hours. It says nothing if you are not writing. With the sound off it still shows in the bubble, and as a pop-up if those are on.</li>
     <li>The browser allows sound only after you click the page once. Until then the speaker button is dimmed. If you want no sound at all, you can click the speaker first.</li>
   </ul>
 
@@ -444,7 +448,7 @@
   <div lang="th">
   <h2>อัปเดตรุ่นใหม่</h2>
   <p>server เช็ก release ล่าสุดบน GitHub ชั่วโมงละครั้ง ส่งแค่คำขอเดียวไปที่ api.github.com ไม่มีข้อมูลจาก log ติดไปด้วย ถ้ามีรุ่นใหม่ หน้าหลักขึ้นป้ายบนแถบบนสุด กด "อัปเดต" แล้ว server เปลี่ยนไปใช้โค้ดของรุ่นนั้นและเปิดตัวเองใหม่ หน้าเว็บโหลดใหม่เอง</p>
-  <p>ตั้งใน <code>config.json</code> ได้ด้วย <code>"update"</code>: <code>"manual"</code> ขึ้นปุ่มให้กดเอง (ค่าตั้งต้น) · <code>"auto"</code> อัปเดตเอง · <code>"off"</code> ไม่เช็กเลย · จะข้ามและบอกเหตุผลบนป้าย ถ้ามีไฟล์ที่แก้ค้างในเครื่อง หรือโฟลเดอร์อยู่บน branch อื่นที่ไม่ใช่ main</p>
+  <p>เลือกวิธีอัปเดตได้ในหน้าตั้งค่า: กดเอง (ค่าตั้งต้น) · อัตโนมัติ · ไม่เช็ก ค่านี้เก็บใน <code>config.json</code> ชื่อ <code>"update"</code> (<code>"manual"</code> <code>"auto"</code> <code>"off"</code>) แก้ที่ไหนอีกที่ก็เปลี่ยนตาม ไม่ต้องเปิด server ใหม่ · จะข้ามการอัปเดตและบอกเหตุผลบนป้าย ถ้ามีไฟล์ที่แก้ค้างในเครื่อง หรือโฟลเดอร์อยู่บน branch อื่นที่ไม่ใช่ main</p>
 
   <h2>เลิกใช้</h2>
   <p>ให้ Claude ถอนให้ได้ วิธีอยู่ที่ <a href="https://github.com/pspapleng/tiny-pal/blob/main/README.th.md#ถอนการติดตั้ง">ถอนการติดตั้ง</a> ถ้าจะลบเองให้ปิด server ก่อนลบโฟลเดอร์ Claude Code และ log ของมันอยู่เหมือนเดิม</p>
@@ -455,7 +459,7 @@
   <div lang="en">
   <h2>Updates</h2>
   <p>The server checks for the latest release on GitHub once an hour, with a single request to api.github.com and nothing from the logs. When there is a new version, a bar appears at the top of the main page. Click "Update" and the server switches to that version and starts itself again, and the page reloads.</p>
-  <p>Set <code>"update"</code> in <code>config.json</code>: <code>"manual"</code> shows the button (the default), <code>"auto"</code> updates by itself, and <code>"off"</code> never checks. It skips the update and says why on the bar if files were edited on this machine, or if the folder is on a branch other than main.</p>
+  <p>Pick how to update in the settings: when you click (the default), automatic, or never check. It is kept in <code>config.json</code> as <code>"update"</code> (<code>"manual"</code>, <code>"auto"</code>, <code>"off"</code>). Change it in either place and the other follows, without a restart. It skips the update and says why on the bar if files were edited on this machine, or if the folder is on a branch other than main.</p>
 
   <h2>Uninstall</h2>
   <p>Claude can remove it for you: see <a href="https://github.com/pspapleng/tiny-pal#uninstall">Uninstall</a>. If you remove it by hand, stop the server before you delete the folder. Claude Code and its logs stay as they are.</p>

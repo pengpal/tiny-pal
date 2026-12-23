@@ -1,6 +1,6 @@
 """Update tiny-pal from GitHub Releases.
 
-config.json "update":
+config.json "update", which the settings on the page also change:
     "manual" (default)  check once an hour; the page shows a button when a newer release is out
     "auto"              check once an hour; install a newer release and restart on its own
     "off"               never contact GitHub
@@ -30,6 +30,7 @@ TAG = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 state = {"mode": "manual", "current": None, "latest": None, "available": False,
          "url": None, "note": None, "checked": None}
 _lock = threading.Lock()
+_wake = threading.Event()  # set when the mode changes: look again now, not in an hour
 # why an update was skipped or failed, in "note" and in the answer to POST /update: {"why": one of these words, "what": detail}.
 # The page words them (UPDATE_WHY in web/tiny-pal.js).
 
@@ -83,6 +84,8 @@ def check():
         with _lock:
             state.update(note=_why("check", getattr(e, "code", None) or type(e).__name__), checked=time.time())
         return
+    if state["mode"] == "off":  # turned off while GitHub was answering
+        return
     latest = rel.get("tag_name")
     cur = current_tag()
     newer = _version(latest) is not None and (cur is None or _version(latest) > _version(cur))
@@ -122,25 +125,37 @@ def public():
         return {k: state[k] for k in ("mode", "current", "latest", "available", "url", "note")}
 
 
-def start(mode):
-    mode = mode if mode in ("manual", "auto", "off") else "manual"
-    state["mode"] = mode
+def set_mode(mode):
+    """manual, auto or off, also while running"""
+    with _lock:
+        if mode == state["mode"]:
+            return
+        state["mode"] = mode
+        if mode == "off":
+            state.update(latest=None, available=False, url=None, note=None)
+    _wake.set()
+
+
+def start(mode, before=lambda: None):
+    """check in the background; `before` runs ahead of each check, so a mode changed in config.json counts"""
+    state["mode"] = mode if mode in ("manual", "auto", "off") else "manual"
     state["current"] = current_tag()
-    if mode == "off":
-        return
 
     def loop():
-        time.sleep(FIRST)
+        _wake.wait(FIRST)
         while True:
-            check()
+            _wake.clear()
+            before()
+            if state["mode"] != "off":
+                check()
             with _lock:
-                go = mode == "auto" and state["available"] and not state["note"]
+                go = state["mode"] == "auto" and state["available"] and not state["note"]
                 tag = state["latest"]
             if go:
                 err = apply(tag)
                 if err:
                     with _lock:
                         state["note"] = err
-            time.sleep(EVERY)
+            _wake.wait(EVERY)
 
     threading.Thread(target=loop, daemon=True, name="updater").start()

@@ -30,7 +30,10 @@ const soon = () => new Promise(r => setTimeout(r, 50));
   same("at first", btn.dataset.icon, "sound");
   press(); await soon();
   same("first press", btn.dataset.icon, "mute"); same("kept here", kept(), false); same("told the server", sent.at(-1)?.sound, false);
+  const vol = document.querySelector("[data-k=volume]"), note = document.querySelector(".vol small");
+  same("volume waits while the sound is off", vol.disabled, true); same("and says why", note.hidden, false);
   press(); await soon();
+  same("volume is back", vol.disabled, false); same("nothing left to say", note.hidden, true);
   same("second press", btn.dataset.icon, "sound"); same("told the server again", sent.at(-1)?.sound, true);
   const now = Date.now; Date.now = () => now() + 6000; // past the wait for answers from before the press
   tinyPalBodies.sync({ sound: false });

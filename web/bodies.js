@@ -470,6 +470,7 @@
     if (typeof d.name === "string" && d.name !== me.name) { me.name = d.name; write(VOICE, JSON.stringify({ ...voiceCfg(), name: d.name })); changed.name = true; }
     if (d.met && !me.met) { me.met = true; write(MET, "1"); changed.met = true; }
     if (typeof d.sound === "boolean" && d.sound !== me.sound) { me.sound = d.sound; write(VOICE, JSON.stringify({ ...voiceCfg(), on: d.sound })); changed.sound = true; }
+    for (const k of ["breakEvery", "stopAt"]) if (k in d && d[k] !== voiceCfg()[k]) { write(VOICE, JSON.stringify({ ...voiceCfg(), [k]: d[k] })); (changed.breaks ||= {})[k] = d[k]; }
     return changed;
   }
   function show(changed) {
@@ -477,6 +478,7 @@
     if (changed.name) window.onPalName?.(me.name);
     if (changed.met) window.onPalMet?.();
     if (changed.sound) window.onPalSound?.(me.sound);
+    if (changed.breaks) window.onPalBreaks?.(changed.breaks);
   }
   let busyUntil = 0; // just changed here: an answer from before the change must not undo it
   let line = Promise.resolve(), unsent = null; // one at a time, in the order they were pressed; what did not arrive is sent again
@@ -490,6 +492,7 @@
     if ("character" in patch) { me.character = patch.character; write(KEY, patch.character); }
     if (patch.met) { me.met = true; write(MET, "1"); }
     if ("sound" in patch) { me.sound = patch.sound; busyUntil = Date.now() + 5000; }
+    if ("breakEvery" in patch || "stopAt" in patch) busyUntil = Date.now() + 5000; // voice.js keeps the copy in this browser
     if ("name" in patch) { // typed a letter at a time: send it once the typing stops
       me.name = patch.name;
       busyUntil = Date.now() + 5000;

@@ -122,6 +122,22 @@ def problem_text(p):
 
 
 CONFIG, CONFIG_PROBLEMS = load_config()
+
+
+def save_setting(key, value):
+    """write one setting into config.json and leave the rest as it is. False when the file cannot be read or written:
+    then it is not touched, so nothing the person wrote in it is lost."""
+    path = CONFIG_FILE.resolve()
+    try:
+        kept = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
+        if not isinstance(kept, dict):
+            return False
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({**kept, key: value}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(path)
+    except (OSError, ValueError):
+        return False
+    return True
 WORKSPACE = Path(CONFIG["workspace"]).expanduser() if CONFIG["workspace"] else None
 CLOSE_COMMANDS = tuple(str(c).lstrip("/") for c in CONFIG["close_commands"] if str(c).strip("/ "))
 BACKGROUND_DIRS = [Path(d).expanduser() for d in CONFIG.get("background_dirs") or []]

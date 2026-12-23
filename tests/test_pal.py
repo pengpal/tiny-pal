@@ -26,7 +26,15 @@ class Pal(Case):
         assert "sound" not in s.pal_json(), "until then every browser keeps its own"
         assert s.pal_save({"sound": False})["sound"] is False
 
+        # the break times
+        assert s.pal_save({"breakEvery": 90, "stopAt": "23:00"})["stopAt"] == "23:00"
+        for odd in ({"breakEvery": 7}, {"breakEvery": True}, {"breakEvery": "30"}, {"stopAt": "25:00"}, {"stopAt": "23:00\n"}, {"stopAt": 5}):
+            assert s.pal_save(odd)["breakEvery"] == 90 and s.pal_save(odd)["stopAt"] == "23:00", odd
+        assert s.pal_save({"stopAt": "8h"})["stopAt"] == "8h"
+        kept = s.pal_save({"breakEvery": 0, "stopAt": ""})
+        assert kept["breakEvery"] == 0 and kept["stopAt"] == "", "both can be turned off"
+
         # nothing odd gets in
-        assert s.pal_save({"character": "../x", "other": 1, "lang": "xx", "sound": "yes"}) == {"character": "rock", "name": "", "met": True, "lang": "en", "sound": False}
+        assert s.pal_save({"character": "../x", "other": 1, "lang": "xx", "sound": "yes"}) == {"character": "rock", "name": "", "met": True, "lang": "en", "sound": False, "breakEvery": 0, "stopAt": ""}
         s.PAL.write_text("broken")
         assert s.pal_json() == {}, "a broken file counts as nothing kept"

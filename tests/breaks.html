@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Break times check</title>
+<!-- The break and stop times in the settings, with a clock and working hours made up here. Run by test_breaks.py. -->
+</head>
+<body>
+<pre id="out">running...</pre>
+<span data-voice></span>
+<div id="pal"><div class="bubble"><span class="txt"></span></div></div>
+<script>
+localStorage.clear();
+const TH = location.search === "?th";
+window.tinyPalSaved = { lang: TH ? "th" : "en", character: "rock", met: true };
+const sent = [], shown = [];
+window.fetch = (url, o) => { if (url !== "/pal") return Promise.reject(new Error("no server")); sent.push(JSON.parse(o.body)); return Promise.resolve({ ok: true, json: async () => ({}) }); };
+window.Notification = class { static permission = "granted"; constructor(title) { shown.push(title); } };
+document.hasFocus = () => false;
+// sound that starts at once and plays nothing
+const param = () => new Proxy({ value: 0 }, { get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => { t[k] = v; return true; } });
+const node = () => new Proxy({}, { get: (t, k) => t[k] ??= ["connect", "start", "stop"].includes(k) ? () => {} : param(), set: (t, k, v) => { t[k] = v; return true; } });
+window.AudioContext = class { state = "running"; currentTime = 0; destination = {}; resume() { return Promise.resolve(); } createGain() { return node(); } createOscillator() { return node(); } createBiquadFilter() { return node(); } };
+</script>
+<script src="../web/lang.js"></script>
+<script src="../web/bodies.js"></script>
+<script src="../web/tiny-pal.js"></script>
+<script src="../web/voice.js"></script>
+<script>
+{ // a block: the page's own scripts use some of these names
+const bad = [], out = document.getElementById("out"), pal = document.getElementById("pal"), txt = pal.querySelector(".txt");
+const same = (what, got, want) => { if (got !== want) bad.push(`${what}: got "${got}", want "${want}"`); };
+const RealDate = Date;
+let clock = null;
+window.tinyPalTimerHost = { setTimeout: f => queueMicrotask(f) }; // the bubble is written at once
+window.Date = class extends RealDate { constructor(...a) { if (a.length || clock === null) super(...a); else super(clock); } };
+const at = (day, hm) => { const [h, m] = hm.split(":").map(Number); clock = new RealDate(2030, 0, day, h, m).getTime(); };
+const pick = (k, v) => { const el = document.querySelector(`[data-k=${k}]`); el.value = v; same(`${k} ${v} is in the list`, el.value, String(v)); el.dispatchEvent(new Event("input", { bubbles: true })); };
+const tick = async () => { txt.textContent = ""; window.tinyPalLive = pal; onLiveView({ sessions: [], conflicts: [], closed: [] }); await new Promise(r => setTimeout(r, 30)); return pal._said; };
+const says = async (what, want) => { pal._said = ""; await tick(); if (want ? !pal._said.includes(want) : pal._said) bad.push(`${what}: said "${pal._said}", want "${want || "nothing"}"`); };
+const day = o => { today = { sit: 0, sit_start: "a", since_rest: 0, rest_start: "r", wall: 0, ...o }; };
+new MutationObserver(() => { if (txt.textContent) pal._said = txt.textContent; }).observe(txt, { childList: true, characterData: true, subtree: true });
+const kept = k => JSON.parse(localStorage.getItem("tinyPal.voice"))[k];
+const BREAK = (th, en) => TH ? `ต่อเนื่องมา ${th}แล้ว` : `for ${en}.`, LATE = TH ? "ถึงเวลาเลิกที่ตั้งไว้แล้ว" : "past the time you set to stop", LONG = TH ? "AI ทำงานมา 9 ชั่วโมงแล้ว" : "AI has worked for 9 hours";
+(async () => {
+  document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); await new Promise(r => setTimeout(r, 30));
+  at(1, "14:00"); day({}); await tick(); await tick();
+  const el = k => document.querySelector(`[data-k=${k}]`).value;
+  same("break at first", el("breakEvery"), "60"); same("stop at first", el("stopAt"), "8h");
+
+  day({ sit: 59 * 60 }); await says("59 minutes", "");
+  day({ sit: 61 * 60 }); await says("an hour", BREAK("1 ชั่วโมง", "1 hour")); await says("an hour, again", "");
+  pick("breakEvery", 30); await new Promise(r => setTimeout(r, 30));
+  same("kept here", kept("breakEvery"), 30); same("told the server", sent.at(-1)?.breakEvery, 30);
+  day({ sit: 31 * 60, sit_start: "b" }); await says("30 minutes picked", BREAK("30 นาที", "30 minutes"));
+  pick("breakEvery", 90); day({ sit: 91 * 60, sit_start: "b2" }); await says("an hour and a half", BREAK("1 ชั่วโมงครึ่ง", "1.5 hours"));
+  pick("breakEvery", 0); day({ sit: 5 * 3600, sit_start: "c", since_rest: 9 * 3600 }); await says("breaks off: the 8 hours still count", LONG);
+  pick("stopAt", ""); day({ sit: 5 * 3600, sit_start: "c2", since_rest: 9 * 3600, rest_start: "r1" }); await says("both off", "");
+  pick("stopAt", "8h");
+  pick("breakEvery", 120); day({ sit: 0, sit_start: null, since_rest: 9 * 3600, rest_start: "r3" }); await says("8 hours of AI work", LONG);
+
+  pick("stopAt", "23:00"); await new Promise(r => setTimeout(r, 30)); same("stop told the server", sent.at(-1)?.stopAt, "23:00");
+  day({}); at(1, "22:59"); await says("before the time", "");
+  at(1, "23:01"); day({ sit_start: null }); await says("nobody writing", "");
+  day({ rest_start: "r2", since_rest: 9 * 3600 }); pal.classList.add("aside"); await says("waits for the greeting", ""); pal.classList.remove("aside");
+  await says("the time has come", LATE); await says("once an hour", "");
+  day({ sit_start: null, rest_start: "r2", since_rest: 9 * 3600 }); at(1, "23:30"); await says("a time picked: no 8 hour line", "");
+  day({ sit: 3 * 3600, sit_start: "d" }); at(2, "00:05"); await says("after midnight", LATE); await says("no break line on top", "");
+  at(2, "05:01"); day({}); await says("6 hours later", "");
+  same("no pop-up unless turned on", shown.length, 0);
+
+  const popup = document.querySelector("[data-k=popup]"); popup.checked = true; popup.dispatchEvent(new Event("input", { bubbles: true }));
+  document.querySelector(".voice-btn").click(); await new Promise(r => setTimeout(r, 30)); // sound off
+  at(2, "23:10"); await says("sound off, still in the bubble", LATE); same("and as a pop-up", shown.length, 1);
+  same("the chat knows", tinyPalBreaks.late(), true);
+
+  const now = RealDate.now; RealDate.now = () => now() + 60000; Date.now = RealDate.now;
+  tinyPalBodies.sync({ breakEvery: 90, stopAt: "" });
+  same("changed in another browser", el("breakEvery"), "90"); same("turned off in another browser", el("stopAt"), ""); same("kept here too", kept("breakEvery"), 90);
+  at(3, "23:10"); await says("turned off", "");
+})().catch(e => bad.push(String(e.stack || e))).finally(() => { out.textContent = (bad.join("\n") || "BREAKS-OK") + "\nEND"; });
+}
+</script>
+</body>
+</html>
