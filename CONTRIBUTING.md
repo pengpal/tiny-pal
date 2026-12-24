@@ -20,7 +20,7 @@ Open http://pal.localhost:8743. Changes in `web/` show after a refresh. Changes 
 python3 -m unittest
 ```
 
-The tests use made-up logs in a temporary folder and never read yours. GitHub runs them on Windows and Linux for every push and pull request. The macOS run is started by hand before a release.
+The tests use made-up logs in a temporary folder and never read yours. GitHub runs them on Windows and Linux for every push and pull request. Before a release, the maintainers run them on their own Mac, with Python 3.9 and a current version.
 
 ## Find your way around
 
