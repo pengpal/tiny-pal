@@ -2,10 +2,11 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.1.1 (2026-12-24)
 
 - Clearer words in the app, the guide and the README, the same in English and Thai: "Open to allow" and "Open to reply" say that the button only opens the job, errors say what to do next, and each thing has one name
 - The settings show which version you are using, and whether it is the newest
+- The settings, the chat and the job cards no longer cover each other, Esc closes a job card, and the chat is as tall as the conversation
 - Tidier look: unbroken lines at every cut corner, the character's glow no longer cut off in the settings, rows and icons that line up, and the characters page as dark as the rest
 
 ## 0.1.0 (2026-12-24)
