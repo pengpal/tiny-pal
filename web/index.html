@@ -419,7 +419,9 @@ function drawTimeline() {
     const w = ax.clientWidth, half = nowT.offsetWidth / 2, x = w * nowPct / 100;
     nowT.style.left = `${Math.min(w - half, Math.max(half, x))}px`;
     const n = nowT.getBoundingClientRect();
-    ax.querySelectorAll("span:not(.now-t)").forEach(t => { const r = t.getBoundingClientRect(); t.hidden = r.right + 6 > n.left && r.left - 6 < n.right; });
+    // a narrow track shows fewer hours: every 3, 6 or 12, the first step that leaves room between the labels
+    const step = [3, 6].find(h => w * h / 24 >= half * 3 + 16) || 12;
+    ax.querySelectorAll("span:not(.now-t)").forEach((t, i) => { const r = t.getBoundingClientRect(); t.hidden = ticks[i] % step > 0 || r.right + 6 > n.left && r.left - 6 < n.right; });
   }
   // more projects than fit: a button shows them all (remembered on this browser)
   const more = $("tlMore"), hidden = places.length - Math.min(places.length, limit);
