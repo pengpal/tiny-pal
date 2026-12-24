@@ -61,12 +61,25 @@ const silent = async what => { await poll(); await wait(300); if (/คริส�
   skip += 11000; await silent("once a day"); if (el.dataset.mood === "proud") bad.push("the happy face stayed"); if (el.dataset.state !== "sleep") bad.push(`did not go back to sleep: ${el.dataset.state}`);
   const tab = (icon, title) => { tinyPalEverySecond(); const i = document.querySelector('link[rel="icon"]').getAttribute("href"); if (i !== icon || document.title !== title) bad.push(`tab: ${i} "${document.title}"`); };
   if (el.querySelectorAll(".flake").length !== 22) bad.push("no snow");
-  tab("/favicon-christmas.svg", TH ? "เมอร์รี่คริสต์มาส · P.A.L." : "Merry Christmas · P.A.L.");
+  tab("/favicon-christmas.svg", TH ? "P.A.L. เมอร์รี่คริสต์มาส" : "P.A.L. Merry Christmas");
   onCharacterTap(el); await wait(250); if (!/คริสต์มาส|Christmas/.test(text())) bad.push(`tap: "${text()}"`);
   skip += 11000; await silent("after the tap");
-  people = [job("b", "waiting")]; await poll(); await wait(50); tab("/favicon-christmas.svg", TH ? "(1) เมอร์รี่คริสต์มาส · P.A.L." : "(1) Merry Christmas · P.A.L."); people = [job("a", "sleeping")];
+  people = [job("b", "waiting")]; await poll(); await wait(50); tab("/favicon-christmas.svg", TH ? "P.A.L. รอคน 1" : "P.A.L. 1 needs you"); people = [job("a", "sleeping")];
   setDay(2026, 11, 26, 9); await silent("the day after"); tab("/favicon.svg", "P.A.L.");
   if (el.querySelector(".snow")) bad.push("snow the day after");
+  // the tab in words: waiting first, then trouble, then what finished out of sight
+  const says = async (jobs, th, en) => { people = jobs; await poll(); await wait(50); const want = `P.A.L. ${TH ? th : en}`.trim(); if (document.title !== want) bad.push(`tab: "${document.title}", want "${want}"`); };
+  const cut = job("c", "sleeping", { failed: "rate_limit" });
+  await says([job("b", "waiting"), job("d", "waiting", { waiting_for: "approval" }), cut], "รอคน 2", "2 need you");
+  await says([cut, job("a", "working")], "น่าไปดู 1", "1 needs a look");
+  await says([job("a", "working"), job("b", "working")], "", "");
+  hidden = true; await says([job("a", "sleeping"), job("b", "working")], "เสร็จ 1", "1 done");
+  await says([job("a", "sleeping"), job("b", "working")], "เสร็จ 1", "1 done");
+  await says([job("a", "working"), job("b", "working")], "", "");
+  await says([job("a", "sleeping"), job("b", "working")], "เสร็จ 1", "1 done");
+  hidden = false; document.dispatchEvent(new Event("visibilitychange")); await wait(100); await says(people, "", "");
+  await says([job("a", "working"), job("b", "working")], "", ""); await says([job("a", "sleeping"), job("b", "working")], "", ""); // finished in view
+  people = []; await poll();
   people = [job("b", "waiting")]; setDay(2027, 0, 1, 9);
   await poll(); await silent("the waiting job first");
   skip += 13000; await see("New Year, with a job waiting", ["สวัสดีปีใหม่น้า ปีนี้ก็อยู่ด้วยกันอีกนะ", "Happy New Year! Let's stay together this year, too"], "wait", true);

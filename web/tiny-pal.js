@@ -37,8 +37,10 @@ const palIntro = () => palOwn() ? tr(`เราคือ ${PAL} ชื่อ${pa
   : tr(`เราชื่อ ${PAL} ย่อจาก Personal Agent Lookout`, `I'm ${PAL}, short for Personal Agent Lookout.`);
 // on December 25: light snow around the character, and a tab with its own icon and words
 const isChristmas = (d = new Date()) => d.getMonth() === 11 && d.getDate() === 25;
-const tabName = base => (base === PAL && isChristmas() ? tr("เมอร์รี่คริสต์มาส · ", "Merry Christmas · ") : "") + base.replace(PAL, palName()); // the wish first: a narrow tab cuts the end
-window.tinyPalTabName = tabName; // voice.js puts the count of waiting jobs in front
+// the tab: the name first, then what is up in a few words (voice.js), or the wish of the day on the main page
+let tabSays = "";
+const tabName = base => `${base.replace(PAL, palName())} ${tabSays || (base === PAL && isChristmas() ? tr("เมอร์รี่คริสต์มาส", "Merry Christmas") : "")}`.trim();
+window.tinyPalTab = says => { tabSays = says; applyName(); };
 function dressTab() { // checked every second, so a page left open changes at midnight
   const icon = document.querySelector('link[rel="icon"]'), file = isChristmas() ? "favicon-christmas.svg" : "favicon.svg";
   if (!icon || icon.getAttribute("href").endsWith(`/${file}`)) return;
@@ -51,7 +53,7 @@ function applyName() {
   document.querySelectorAll("[data-pal-name]").forEach(el => { el.textContent = n; });
   const t = document.querySelector("title");
   if (t && !t.dataset.base) t.dataset.base = t.textContent;
-  if (t) document.title = document.title.replace(/^(\(\d+\) )?.*$/, (_, c) => (c || "") + tabName(t.dataset.base));
+  if (t) document.title = tabName(t.dataset.base);
 }
 window.palName = palName;
 window.tinyPalApplyName = applyName;

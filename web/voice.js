@@ -326,13 +326,20 @@
     return true;
   }
 
-  // ---- tab title counts what needs a person; a popup when this page is not in view ----
-  const baseTitle = () => (t => t && window.tinyPalTabName(t))(document.querySelector("title")?.dataset.base) || document.title.replace(/^\(\d+\) /, "");
+  // ---- the tab says the most urgent thing in words; a popup when this page is not in view ----
   function clashWho(c) { return c.names.length > 2 ? tr(`${c.names.length} งาน`, `${c.names.length} jobs`) : c.names.join(tr(" กับ ", " and ")); }
+  const unseen = new Set(); // jobs that finished while nobody could see this page
+  const inView = () => !document.hidden || window.tinyPalFloating;
   function tabTitle(v) {
-    const n = v.sessions.filter(s => s.st === "waiting" || s.stuck || s.failed || s.full).length + (v.conflicts || []).length;
-    document.title = n ? `(${n}) ${baseTitle()}` : baseTitle();
+    const now = new Map(v.sessions.map(s => [s.key, s.st]));
+    if (prev) for (const s of v.sessions) if (s.st === "done" && s.fresh && prev.get(s.key)?.st !== "done") unseen.add(s.key);
+    for (const k of unseen) if (inView() || !["done", "sleeping"].includes(now.get(k))) unseen.delete(k);
+    const waits = v.sessions.filter(s => s.st === "waiting").length, done = unseen.size;
+    const look = v.sessions.filter(s => s.st !== "waiting" && (s.stuck || s.failed || s.full)).length + (v.conflicts || []).length;
+    window.tinyPalTab(waits ? tr(`รอคน ${waits}`, `${waits} need${waits > 1 ? "" : "s"} you`) : look ? tr(`น่าไปดู ${look}`, `${look} need${look > 1 ? "" : "s"} a look`)
+      : done ? tr(`เสร็จ ${done}`, `${done} done`) : "");
   }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && unseen.size) { unseen.clear(); window.tinyPalPoll(); } });
   function popup(what, s) {
     notify(`${s.name}${tr(" ", ": ")}${inLine(what)}`, s.task ? doing(s.task) : tr("กดเพื่อเปิดงาน", "Click to open the job"), s.key, () => goTo(s.key, () => {}));
   }
