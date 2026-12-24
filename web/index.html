@@ -150,6 +150,8 @@
   .tl-track i[data-key] { cursor: pointer; }
   .tl-track i[data-key]:hover { opacity: 1; outline: 1px solid #fff; }
   .tl-rows { display: contents; }
+  .tl.sliding { overflow: hidden; align-content: start; grid-auto-rows: max-content; }
+  .tl.sliding > :nth-last-child(-n+2) { position: sticky; bottom: 0; z-index: 1; align-self: stretch; background: #080D1C; } /* the hours stay at the bottom edge */
   .tl-tools { display: inline-flex; align-items: center; gap: 10px; }
   .tl-more { font: inherit; font-size: 12.5px; color: var(--cyan); background: none; border: 1px solid var(--line); padding: 1px 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
   .tl-more[hidden] { display: none; }
@@ -421,7 +423,16 @@ function drawTimeline() {
   more.innerHTML = tlAll ? `${tr("ย่อ", "Show less")} ${icon("up")}` : `${tr(`อีก ${hidden} โปรเจค`, `${hidden} more`)} ${icon("down")}`;
   more.setAttribute("aria-expanded", String(tlAll));
 }
-$("tlMore").onclick = () => { tlAll = !tlAll; try { localStorage.setItem("tinyPal.timelineAll", tlAll ? "1" : "0"); } catch {} drawTimeline(); };
+$("tlMore").onclick = () => { tlAll = !tlAll; try { localStorage.setItem("tinyPal.timelineAll", tlAll ? "1" : "0"); } catch {} const from = $("timeline").offsetHeight; drawTimeline(); slideTimeline(from); };
+// the rows slide out from above the hours, and back in
+function slideTimeline(from) {
+  const box = $("timeline"), to = box.offsetHeight;
+  if (reduce || from === to) return;
+  box.getAnimations().forEach(a => a.cancel());
+  box.classList.add("sliding");
+  const slide = box.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 380, easing: "cubic-bezier(.3, 0, .2, 1)" });
+  slide.onfinish = () => box.classList.remove("sliding");
+}
 // a bar of a job that is still open opens the same card as its orb
 $("timeline").addEventListener("click", e => {
   const i = e.target.closest("i[data-key]");

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat answer check</title>
+<!-- A pressed question shows at once, dots move, then the answer types out, also with the sound off. Another press shows the first answer whole. Run by test_chat.py; ?reduce is a visitor who asked for less motion. -->
+</head>
+<body>
+<pre id="out">running...</pre>
+<span data-voice></span>
+<script>
+localStorage.clear();
+localStorage.setItem("tinyPal.voice", JSON.stringify({ on: false }));
+const still = location.search === "?reduce", real = matchMedia.bind(window);
+window.matchMedia = q => /reduced-motion: reduce/.test(q) ? { matches: still, addEventListener() {} } : real(q);
+window.tinyPalSaved = { lang: "th", character: "nebula", met: true };
+window.fetch = () => Promise.reject(new Error("no server"));
+</script>
+<script src="../web/lang.js"></script>
+<script src="../web/bodies.js"></script>
+<script src="../web/tiny-pal.js"></script>
+<script src="../web/qa.js"></script>
+<script src="../web/voice.js"></script>
+<script>
+const bad = [], out = document.getElementById("out"), wait = ms => new Promise(r => setTimeout(r, ms));
+const same = (what, got, want) => { if (got !== want) bad.push(`${what}: got "${got}", want "${want}"`); };
+const ONE = "ที่นี่มีน้ำอยู่ในแก้วใบใหญ่ <b>สองใบ</b>", TWO = "คำตอบที่สอง";
+const log = document.querySelector(".chat-log"), li = n => log.children[n];
+const seen = e => { const c = e.cloneNode(true); c.querySelector(".to-come")?.remove(); return c.textContent; };
+(async () => {
+  const picks = [...document.querySelectorAll(".chat-tabs button")].at(-1); picks.click();
+  const [a, b] = document.querySelectorAll(".chat-picks button");
+  tinyPalQA.answer = async item => [item.q === a.textContent ? ONE : TWO, "done"];
+  a.click(); await wait(60);
+  if (still) { same("whole at once", seen(li(2)), ONE); same("no dots", !!log.querySelector(".dots"), false); return; }
+  same("the question is up", li(1).textContent, a.textContent); same("dots", !!li(2).querySelector(".dots"), true); same("busy", log.getAttribute("aria-busy"), "true");
+  await wait(900);
+  const part = seen(li(2)), size = li(2).offsetWidth;
+  if (!(part.length > 0 && part.length < ONE.length && ONE.startsWith(part))) bad.push(`typing: got "${part}"`);
+  same("the bubble holds all of it", li(2).textContent, ONE);
+  b.click(); await wait(60);
+  same("the first one is whole after a second press", seen(li(2)), ONE); same("its size stayed", li(2).offsetWidth, size); same("dots on the second", !!li(4).querySelector(".dots"), true);
+  await wait(2300);
+  same("second", li(4).innerHTML, TWO); same("not busy", log.getAttribute("aria-busy"), "false"); same("messages", log.children.length, 5);
+  a.click(); b.click(); a.click(); await wait(2300); // three quick presses: every answer is there, in order
+  same("quick presses", [...log.querySelectorAll(".a")].slice(3).map(seen).join("|"), [ONE, TWO, ONE].join("|"));
+})().catch(e => bad.push(String(e))).finally(() => { out.textContent = (bad.join("\n") || "CHAT-OK") + "\nEND"; });
+</script>
+</body>
+</html>

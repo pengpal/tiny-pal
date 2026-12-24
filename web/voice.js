@@ -302,20 +302,55 @@
   };
 
   // ---- chat: press a question, the answer comes from the data already on this machine (qa.js) ----
-  const log = []; // questions and answers since the page opened, oldest first
+  // The question shows at once, three dots move for a moment, then the answer types out along with the voice
+  const log = []; // questions and answers since the page opened, oldest first; the one being answered also has step: "dots", or how much of parts shows
+  const THINK = 550; // ms
+  const letters = t => window.Intl?.Segmenter ? Array.from(new Intl.Segmenter(LANG, { granularity: "grapheme" }).segment(t), x => x.segment) : [...t]; // a Thai vowel stays on its letter
+  let answering = null, answerT = 0;
+  // the part still to come is there but unseen, so the bubble keeps its size while it types
+  const answerHTML = x => x.step === "dots" ? `<span class="dots"><i></i><i></i><i></i></span>`
+    : x.step === undefined ? esc(x.a) : `${esc(x.parts.slice(0, x.step).join(""))}<span class="to-come">${esc(x.parts.slice(x.step).join(""))}</span>`;
   function drawLog() {
     document.querySelectorAll(".chat-log").forEach(ul => {
       const hello = `<li class="a">${tr("อยากรู้อะไร กดเลือกคำถามข้างล่างได้เลย", "What would you like to know? Pick a question below")}</li>`;
-      ul.innerHTML = hello + log.map(x => `<li class="q">${esc(x.q)}</li><li class="a">${esc(x.a)}</li>`).join("");
+      ul.setAttribute("aria-busy", String(!!answering)); // a screen reader waits for the whole answer
+      ul.innerHTML = hello + log.map(x => `<li class="q${x === answering && x.step === "dots" ? " new" : ""}">${esc(x.q)}</li><li class="a">${answerHTML(x)}</li>`).join("");
       ul.scrollTop = ul.scrollHeight;
     });
   }
+  // show the whole answer now: it is typed out, or another question was pressed
+  function finishAnswer() {
+    clearTimeout(answerT);
+    if (!answering) return;
+    delete answering.step; answering = null; drawLog();
+  }
+  function typeAnswer(x, ms) {
+    const from = performance.now();
+    x.parts = letters(x.a); x.step = 0; drawLog();
+    const tick = () => {
+      x.step = Math.ceil(x.parts.length * Math.min(1, (performance.now() - from) / ms));
+      if (x.step >= x.parts.length) return finishAnswer();
+      document.querySelectorAll(".chat-log > li:last-child").forEach(li => { li.innerHTML = answerHTML(x); });
+      answerT = setTimeout(tick, 33);
+    };
+    tick();
+  }
   async function ask(item) {
-    const win = window.tinyPalLive || document.querySelector(".win");
-    const [text, mood] = await window.tinyPalQA.answer(item);
-    log.push({ q: item.q, a: text }); if (log.length > 30) log.shift(); drawLog();
+    const win = window.tinyPalLive || document.querySelector(".win"), from = performance.now();
     unlock();
-    speak(win, text, mood, { bubble: false }); // read in the chat; the bubble keeps telling about the jobs
+    finishAnswer();
+    const x = { q: item.q, a: "" };
+    log.push(x); if (log.length > 30) log.shift();
+    if (!reduce) { answering = x; x.step = "dots"; drawLog(); }
+    const [text, mood] = await window.tinyPalQA.answer(item);
+    x.a = text;
+    const say = () => speak(win, text, mood, { bubble: false }); // read in the chat; the bubble keeps telling about the jobs
+    if (reduce) { drawLog(); return say(); }
+    if (answering !== x) return drawLog(); // another question was pressed meanwhile: that one is spoken
+    answerT = setTimeout(() => {
+      say();
+      typeAnswer(x, syllables(text) * (MOOD[mood] || MOOD.work).gap * palVoice().pace * 1000); // as long as the voice takes, also with the sound off
+    }, Math.max(0, THINK - (performance.now() - from)));
   }
 
   // ---- settings: the speaker, and a small panel (name, volume, breaks, pop-up) wherever the page puts [data-voice] ----

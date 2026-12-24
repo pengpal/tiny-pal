@@ -362,6 +362,12 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
 .chat-log .a { align-self: flex-start; background: rgba(0, 229, 255, .1); border-left: 2px solid var(--cyan); }
 .chat-log .q { align-self: flex-end; background: #1B2B4B; color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
 .chat-log .q + .a { margin-bottom: 6px; }
+.chat-log .to-come { opacity: 0; }
+.chat-log .dots { display: inline-flex; align-items: center; gap: 5px; height: 1.5em; }
+.chat-log .dots i { width: 6px; height: 6px; background: var(--cyan); animation: chatDot .9s ease-in-out infinite; }
+.chat-log .dots i:nth-child(2) { animation-delay: .15s; } .chat-log .dots i:nth-child(3) { animation-delay: .3s; }
+.chat-log .q.new { animation: chatIn .18s ease-out; }
+@keyframes chatDot { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-4px); } }
 .chat-tabs { flex: none; display: flex; border-bottom: 1px solid rgba(0, 229, 255, .3); }
 .chat-tabs button { flex: 1 1 auto; padding: 7px 4px; font: 13px "Anuphan", sans-serif; color: #9FC4D6; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
 .chat-tabs button:hover { color: #fff; }
