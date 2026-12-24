@@ -173,7 +173,7 @@
       events.slice(0, 2).forEach(([t, m]) => speak(live, t, m, { signal: true }));
       return;
     }
-    if (welcomeBack(v)) return;
+    if (welcomeBack(v) || specialDay(v)) return;
     if (late(live) || rest(live) || stretch(live)) return;
     morning(v, live); // again here: on the first look the audio may not have started yet
     diaryDone(live);
@@ -200,13 +200,37 @@
       `While you were away: ${[a.done && `${nOf(a.done, "job")} finished`, n && `${n} need${n > 1 ? "" : "s"} ${ask ? "a reply" : "you"}`, cut && `${cut} cut off`, calm && "none waiting"].filter(Boolean).map(whole).join(", ")}`);
     welcomeBack.id = a.id;
     try { localStorage.setItem(KEY + ".away", a.id); } catch {}
+    sayInPlace(text, n ? "wait" : cut ? "stuck" : "done");
+    return true;
+  }
+  // a line that takes the place of the status for a while, with or without sound
+  function sayInPlace(text, mood, face) {
     welcomeUntil = Date.now() + WELCOME_MS;
-    const mood = n ? "wait" : cut ? "stuck" : "done";
     (window.tinyPalTimerHost || window).setTimeout(() => { // after the paint this look belongs to
-      if (!window.tinyPalWelcome(text, WELCOME_MS)) return;
+      if (!window.tinyPalWelcome(text, WELCOME_MS, face)) return;
       const win = window.tinyPalLive;
       if (cfg.on && ready()) speak(win, text, mood); else animate(win, text, syllables(text), MOOD[mood].gap, 0, true);
     }, 0);
+  }
+
+  // Christmas, New Year (days in bodies.js): one line in the character's own words, the first time it is seen that day.
+  // A job that waits for a person is told first, for WAIT_FIRST_MS
+  const WAIT_FIRST_MS = 12000;
+  let waitTold = 0;
+  function specialDay(v) {
+    const d = new Date(), two = n => String(n).padStart(2, "0"), id = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+    const text = palVoice().days[id.slice(5)];
+    if (!text || specialDay.id === id || (document.hidden && !window.tinyPalFloating)) return false;
+    try { if (localStorage.getItem(KEY + ".day") === id) return false; } catch {}
+    if (!window.tinyPalCanWelcome()) return false; // something else is being said: on a later look
+    if (v.sessions.some(s => s.st === "waiting")) {
+      waitTold ||= Date.now();
+      if (Date.now() - waitTold < WAIT_FIRST_MS) return false;
+    }
+    specialDay.id = id;
+    waitTold = 0;
+    try { localStorage.setItem(KEY + ".day", id); } catch {}
+    sayInPlace(text, "done", "proud"); // a happy wish, also on a quiet morning when the mood is lonely
     return true;
   }
 

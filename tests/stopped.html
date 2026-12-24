@@ -46,7 +46,7 @@ try {
     said.push(c.mood.name, c.mood.why);
     for (const x of window.tinyPalQA.LIST) said.push(x.q, x.a(c)[0]);
   }
-  for (const c of window.tinyPalBodies.CHARACTERS) said.push(c.name, c.kind, c.trait, ...c.says, ...Object.values(c.voice).map(v => typeof v === "function" ? v("Shop", "x") : `${v}`));
+  for (const c of window.tinyPalBodies.CHARACTERS) said.push(c.name, c.kind, c.trait, ...c.says, ...Object.values(c.voice).flatMap(v => typeof v === "object" ? Object.values(v) : [v]).map(v => typeof v === "function" ? v("Shop", "x") : `${v}`));
   said.push(TESTED_WITH, INTRO(), ...Object.values(SAY), ...Object.values(SHORT), ...Object.values(VERB), ...Object.values(UPDATE_WHY).map(f => f("x")));
   if (asked === "en") said.filter(t => /[ก-๙]/.test(t)).forEach(t => bad.push(`Thai in English: ${t}`));
   said.filter(t => /undefined|NaN|\[object/.test(t)).forEach(t => bad.push(`broken: ${t}`));
