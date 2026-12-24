@@ -14,7 +14,7 @@ const DIARY_ON = !!window.tinyPalDiaryOn; // the switch is DIARY_ON in server.py
 
 // where tiny-pal has been tried: written once here, shown by the guide and the chat
 // (README.md and INSTALL.md say it in their own words and are updated by hand)
-const TESTED_WITH = tr("ลองแล้วบน Mac กับ Claude Code ใน T3 Code และในแท็บ Code ของแอป Claude (Desktop) · ยังไม่ได้ลอง ไม่รับรองว่าใช้ได้: Claude Code ใน terminal, Windows, Linux, VS Code, JetBrains, แอปอื่นอย่าง Orca, หน้าต่างลอยใน Edge, สถานะรอกดอนุญาตจากคำขอจริง และปุ่มอัปเดตกับ release จริง ใครใช้อยู่ช่วยลองแล้วบอกผลที่ Issues ได้เลย · เห็นเฉพาะ Claude Code ในเครื่องนี้ แชทธรรมดาในแอป Claude, Claude Code บนเว็บ (claude.ai/code) และ AI ตัวอื่น เช่น Codex หรือ Cursor จะไม่ขึ้น",
+const TESTED_WITH = tr("ลองแล้วบน Mac กับ Claude Code ใน T3 Code และในแท็บ Code ของแอป Claude (Desktop) · ยังไม่ได้ลอง ไม่รับรองว่าใช้ได้: Claude Code ใน terminal, Windows, Linux, VS Code, JetBrains, แอปอื่นอย่าง Orca, จอลอยใน Edge, สถานะรอกดอนุญาตจากคำขอจริง และปุ่มอัปเดตกับ release จริง ใครใช้อยู่ช่วยลองแล้วบอกผลที่ Issues ได้เลย · เห็นเฉพาะ Claude Code ในเครื่องนี้ แชทธรรมดาในแอป Claude, Claude Code บนเว็บ (claude.ai/code) และ AI ตัวอื่น เช่น Codex หรือ Cursor จะไม่ขึ้น",
   "Tried on a Mac with Claude Code in T3 Code and in the Code tab of the Claude desktop app. Not tried yet, so it may not work: Claude Code in the terminal, Windows, Linux, VS Code, JetBrains, other apps such as Orca, the floating window in Edge, the \"Needs permission\" status with a real request, and the update button with a real release. If you use one of these, please tell us how it went in Issues. Only Claude Code on this machine shows up here: not regular chats in the Claude app, Claude Code on the web (claude.ai/code), or other AI agents such as Codex or Cursor.");
 document.querySelectorAll("[data-fill='tested']").forEach(el => { el.textContent = TESTED_WITH; });
 
@@ -293,15 +293,15 @@ const taskHTML = task => {
 const taskText = task => { const [v, rest] = taskParts(task); return v ? `${v} ${rest}`.trim() : rest; };
 // where a job was opened, as the logs name it, in words
 const appName = a => ({ cli: "terminal", "t3-code": "T3 Code", "claude-desktop": tr("แอป Claude", "Claude app") }[a] || (/vscode/.test(a || "") ? "VS Code" : a || ""));
-const goLabel = s => seenAs(s) === "trouble" ? tr("ไปดู", "View") : s.st !== "waiting" ? tr("เปิดงาน", "Open") : s.wf === "approval" ? tr("ไปอนุญาต", "Allow") : tr("ไปตอบ", "Reply");
+const goLabel = s => seenAs(s) === "trouble" ? tr("ไปดู", "View") : s.st !== "waiting" ? tr("เปิดงาน", "Open") : s.wf === "approval" ? tr("ไปอนุญาต", "Open to allow") : tr("ไปตอบ", "Open to reply");
 const kTok = n => n < 1e3 ? `${n}` : n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}K`; // 88K, 400K, 1M
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // bottom strip: what the character is busy with in words, then a count per state with its shape mark
 // (the small window keeps only the counts, and names the most urgent one)
-const STRIP = { wait: s => s?.wf === "approval" ? tr("รออนุญาต", "Needs permission") : tr("รอคนตอบ", "Needs a reply"), done: () => SAY.done, work: () => SAY.working, sleep: () => tr("พักอยู่", "Resting"), trouble: () => SAY.trouble };
+const STRIP = { wait: s => s?.wf === "approval" ? tr("รอกดอนุญาต", "Needs permission") : tr("รอตอบ", "Needs a reply"), done: () => SAY.done, work: () => SAY.working, sleep: () => tr("พักอยู่", "Resting"), trouble: () => SAY.trouble };
 const SHORT = tr({ waiting: "รอตอบ", done: "เสร็จ", working: "ทำอยู่", sleeping: "พัก", trouble: "น่าไปดู" },
-  { waiting: "Reply", done: "Done", working: "Working", sleeping: "Resting", trouble: "Look" });
+  { waiting: "Waiting", done: "Done", working: "Working", sleeping: "Resting", trouble: "Needs a look" });
 function paintStrip(win, sessions) {
   const hud = win.querySelector(".hud");
   if (!hud) return;
@@ -331,7 +331,7 @@ function paintSide(win, sessions) {
   // nothing busy: list the resting jobs instead of leaving the panel empty
   const shown = busy.length ? busy : resting;
   side.innerHTML = `<h3>${busy.length ? tr("งานที่เปิดอยู่", "Open jobs") : tr("พักอยู่ทั้งหมด", "All resting")}<span>${tr(`${sessions.length} งาน`, nOf(sessions.length, "job"))}</span></h3>`
-    + (shown.length ? `<ul>${shown.slice(0, MAX).map(row).join("")}</ul>${shown.length > MAX ? `<div class="more">${tr(`อีก ${shown.length - MAX} งาน`, `${shown.length - MAX} more`)}</div>` : ""}` : `<div class="more none">${tr("ไม่มีงานเปิดอยู่", "No open jobs")}</div>`)
+    + (shown.length ? `<ul>${shown.slice(0, MAX).map(row).join("")}</ul>${shown.length > MAX ? `<div class="more">${tr(`อีก ${shown.length - MAX} งาน`, `${shown.length - MAX} more`)}</div>` : ""}` : `<div class="more none">${tr("ไม่มีงานเปิดอยู่ เปิด Claude Code แล้วงานจะขึ้นที่นี่", "No open jobs. Start Claude Code and your jobs show up here")}</div>`)
     + (busy.length && resting.length ? `<div class="rest">${mark("sleeping")} ${tr(`พัก ${resting.length} งาน`, `${resting.length} resting`)}</div>` : "");
   markOpenRow(win);
 }
@@ -529,6 +529,8 @@ function troubleOf(p, conflicts) {
   return tr(`แก้ ${c.file} ชนกับ${many > 1 ? `อีก ${many} งาน` : ` ${other}`}`, `Editing ${c.file} at the same time as ${many > 1 ? `${many} other jobs` : other}`);
 }
 
+// nothing going on: a character that praises the day says something else while the day has had no work
+const restLine = V => V.restNew && today && !today.wall ? V.restNew : V.rest;
 function liveView(people, conflicts = []) {
   const now = Date.now();
   people.forEach(p => {
@@ -552,20 +554,20 @@ function liveView(people, conflicts = []) {
   const subs = list.reduce((n, p) => n + p.subs, 0);
   const state = !main || oldDone ? "sleep" : { waiting: "wait", trouble: "trouble", done: "done", working: "work", sleeping: "sleep" }[seenAs(main)];
   const V = palVoice();
-  const say = !main ? V.rest : {
+  const say = !main ? restLine(V) : {
     wait: V.wait(main.name, inLine(sayOf(main))),
     trouble: `${main.name}${tr(" ", ": ")}${inLine(main.trouble)}`,
     done: V.done(main.name),
     work: working > 1 ? tr(`ทำอยู่ ${working} งาน${subs ? ` มีตัวช่วยอีก ${subs} ตัว` : ""}`, `Working on ${working} jobs${subs ? ` with ${nOf(subs, "helper")}` : ""}`)
       : `${main.name}${subs ? tr(` เรียกตัวช่วยมา ${subs} ตัว`, ` called in ${nOf(subs, "helper")}`) : ""}`,
-    sleep: oldDone ? V.restAfter(main.name) : V.rest,
+    sleep: oldDone ? V.restAfter(main.name) : restLine(V),
   }[state];
   const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, failed, trouble, fresh, ctx, full, tok, win, at, atp, age, model }) => ({ name, st, subs, key, task, app, wf, stuck, failed, trouble, fresh, ctx, full, tok, win, at, atp, age, model }));
   return {
     state, sessions, leadKey: main ? main.key : "", waitKey: main && main.st === "waiting" ? main.key : "",
     mood: moodOf(sessions, conflicts),
     sig: JSON.stringify([state, say, state === "work" ? "" : main?.key, moodOf(sessions, conflicts).key, sessions.map(o => [o.name, seenAs(o), o.subs, o.key, o.wf])]),
-    html: `<div class="bubble"><span class="txt">${esc(say)}</span>${state === "wait" || state === "trouble" ? `<button type="button" data-key="${esc(main.key)}">${goLabel(main)}</button>` : ""}</div>
+    html: `<div class="bubble"><span class="txt">${esc(say)}</span>${state === "wait" || state === "trouble" ? `<button type="button" data-key="${esc(main.key)}">${goLabel(main).replace(/^Open( to \w+)$/, 'Open<span class="wide">$1</span>')}</button>` : ""}</div>
       <div class="stage">${state === "wait" ? '<div class="ring"></div><div class="ring r2"></div>' : ""}${state === "done" ? '<svg class="layer fx" width="1" height="1"></svg>' : ""}${state === "sleep" ? '<span class="z">z</span><span class="z b">z</span><span class="z c">Z</span>' : ""}<div class="body"></div></div>
       <div class="hud"></div>`,
   };
@@ -682,7 +684,7 @@ async function poll() {
   } catch {
     lastCity = null;
     const v = liveView([]);
-    paintLive({ ...v, sig: failed ? "unread" : "offline", html: v.html.replace(esc(palVoice().rest), failed ? tr("อ่านข้อมูลงานไม่ได้ เปิด server ใหม่ ถ้ายังเป็นอยู่แจ้งที่ Issues", "Can't read the jobs. Restart the server. If it keeps happening, tell us in Issues")
+    paintLive({ ...v, sig: failed ? "unread" : "offline", html: v.html.replace(esc(restLine(palVoice())), failed ? tr("อ่านข้อมูลงานไม่ได้ เปิด server ใหม่ ถ้ายังเป็นอยู่แจ้งที่ Issues", "Can't read the jobs. Restart the server. If it keeps happening, tell us in Issues")
       : tr("ต่อ server ไม่ได้ รัน python3 server.py ก่อน", "Can't reach the server. Run python3 server.py first")) });
     return;
   }
@@ -703,23 +705,24 @@ async function poll() {
   } catch (e) {
     console.error("tiny-pal: drawing failed", e);
     const txt = live?.querySelector(".bubble .txt");
-    if (txt) txt.textContent = `${tr("แสดงผลไม่ได้", "Can't show this")} (${e?.name || "Error"}: ${String(e?.message || e).slice(0, 80)})`;
+    if (txt) txt.textContent = `${tr("แสดงผลไม่ได้", "Can't show this")} (${e?.name || "Error"}: ${String(e?.message || e).slice(0, 80)}) ${tr("ลองรีเฟรชหน้า", "Reload the page")}`;
   }
 }
 // ---- newer release on GitHub (server.py checks once an hour; config "update") ----
 // why an update was skipped or failed (updater.py _why)
+const BY_HAND = () => tr(" ดูวิธีอัปเดตเองใน README", ". See \"update by hand\" in the README");
 const UPDATE_WHY = {
   "no-clone": () => tr("ติดตั้งแบบไม่ได้ใช้ git clone อัปเดตเองไม่ได้", "Not installed with git clone, so it can't update itself"),
-  "no-git": w => tr("เรียก git ไม่ได้", "Can't run git") + (w ? `: ${w}` : ""),
+  "no-git": w => tr("เรียก git ไม่ได้", "Can't run git") + (w ? ` (${w})` : "") + BY_HAND(),
   branch: w => tr(`เครื่องนี้อยู่บน branch ${w} ข้ามการอัปเดต`, `Skipped: this copy is on branch ${w}`),
   edits: () => tr("มีไฟล์ที่แก้ค้างในเครื่อง ข้ามการอัปเดตเพื่อไม่ทับงาน", "Skipped, so files edited here are not overwritten"),
-  check: w => tr(`เช็กรุ่นใหม่ไม่ได้ (${w})`, `Can't check for a new version (${w})`),
+  check: w => tr(`เช็กรุ่นใหม่ไม่ได้ (${w}) จะลองใหม่เองใน 1 ชั่วโมง`, `Can't check for a new version (${w}). It tries again in an hour`),
   tag: () => tr("รุ่นไม่ถูกต้อง", "Not a valid version"),
-  fetch: w => tr(`ดึงรุ่นใหม่ไม่ได้: ${w}`, `Can't download the new version: ${w}`),
-  checkout: w => tr(`เปลี่ยนรุ่นไม่ได้: ${w}`, `Can't switch to the new version: ${w}`),
+  fetch: w => tr("ดึงรุ่นใหม่ไม่ได้", "Can't download the new version") + (w ? ` (${w})` : "") + BY_HAND(),
+  checkout: w => tr("เปลี่ยนรุ่นไม่ได้", "Can't switch to the new version") + (w ? ` (${w})` : "") + BY_HAND(),
   none: () => tr("ไม่มีรุ่นใหม่ให้อัปเดต", "There is no new version"),
 };
-const updateWhy = n => UPDATE_WHY[n?.why]?.(n.what || "") || tr("อัปเดตไม่สำเร็จ", "The update failed");
+const updateWhy = n => UPDATE_WHY[n?.why]?.(n.what || "") || tr("อัปเดตไม่สำเร็จ", "The update failed") + BY_HAND();
 let updateBox = null, updating = false;
 function showUpdate(u) {
   window.onPalUpdate?.(u?.mode); // the settings (voice.js)
@@ -749,7 +752,7 @@ async function runUpdate(tag) {
   try {
     const r = await (await fetch("/update", { method: "POST", headers: { "Content-Type": "application/json", "X-Tiny-Pal": "1" }, body: JSON.stringify({ tag }) })).json();
     if (!r.ok) { msg(updateWhy(r.error)); setTimeout(() => { updating = false; updateBox.dataset.sig = ""; }, 8000); return; }
-  } catch { msg(tr("ต่อ server ไม่ได้", "Can't reach the server")); updating = false; return; }
+  } catch { msg(tr("ต่อ server ไม่ได้ รัน python3 server.py ก่อน", "Can't reach the server. Run python3 server.py first")); updating = false; return; }
   // the server restarts on the new code: wait for it, then load the new pages
   for (let i = 0; i < 30; i++) {
     await new Promise(r => setTimeout(r, 1000));
@@ -793,7 +796,7 @@ function meet() {
   meetCard = document.createElement("div");
   meetCard.className = "meet";
   meetCard.innerHTML = `<div class="meet-who"></div>
-    <div class="meet-btns"><button type="button" data-m="keep">${tr("อยู่ด้วยกัน", "Keep")}</button><button type="button" data-m="again">${tr("สุ่มใหม่", "Pick another")}</button><button type="button" data-m="name">${tr("ตั้งชื่อ", "Name it")}</button></div>
+    <div class="meet-btns"><button type="button" data-m="keep">${tr("อยู่ด้วยกัน", "Keep")}</button><button type="button" data-m="again">${tr("สุ่มตัวใหม่", "Pick another")}</button><button type="button" data-m="name">${tr("ตั้งชื่อ", "Name it")}</button></div>
     <p class="meet-tip">${tr("แตะจอหนึ่งครั้งจะมีเสียง กดปุ่มคุยเพื่อถามเรื่องงานในเครื่องนี้", "Click the page once to turn on sound. Click the chat button to ask about your jobs")}</p>`;
   meetCard.addEventListener("click", e => {
     e.stopPropagation(); // not a tap on the character

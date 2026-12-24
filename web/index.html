@@ -305,7 +305,7 @@ window.onLive = (_people, detail) => {
       <small>${p.subs ? `<span class="sub" data-tip="${tr(`ตัวช่วย ${p.subs} ตัว`, nOf(p.subs, "helper"))}">${icon("agent")}${p.subs}</span>` : ""}${p.full ? `<span class="sub" data-tip="${tr("ความจำใช้ไป", "Context used:")} ${p.atp}%">${p.atp}%</span>` : ""}</small>
       <span class="task">${p.task ? taskHTML(p.task) : "-"}</span></li>`; };
   const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${esc(p.name)}</b><small></small></li>`;
-  $("jobs").innerHTML = !list.length ? `<p class="empty">${tr("ไม่มีงานเปิดอยู่", "No open jobs")}</p>`
+  $("jobs").innerHTML = !list.length ? `<p class="empty">${tr("ไม่มีงานเปิดอยู่ เปิด Claude Code แล้วงานจะขึ้นที่นี่", "No open jobs. Start Claude Code and your jobs show up here")}</p>`
     : busy.map(row).join("") + (rest.length ? `<li class="rest-head">${SAY.sleeping} ${rest.length}</li>` + rest.map(restRow).join("") : "");
   const waits = list.filter(p => p.st === "waiting").sort((a, b) => b.age - a.age), clash = window.tinyPalConflicts || [], stuck = list.filter(p => (p.stuck || p.failed) && p.st !== "waiting"), full = list.filter(p => p.full);
   const config = window.tinyPalConfig || [];

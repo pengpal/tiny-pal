@@ -149,13 +149,13 @@ It shows the file Claude is reading, celebrates when a job is done, and talks wh
 
 ### What the colors mean
 
-Each orb circling the character is one job. The character takes the color of the job that needs you most.
+Each light circling the character is one job. The character takes the color of the job that needs you most.
 
 | State | Orb | Character | What it means |
 |---|---|---|---|
 | Working | Green | Blue | Claude is busy |
-| Needs you | Orange | Orange | Waiting for an answer or a permission click |
-| Worth a look | Orange | Orange | A job was cut off by an error such as a usage limit, a tool has run for over 10 minutes, or two jobs edited the same file |
+| Waiting | Orange | Orange | Waiting for an answer or a permission click |
+| Needs a look | Orange | Orange | A job was cut off by an error such as a usage limit, a tool has run for over 10 minutes, or two jobs edited the same file |
 | Just finished | Yellow | Yellow | The turn ended |
 | Resting | Purple | Purple | Open, with nothing to do |
 
@@ -193,7 +193,7 @@ cp config.example.json config.json
 | `update` | `"manual"` | `"manual"` shows a button, `"auto"` installs new versions by itself, `"off"` never checks. Also in the page's settings: change either one and the other follows, without a restart |
 | `context_warn` | `80` | Warn when this percentage of the context is used |
 | `context_windows` | none | Context size for the models you name, by the start of the name. tiny-pal already knows the usual sizes (1M or 200K), so set this only when one is wrong |
-| `background_dirs` | `["~/.claude-mem"]` | Folders whose jobs are background work: no orb, no alerts, not counted in today's time |
+| `background_dirs` | `["~/.claude-mem"]` | Folders whose jobs are background work: no light, no alerts, not counted in today's time |
 
 An example. Keep only the lines you want to change; the rest stay at their defaults.
 

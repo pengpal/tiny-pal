@@ -106,7 +106,7 @@ const QA = (() => {
       } },
     { cat: "jobs", q: tr("ตอนนี้งานเร่งไหม", "Is it busy right now?"), pri: () => 0,
       a: c => {
-        if (!c.pace) return [tr("ต้องเปิดหน้าตัวละครค้างไว้สักครู่ถึงจะรู้ว่าใช้เครื่องมือกี่ครั้งต่อนาที", "Keep this page open for a moment, so I can count the tool calls per minute"), "sleep"];
+        if (!c.pace) return [tr("ต้องเปิดหน้านี้ค้างไว้สักครู่ถึงจะรู้ว่าใช้เครื่องมือกี่ครั้งต่อนาที", "Keep this page open for a moment, so I can count the tool calls per minute"), "sleep"];
         const r = c.pace.rate;
         return [tr(`นาทีล่าสุด AI ใช้เครื่องมือ ${r} ครั้ง ${r >= 30 ? "เร่งมาก" : r >= 10 ? "กำลังขยัน" : r ? "เดินสบาย ๆ" : "ยังไม่ขยับ"}`, `${nOf(r, "tool call")} in the last minute. ${r >= 30 ? "Very busy" : r >= 10 ? "Working hard" : r ? "An easy pace" : "Nothing is moving"}`), r ? "work" : "sleep"];
       } },
@@ -114,7 +114,7 @@ const QA = (() => {
     // ---- today ----
     { cat: "today", q: tr("วันนี้ทำไปเท่าไร", "How much got done today?"), pri: () => 4,
       a: c => {
-        const d = c.today; if (!d) return [tr("ตอนนี้ดึงข้อมูลวันนี้ไม่ได้", "I can't get today's numbers right now"), "stuck"];
+        const d = c.today; if (!d) return [tr("ตอนนี้ดึงข้อมูลวันนี้ไม่ได้ อีกสักครู่ลองใหม่", "I can't get today's numbers right now. Try again in a moment"), "stuck"];
         if (!d.sessions?.length) return NONE_TODAY;
         return [tr(`วันนี้ AI ทำงาน ${mins(d.wall ?? d.active)} ${d.carried ? "ต่อจากเมื่อคืน" : `ตั้งแต่ ${d.first}`} มี ${d.sessions.length} งาน ใช้เครื่องมือ ${d.tools} ครั้ง ชั่วโมงที่ผ่านมาเสร็จ ${d.done_hour || 0} รอบ`, `AI has worked ${mins(d.wall ?? d.active)} today, ${d.carried ? "going on from last night" : `since ${d.first}`}. ${nOf(d.sessions.length, "job")}, ${nOf(d.tools, "tool call")}, ${nOf(d.done_hour || 0, "request")} finished in the past hour`), "done"];
       } },
@@ -198,7 +198,7 @@ const QA = (() => {
     { cat: "howto", q: tr("งานชนกันต้องทำไง", "Two jobs clash, what now?"), pri: c => c.conflicts.length ? 7 : 0,
       a: c => [tr(`${c.conflicts[0] ? `${c.conflicts[0].names.join(" กับ ")} แก้ ${c.conflicts[0].file} ` : ""}สองงานที่แก้ไฟล์เดียวกันอาจเขียนทับกัน ให้งานหนึ่งทำเสร็จก่อน หรือบอกอีกงานให้เว้นไฟล์นั้นไว้ แล้วเปิดไฟล์ดูว่าของทั้งสองงานยังอยู่ครบ`, `${c.conflicts[0] ? `${c.conflicts[0].names.join(" and ")} are editing ${c.conflicts[0].file}. ` : ""}Two jobs on the same file can overwrite each other. Let one finish first, or tell the other to leave that file alone, and then check that the work of both is still in the file`), c.conflicts.length ? "stuck" : "done"] },
     { cat: "howto", q: tr("รอกดอนุญาตต้องทำไง", "A job needs permission, what now?"), pri: c => waits(c).some(j => j.wf === "approval") ? 8 : 0,
-      a: c => { const ok = waits(c).filter(j => j.wf === "approval"); return [tr(`${ok[0] ? `ใน ${ok[0].name} ` : ""}Claude อยากรันคำสั่งหรือแก้ไฟล์ที่ต้องขออนุญาตก่อน กดลูกแสงแล้วกด \"ไปอนุญาต\" อ่านว่าจะทำอะไรแล้วเลือกยอมหรือไม่ยอม งานจะเดินต่อทันที`, `${ok[0] ? `${ok[0].name}: ` : ""}Claude wants to run a command or edit a file that needs your OK first. Click the light, then \"Allow\", read what it wants to do, and say yes or no. The job goes on right away`), ok.length ? "wait" : "done"]; } },
+      a: c => { const ok = waits(c).filter(j => j.wf === "approval"); return [tr(`${ok[0] ? `ใน ${ok[0].name} ` : ""}Claude อยากรันคำสั่งหรือแก้ไฟล์ที่ต้องขออนุญาตก่อน กดลูกแสงแล้วกด \"ไปอนุญาต\" อ่านว่าจะทำอะไรแล้วเลือกยอมหรือไม่ยอม งานจะเดินต่อทันที`, `${ok[0] ? `${ok[0].name}: ` : ""}Claude wants to run a command or edit a file that needs your OK first. Click the light, then \"Open to allow\", read what it wants to do, and say yes or no. The job goes on right away`), ok.length ? "wait" : "done"]; } },
 
     // ---- about P.A.L. ----
     { cat: "pal", q: tr(`${palName()} คืออะไร`, `What is ${palName()}?`), pri: () => 0,
@@ -217,7 +217,7 @@ const QA = (() => {
       a: () => [tr("วงบนแท่นแบ่งช่องละหนึ่งงาน สีตามสถานะ หมุนเร็วหรือช้าตามจำนวนครั้งที่ AI ใช้เครื่องมือในนาทีล่าสุด งานเร่งวงก็หมุนไว", "The ring has one part for each job, in its status color. It turns with the number of tool calls in the last minute, so when work is busy the ring is quick"), "done"] },
     { cat: "pal", q: tr("ตัวเลขข้างแท่นคืออะไร", "What are the numbers by the stage?"), pri: () => 0,
       a: () => [tr("ตัวเลขบนบอกว่ากำลังทำกี่งานจากทั้งหมดกี่งาน บรรทัดล่างคือ AI ใช้เครื่องมือกี่ครั้งในนาทีล่าสุด จอเล็กไม่แสดงตัวเลขนี้", "The top number is how many jobs are working, out of all of them. The line below is the number of tool calls in the last minute. Small windows leave it out"), "done"] },
-    { cat: "pal", q: tr("เปิดหน้าต่างลอยยังไง", "How do I float the window?"), pri: () => 0,
+    { cat: "pal", q: tr("เปิดจอลอยยังไง", "How do I float the window?"), pri: () => 0,
       a: () => [tr("กดไอคอนรูปหน้าต่างซ้อนที่มุมขวาบน ตัวละครจะย้ายไปหน้าต่างเล็กที่อยู่บนสุดเสมอ ลากไปไว้มุมไหนก็ได้ ใช้ได้ใน Chrome กับ Edge และต้องเปิดแท็บนี้ค้างไว้", "Click the icon with two overlapping windows at the top right. The character moves to a small window that stays on top, and you can drag it to any corner. It works in Chrome and Edge, and this tab has to stay open"), "done"] },
     { cat: "pal", q: tr("ปิดเสียงยังไง", "How do I mute the sound?"), pri: () => 0,
       a: () => [tr("กดปุ่มลำโพงเพื่อเปิดหรือปิดทันที ปรับความดังได้ที่ปุ่มตั้งค่าข้าง ๆ", "Click the speaker button to turn it on or off right away. The volume is in the settings button next to it"), "done"] },

@@ -150,7 +150,7 @@
     <li>โนวา ดาวน้อย ร่าเริง เป็นกองเชียร์</li>
     <li>เปบเบิ้ล อุกกาบาต ขี้อาย พูดน้อย พึ่งพาได้</li>
   </ul>
-  <p>เปิดครั้งแรก P.A.L. สุ่มให้หนึ่งตัว ตัวละครฉายขึ้นบนแท่นแล้วแนะนำตัว ใต้ตัวมีการ์ดให้กด อยู่ด้วยกัน สุ่มใหม่ หรือตั้งชื่อ กดแล้วการ์ดไม่ขึ้นอีก ถ้ามีงานรอตอบระหว่างนั้น หน้าหลักเก็บการ์ดไว้ก่อน แล้วขึ้นใหม่ตอนเปิดครั้งหน้า</p>
+  <p>เปิดครั้งแรก P.A.L. สุ่มให้หนึ่งตัว ตัวละครฉายขึ้นบนแท่นแล้วแนะนำตัว ใต้ตัวมีการ์ดให้กด อยู่ด้วยกัน สุ่มตัวใหม่ หรือตั้งชื่อ กดแล้วการ์ดไม่ขึ้นอีก ถ้ามีงานรอตอบระหว่างนั้น หน้าหลักเก็บการ์ดไว้ก่อน แล้วขึ้นใหม่ตอนเปิดครั้งหน้า</p>
   <p>ตัวละครกับชื่อเก็บในเครื่องนี้ เปิดเบราว์เซอร์ไหนก็ได้ตัวเดิม ปิดเครื่องแล้วเปิดใหม่ก็ยังเป็นตัวเดิม อยากได้ตัวอื่นกด "สุ่มตัวใหม่" ในปุ่มตั้งค่า ชื่อที่ตั้งเองไม่เปลี่ยนตามตัว ไม่ได้ตั้งชื่อก็เรียกว่า P.A.L. สีตามสถานะเหมือนกันทุกตัว ส่วนหน้าและท่าต่างกันตามนิสัย ดูทุกตัวได้ที่ <a href="/characters">ตัวละครทั้งห้า</a></p>
 
   <h2>อ่านตัวละครยังไง</h2>
@@ -159,7 +159,7 @@
   <h2>Day to day</h2>
   <ul>
     <li>Use Claude Code as usual. Each job shows up by itself as a light around the character. Click a light to see what that job is doing.</li>
-    <li>An orange character means something needs you. Click "Reply" or "View" to go to that job. Yellow means a job just finished.</li>
+    <li>An orange character means something needs you. Click "Open to reply" or "View" to go to that job. Yellow means a job just finished.</li>
     <li>Click the page once after opening it, and you will hear a sound when a job finishes, needs a reply or may be stuck.</li>
     <li>Click the chat button at the bottom right and pick a question, such as "Which jobs are waiting?"</li>
     <li>The character, its name, the volume and the language are in the settings button.</li>
@@ -220,7 +220,7 @@
     </figure>
     <figure>
       <div class="win s-wait" style="--pace:0.6" data-rate="2" data-state="wait" data-en-sessions='[{"name": "Café site", "st": "waiting", "subs": 0, "task": "Asking which main color to use", "app": "t3-code"}, {"name": "Recipe book", "st": "working", "subs": 0, "task": "Edit: menu page", "app": "t3-code"}]' data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "waiting", "subs": 0, "task": "ถามว่าใช้สีหลักสีไหนดี", "app": "t3-code"}, {"name": "สมุดสูตรอาหาร", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
-        <div class="bubble"><span class="txt" data-en="Café site needs a reply">เว็บร้านกาแฟ รอตอบอยู่</span><button type="button" data-en="Reply">ไปตอบ</button></div>
+        <div class="bubble"><span class="txt" data-en="Café site needs a reply">เว็บร้านกาแฟ รอตอบอยู่</span><button type="button" data-en="Open to reply">ไปตอบ</button></div>
         <div class="stage"><div class="ring"></div><div class="ring r2"></div><div class="body"></div></div>
         <div class="hud"></div>
       </div>
@@ -262,10 +262,10 @@
   <p>ตัวละครแสดงเรื่องที่ด่วนที่สุดเรื่องเดียว เรียงจาก รอตอบ แล้ว เพิ่งเสร็จ แล้ว กำลังทำ แล้ว ว่าง กล่องข้อความด้านบนบอกชื่องานนั้น</p>
 
   <h3>ลูกแสงรอบตัว</h3>
-  <p>หนึ่งลูกคือหนึ่ง session สีบอกสถานะตามตัวอย่างข้างบน ถ้า session นั้นเรียกตัวช่วย (subagent) จะมีประกายเล็ก ๆ วนรอบลูกของมัน ตัวช่วยหนึ่งตัวต่อหนึ่งประกาย งานที่พักเป็นลูกเล็กสีหม่นจาง ๆ ลอยช้า ๆ อยู่วงนอกห่างจากตัวละคร มีงานพักเยอะก็ไม่รก กดเปิดการ์ดได้เหมือนลูกอื่น ส่วนวงเกจบนแท่น งานที่พักรวมเป็นเส้นสีเทาเส้นเดียว ไม่แบ่งท่อนทีละงาน</p>
+  <p>หนึ่งลูกคือหนึ่งงาน สีบอกสถานะตามตัวอย่างข้างบน ถ้างานนั้นเรียกตัวช่วย (subagent) จะมีประกายเล็ก ๆ วนรอบลูกของมัน ตัวช่วยหนึ่งตัวต่อหนึ่งประกาย งานที่พักเป็นลูกเล็กสีหม่นจาง ๆ ลอยช้า ๆ อยู่วงนอกห่างจากตัวละคร มีงานพักเยอะก็ไม่รก กดเปิดการ์ดได้เหมือนลูกอื่น ส่วนวงเกจบนแท่น งานที่พักรวมเป็นเส้นสีเทาเส้นเดียว ไม่แบ่งท่อนทีละงาน</p>
 
   <h3>แท่นฉาย</h3>
-  <p>วงบนแท่นแบ่งเป็นช่อง หนึ่งช่องต่อหนึ่ง session สีตามสถานะ แถบล่างของจอบอกจำนวนงานแต่ละสถานะ ข้างแท่นบอกจำนวนครั้งต่อนาที วงหมุนเร็วหรือช้าตามจำนวนครั้งที่ AI ใช้เครื่องมือในนาทีล่าสุด ถ้างานเร่ง วงจะหมุนไว</p>
+  <p>วงบนแท่นแบ่งเป็นช่อง หนึ่งช่องต่อหนึ่งงาน สีตามสถานะ แถบล่างของจอบอกจำนวนงานแต่ละสถานะ ข้างแท่นบอกจำนวนครั้งต่อนาที วงหมุนเร็วหรือช้าตามจำนวนครั้งที่ AI ใช้เครื่องมือในนาทีล่าสุด ถ้างานเร่ง วงจะหมุนไว</p>
 
   <h3>โหมดสแกน</h3>
   <p>ตอนที่ AI กำลังอ่านไฟล์หรือค้นข้อมูล ตัวละครจะฉายจอโฮโลแกรมออกมาข้างตัว ตามองไปที่จอ บนจอขึ้นชื่อไฟล์หรือคำที่ค้นจริง ตัวหยุดกระโดดเหมือนกำลังตั้งใจอ่าน เครื่องมือที่นับเป็นการอ่านคือ Read, Grep, Glob, WebFetch, WebSearch และ LS</p>
@@ -293,9 +293,9 @@
       <br>ตัวละครไม่พูดเองตอนอารมณ์เปลี่ยน ยกเว้นตอนเริ่มเหนื่อย จะชวนเลิกงานหนึ่งครั้ง แล้วไม่ชวนซ้ำจนกว่าจะเริ่มนับใหม่ · อีกอย่างคือชวนพักสั้น ทุก 1 ชั่วโมงที่พิมพ์คุยกับ AI ต่อเนื่อง (เปลี่ยนได้ในตั้งค่า) ไม่พิมพ์ 10 นาทีนับว่าพักแล้ว (รู้แค่ตอนพิมพ์ ถ้านั่งอ่านเฉย ๆ นาน ๆ จะนับว่าพัก) (ถ้าปิดเสียงอยู่จะรอพูดตอนเปิดเสียง) ถามในแชทได้ว่า "ทำไมหน้าเป็นแบบนี้" หน้าหลักบอกอารมณ์พร้อมเหตุผลใต้ตัวเลขในแผงวันนี้</li>
     <li>ปุ่มบนแถบเป็นไอคอน เอาเมาส์ชี้แล้วขึ้นชื่อ: เต็มจอ · ลอยบนจอ · ลำโพง (เปิดปิดเสียง) · แถบเลื่อน (ตั้งค่า: ชื่อ ความดัง เวลาชวนพัก เวลาเลิก ป๊อปอัป ภาษา อัปเดต)</li>
     <li>กดปุ่มลำโพงเพื่อปิดหรือเปิดเสียงทันที ตอนปิดเป็นลำโพงขีดฆ่า เสียงที่กำลังเล่นอยู่เงียบตามไปด้วย และทุกหน้า tiny-pal ที่เปิดอยู่ในเครื่องนี้ปิดตามในไม่กี่วินาที รวมถึงจอลอยและหน้าที่เปิดในเบราว์เซอร์อื่น</li>
-    <li>ตั้งชื่อตัวละครเองได้ที่ช่อง "ชื่อ" ในปุ่มตั้งค่า ไม่เกิน 16 ตัวอักษร ชื่อขึ้นต่อท้าย P.A.L. เสมอ เช่น P.A.L. โมจิ เว้นว่างไว้จะเป็น P.A.L. อย่างเดียว ชื่อเก็บในเครื่องนี้ (pal.json) เปลี่ยนแล้วชื่อแท็บ ป้ายบนหน้าหลัก คำทัก คำตอบเวลาถามว่าชื่ออะไร หน้าต่างคุย และคำตอบจาก Claude เปลี่ยนตามทุกแท็บและทุกเบราว์เซอร์ ส่วนชื่อโปรแกรม (หน้านี้ README ชื่อ repo) ยังเป็น P.A.L.</li>
+    <li>ตั้งชื่อตัวละครเองได้ที่ช่อง "ชื่อ" ในปุ่มตั้งค่า ไม่เกิน 16 ตัวอักษร ชื่อขึ้นต่อท้าย P.A.L. เสมอ เช่น P.A.L. โมจิ เว้นว่างไว้จะเป็น P.A.L. อย่างเดียว ชื่อเก็บในเครื่องนี้ (pal.json) เปลี่ยนแล้วชื่อแท็บ ป้ายบนหน้าหลัก คำทัก คำตอบเวลาถามว่าชื่ออะไร และหน้าต่างคุย เปลี่ยนตามทุกแท็บและทุกเบราว์เซอร์ ส่วนชื่อโปรแกรม (หน้านี้ README ชื่อ repo) ยังเป็น P.A.L.</li>
     <li>นอกจากเหตุการณ์ของงาน ตัวละครยังพูดเองตอนชวนพักสั้นกับชวนเลิกงาน กดที่ตัวละครก็พูด ไม่อยากได้ยินอะไรเลยให้กดปุ่มลำโพง</li>
-    <li>พักสั้นทุก: เลือกในตั้งค่าได้ว่าพิมพ์ต่อเนื่องนานแค่ไหนถึงชวนพัก หรือปิด งานที่รอเรายังเตือนเหมือนเดิม</li>
+    <li>ชวนพักทุก: เลือกในตั้งค่าได้ว่าพิมพ์ต่อเนื่องนานแค่ไหนถึงชวนพัก หรือปิด งานที่รออยู่ยังเตือนเหมือนเดิม</li>
     <li>ชวนเลิกงาน: ตอนแรกชวนเมื่อ AI ทำงานครบ 8 ชั่วโมง เปลี่ยนเป็นเวลาที่อยากเลิกได้ เช่น 23:00 น. หรือปิด ถ้าตั้งเป็นเวลา ถึงเวลาแล้วถ้ายังพิมพ์อยู่ ตัวละครจะชวนเลิก แล้วชวนอีกชั่วโมงละครั้งจนครบ 6 ชั่วโมง ไม่ได้พิมพ์ก็ไม่ชวน ปิดเสียงอยู่ก็ยังขึ้นในกล่องข้อความ และขึ้นป๊อปอัปด้วยถ้าเปิดไว้</li>
     <li>เบราว์เซอร์ให้เล่นเสียงได้หลังแตะหน้าเว็บหนึ่งครั้ง ก่อนแตะ ปุ่มลำโพงจะจางลง ถ้าไม่อยากได้เสียง กดปุ่มลำโพงเป็นปุ่มแรกได้เลย</li>
   </ul>
@@ -321,15 +321,15 @@
   <ul>
     <li>ทุกขนาด: แถบล่างนับงานตามสถานะด้วยรูปทรงเดียวกับหน้าหลัก (สามเหลี่ยมรอคน กากบาทน่าไปดู ข้าวหลามตัดทำอยู่ วงกลมเพิ่งเสร็จ ขีดพัก) ปุ่มไปตอบอยู่ในกล่องข้อความ</li>
     <li>จอเล็ก (กว้างไม่ถึง 300px): กล่องข้อความบรรทัดเดียว ชื่อยาวตัดด้วย … แถบล่างเหลือแค่ตัวนับ ตัวที่ด่วนสุดมีคำกำกับ กดลูกแสงแล้วชื่องานขึ้นในกล่องข้อความแทนการ์ด เพราะการ์ดไม่พอที่</li>
-    <li>จอกลาง (300px ขึ้นไป เช่นหน้าต่างลอยที่เปิดมา 360×300): แถบล่างซ้ายบอกสถานะเป็นคำ ขวาเป็นตัวนับ กดลูกแสงแล้วเปิดการ์ด</li>
+    <li>จอกลาง (300px ขึ้นไป เช่นจอลอยที่เปิดมา 360×300): แถบล่างซ้ายบอกสถานะเป็นคำ ขวาเป็นตัวนับ กดลูกแสงแล้วเปิดการ์ด</li>
     <li>จอใหญ่ (กว้าง 500px และสูง 300px ขึ้นไป): ตัวละครชิดซ้าย ข้างตัวเป็นรายการงานที่ไม่ได้พัก งานที่รอขึ้นก่อน เกิน 5 งานรวมเป็น "อีก N งาน" งานพักรวมบรรทัดเดียว กดแถวหรือลูกแสงแล้วเปิดการ์ด</li>
     <li>หน้าหลัก: ตัวละครอยู่กลางจอ รอบ ๆ เป็นแผงข้อมูล</li>
   </ul>
 
   <h2>ลอยบนจอ</h2>
-  <p>กดไอคอนรูปหน้าต่างซ้อนที่มุมขวาบนของหน้าหลักหรือหน้านี้ ตัวละครจะย้ายไปอยู่ในหน้าต่างเล็กที่ลอยอยู่บนสุดของจอเสมอ ทับทุกแอป ลากไปไว้มุมไหนก็ได้ และลากขอบเพื่อย่อขยายได้ (กว้างไม่ถึง 300px เป็นจอเล็กแบบเดียวกับข้างบน) ในหน้าต่างลอยทุกอย่างทำงานเหมือนเดิม ทั้งกดลูกแสง ปุ่มไปตอบ และเสียง ตรงที่ตัวละครเคยอยู่ในหน้าจะมีป้ายบอกไว้ ปิดหน้าต่างลอยหรือกด "เรียกกลับมา" แล้วตัวละครกลับมาอยู่ในหน้าเดิม</p>
-  <p>ไม่อยากกดปุ่มทุกครั้ง ติ๊ก "ลอยเอง" ในตั้งค่า แล้วตัวละครจะลอยเมื่อคลิกที่ว่างในหน้าหลักครั้งแรกหลังเปิดหรือรีเฟรช (เบราว์เซอร์ไม่ให้เปิดหน้าต่างลอยโดยไม่มีการคลิก) จากนั้นลอยค้างไว้แม้สลับไปแท็บหรือแอปอื่น</p>
-  <p>แถบด้านบนของหน้าต่างลอยเป็นของเบราว์เซอร์ หน้าเว็บแก้ไม่ได้ และแต่ละเบราว์เซอร์หน้าตาไม่เหมือนกัน (Chrome แถบบางที่สุด) แถบจะขึ้นชื่อที่ใช้เปิดหน้า ถ้าเปิดผ่าน http://pal.localhost:8743 แถบจะขึ้นว่า pal.localhost:8743 แทนตัวเลข</p>
+  <p>กดไอคอนรูปหน้าต่างซ้อนที่มุมขวาบนของหน้าหลักหรือหน้านี้ ตัวละครจะย้ายไปอยู่ในหน้าต่างเล็กที่ลอยอยู่บนสุดของจอเสมอ ทับทุกแอป ลากไปไว้มุมไหนก็ได้ และลากขอบเพื่อย่อขยายได้ (กว้างไม่ถึง 300px เป็นจอเล็กแบบเดียวกับข้างบน) ในจอลอยทุกอย่างทำงานเหมือนเดิม ทั้งกดลูกแสง ปุ่มไปตอบ และเสียง ตรงที่ตัวละครเคยอยู่ในหน้าจะมีป้ายบอกไว้ ปิดจอลอยหรือกด "เรียกกลับมา" แล้วตัวละครกลับมาอยู่ในหน้าเดิม</p>
+  <p>ไม่อยากกดปุ่มทุกครั้ง ติ๊ก "ลอยเอง" ในตั้งค่า แล้วตัวละครจะลอยเมื่อคลิกที่ว่างในหน้าหลักครั้งแรกหลังเปิดหรือรีเฟรช (เบราว์เซอร์ไม่ให้เปิดจอลอยโดยไม่มีการคลิก) จากนั้นลอยค้างไว้แม้สลับไปแท็บหรือแอปอื่น</p>
+  <p>แถบด้านบนของจอลอยเป็นของเบราว์เซอร์ หน้าเว็บแก้ไม่ได้ และแต่ละเบราว์เซอร์หน้าตาไม่เหมือนกัน (Chrome แถบบางที่สุด) แถบจะขึ้นชื่อที่ใช้เปิดหน้า ถ้าเปิดผ่าน http://pal.localhost:8743 แถบจะขึ้นว่า pal.localhost:8743 แทนตัวเลข</p>
 
   <h2>หน้าหลัก</h2>
   <ul>
@@ -357,10 +357,10 @@
   <p>The character shows only the most urgent thing, in this order: needs a reply, just finished, working, idle. The speech bubble names the job.</p>
 
   <h3>The lights</h3>
-  <p>One light is one session, and its color is the status, as in the examples above. When a session calls helpers (subagents), small sparks circle its light, one for each helper. Resting jobs are small, dim lights that drift slowly on an outer ring, so many of them don't get in the way. They open a card like any other. On the ring of the stage, all resting jobs share one gray line.</p>
+  <p>One light is one job, and its color is the status, as in the examples above. When a job calls helpers (subagents), small sparks circle its light, one for each helper. Resting jobs are small, dim lights that drift slowly on an outer ring, so many of them don't get in the way. They open a card like any other. On the ring of the stage, all resting jobs share one gray line.</p>
 
   <h3>The stage</h3>
-  <p>The ring is split into one part for each session, in its status color. The bar at the bottom counts the jobs in each status, and the number by the stage is tool calls per minute. The ring turns with the number of tool calls in the last minute, so when work is busy it spins fast.</p>
+  <p>The ring is split into one part for each job, in its status color. The bar at the bottom counts the jobs in each status, and the number by the stage is tool calls per minute. The ring turns with the number of tool calls in the last minute, so when work is busy it spins fast.</p>
 
   <h3>Scan mode</h3>
   <p>While the AI reads files or searches, the character projects a hologram screen beside it and looks at it. The screen shows the real file name or search words, and the character stops hopping, as if reading closely. The tools that count as reading are Read, Grep, Glob, WebFetch, WebSearch and LS.</p>
@@ -388,10 +388,10 @@
       <br>The character doesn't speak when its mood changes, with one exception: when it gets tired it suggests once that you call it a day, and not again until the count starts over. It also suggests a short break for every hour you keep writing to the AI (you can change this in the settings). Ten minutes without typing counts as a break (it only knows when you type, so a long read counts as a break too). If the sound is off, it waits until you turn it on. Ask "Why that face?" in the chat, or see the mood and its reason under the numbers in the Today panel.</li>
     <li>The buttons at the top are icons, and pointing at one shows its name: full screen, float on top, speaker (sound on or off) and sliders (settings: name, volume, break and stop times, pop-ups, language, updates).</li>
     <li>The speaker button turns the sound on or off right away, and has a line through it when off. A sound that is playing stops too, and every tiny-pal page open on this machine follows within a few seconds, including the floating window and pages in other browsers.</li>
-    <li>Name the character in the "Name" box in the settings, up to 16 letters. The name always comes after P.A.L., such as P.A.L. Mochi. Leave it empty for just P.A.L. It is kept on this machine (pal.json) and shows in every tab and browser: the tab title, the main page, the greeting, the chat, and Claude's own answers. The app itself (this page, the README, the repo) is still called P.A.L.</li>
+    <li>Name the character in the "Name" box in the settings, up to 16 letters. The name always comes after P.A.L., such as P.A.L. Mochi. Leave it empty for just P.A.L. It is kept on this machine (pal.json) and shows in every tab and browser: the tab title, the main page, the greeting and the chat. The app itself (this page, the README, the repo) is still called P.A.L.</li>
     <li>Besides job events, the character speaks when it suggests a short break or calling it a day, and when you click it. To hear nothing at all, click the speaker button.</li>
-    <li>Short break every: pick in the settings how long you write before it suggests a break, or turn it off. Jobs that need you still alert as before.</li>
-    <li>Stop for the day: at first it suggests this after 8 hours of AI work. You can pick a time instead, such as 23:00, or turn it off. With a time, if you are still writing after it, the character suggests stopping, then once an hour for 6 hours. It says nothing if you are not writing. With the sound off it still shows in the bubble, and as a pop-up if those are on.</li>
+    <li>Suggest breaks: pick in the settings how long you write before it suggests a break, or turn it off. Jobs that need you still alert as before.</li>
+    <li>Suggest stopping: at first it suggests this after 8 hours of AI work. You can pick a time instead, such as 23:00, or turn it off. With a time, if you are still writing after it, the character suggests stopping, then once an hour for 6 hours. It says nothing if you are not writing. With the sound off it still shows in the bubble, and as a pop-up if those are on.</li>
     <li>The browser allows sound only after you click the page once. Until then the speaker button is dimmed. If you want no sound at all, you can click the speaker first.</li>
   </ul>
 
@@ -405,7 +405,7 @@
   <h3>Greeting</h3>
   <p>When you open the page, the character greets you in the speech bubble for 6 seconds, with its name and what it does, and then goes on to the jobs.</p>
   <h3>Chatting with P.A.L.</h3>
-  <p>Click the speech bubble button at the bottom right of the middle panel on the main page. The chat opens above it. Click the same button (now a cross) or Esc to close it. Pick a question and the answer types out in the chat, with a mumble. Pick another one before it is done and the first answer shows in full. The character moves beside the chat, and if there isn't enough room its speech bubble hides until you close the chat. The last 30 messages stay until you close the page. There is no box to type in, because it can answer only the prepared questions, and no voice input, because most browsers other than Chrome and Safari can't turn speech into text.</p>
+  <p>Click the speech bubble button at the bottom right of the middle panel on the main page. The chat opens above it. Click the same button (now a cross) or Esc to close it. Pick a question and the answer types out in the chat, with a mumble. Pick another one before it is done and the first answer shows in full. The character moves beside the chat, and if there isn't enough room its speech bubble hides until you close the chat. The last 30 questions and answers stay until you close the page. There is no box to type in, because it can answer only the prepared questions, and no voice input, because most browsers other than Chrome and Safari can't turn speech into text.</p>
   <ul>
     <li>About 45 questions in 5 topics (Jobs, Today, Claude, How to, P.A.L.), answered right away from data on this machine, with no AI and nothing used from your plan. The list is in <code>qa.js</code>.
       <br>The chat shows the 6 that fit best right now under "For now". When a job is waiting you get "Which jobs are waiting?" and "Where should I look first?", when one is nearly out of context "Context is full, what now?", and after 5 pm "Sum up today". They change with the situation every 4 seconds. The other topics have every question.
@@ -504,7 +504,7 @@
     <li>งานหายจากจอ: ถ้ามีคำสั่งหรือ skill ปิดงานของตัวเอง ใส่ชื่อไว้ที่ <code>close_commands</code> ใน config.json ของ tiny-pal (ดูตัวอย่างที่หัวข้อตั้งค่าเพิ่ม) พอใช้คำสั่งนั้นแล้วรอบนั้นจบ งานออกจากจอทันที ตัวละครพูดว่า "ปิดงานแล้ว" ครั้งเดียว พิมพ์ต่อใน thread เดิมแล้วงานกลับมา · งานใน terminal หายเมื่อปิด Claude ตัวนั้น งานใน T3 หายเมื่อ settle archive หรือลบ thread เพราะ T3 ปิดตัว Claude ของ thread ที่ว่างนานเองทั้งที่ thread ยังเปิดอยู่ tiny-pal จึงถามฐานข้อมูลของ T3 ด้วย (อ่านอย่างเดียว ไม่มี T3 ก็ข้ามไป) · งานในแอป Claude หายเมื่อ archive session เพราะแอปปิดตัว Claude ของ session ที่ว่างตอนเครื่องเหลือหน่วยความจำน้อย และหลังเปิดแอปใหม่ก็ยังไม่เปิดตัว Claude จนกว่าจะเข้า session นั้น tiny-pal จึงอ่านไฟล์รายชื่อ session ของแอปด้วย (อ่านอย่างเดียว ไม่มีแอปก็ข้ามไป)</li>
     <li>เพิ่งเสร็จ: หน้าเว็บดูเอง งานที่กำลังทำแล้วกลายเป็นว่างนับว่าเพิ่งเสร็จ ยกเว้นหยุดเพราะ error หรือคนกดหยุดเอง ถ้าหยุดเพื่อรอคนก่อนแล้วค่อยว่างไม่นับ ตัวละครพูดถึงงานนั้น 90 วินาที ลูกแสงเป็นสีเหลืองอยู่ 5 นาที ถ้าพิมพ์ต่อในงานนั้นก่อน ก็กลับเป็นกำลังทำทันที</li>
     <li>มีหลายงานพร้อมกัน ตัวละครพูดถึงงานเดียวตามลำดับนี้: รอคน (รอนานสุดก่อน) · เพิ่งเสร็จ (90 วินาที) · น่าไปดู · กำลังทำ · พัก งานอื่นยังเห็นเป็นลูกแสงและตัวเลขที่แถบล่าง</li>
-    <li>มีงานรอคนพร้อมกับงานอื่น ตัวละครสลับพูดทุก 10 วินาที: งานที่รอ แล้วงานที่เพิ่งเสร็จ น่าไปดู หรือกำลังทำ แล้วงานที่รอถัดไป วนจนครบ งานที่เพิ่งเริ่มรอขึ้นทันทีและอยู่ 30 วินาที · ชี้ที่กล่องข้อความหรือเปิดการ์ดอยู่จะหยุดสลับ · เสียงกับป๊อปอัปเตือนครั้งเดียวตอนเริ่มรอ</li>
+    <li>มีงานรอคนพร้อมกับงานอื่น ตัวละครสลับพูดทุก 10 วินาที: งานที่รอ แล้วงานที่เพิ่งเสร็จ น่าไปดู หรือกำลังทำ แล้วงานที่รอถัดไป วนจนครบ งานที่เพิ่งเริ่มรอขึ้นทันทีและอยู่ 30 วินาที · ชี้ที่กล่องข้อความหรือเปิดการ์ดอยู่จะหยุดสลับ · เสียงกับป๊อปอัปเตือนตอนเริ่มรอ และอีกครั้งถ้ารอเกิน 30 นาที</li>
   </ul>
 
   <h3>ความเร็ววง</h3>
@@ -512,7 +512,7 @@
 
   <h3>ปุ่มไปตอบ</h3>
   <p>T3 Code รุ่น 0.1.17 เปิด thread จากลิงก์ <code>t3code://threads/&lt;environment-id&gt;/&lt;thread-id&gt;</code> ได้ environment-id อ่านจาก <code>~/.t3/userdata/environment-id</code> ส่วน thread-id หาจากฐานข้อมูลของ T3 (<code>statev2.sqlite</code> เปิดแบบอ่านอย่างเดียว) โดยจับคู่กับเลข session ของ Claude Code</p>
-  <p>งานที่เปิดในแอป Claude (Desktop) ใช้ลิงก์ <code>claude://code/continue?session=local_…</code> ที่เมนูของแอปเองใช้ เลข local_ หาจากไฟล์ของแอปใน <code>claude-code-sessions/</code> (อ่านอย่างเดียว) ซึ่งจับคู่กับเลข session ของ Claude Code ไว้ ลิงก์นี้ไม่มีในเอกสารทางการ ถ้าจับคู่ไม่ได้จะเปิดหน้ารวมงานที่รอเราอยู่ของแอปแทน</p>
+  <p>งานที่เปิดในแอป Claude (Desktop) ใช้ลิงก์ <code>claude://code/continue?session=local_…</code> ที่เมนูของแอปเองใช้ เลข local_ หาจากไฟล์ของแอปใน <code>claude-code-sessions/</code> (อ่านอย่างเดียว) ซึ่งจับคู่กับเลข session ของ Claude Code ไว้ ลิงก์นี้ไม่มีในเอกสารทางการ ถ้าจับคู่ไม่ได้จะเปิดหน้ารวมงานที่รออยู่ของแอปแทน</p>
   <p>งานที่เปิดใน extension ของ VS Code ใช้ลิงก์ <code>vscode://anthropic.claude-code/open?session=…</code> ที่มีในเอกสารของ Claude Code ลิงก์นี้เปิดในหน้าต่าง VS Code ที่ใช้อยู่ ถ้าเป็นคนละโฟลเดอร์จะได้แชตใหม่ว่าง ๆ จึงใช้เฉพาะตอนเปิด VS Code หน้าต่างเดียวที่มีโฟลเดอร์ของงานนั้น (ดูจากไฟล์ <code>~/.claude/ide/*.lock</code> ที่ extension เขียนไว้) ยังไม่มีใครลองกับของจริง</p>
   <p>งานที่เปิดใน terminal ปุ่มจะบอกว่าเปิดอยู่ที่โฟลเดอร์ไหน ให้กลับไปหน้าต่างนั้น ไม่เปิดซ้ำให้ เพราะ Claude สองตัวที่เปิดงานเดียวกันจะเขียน log ทับกันและข้อความหายได้ · ถ้างานไม่ได้เปิดอยู่ที่ไหนแล้ว ปุ่มจะคัดลอกคำสั่ง <code>claude --resume &lt;session-id&gt;</code> ให้แทน · งานที่เปิดใน T3 หรือแอป Claude แต่เปิดให้ตรงไม่ได้ (เช่น แอปอัปเดตแล้วลิงก์เปลี่ยน) กล่องข้อความจะบอกว่าเปิดในแอปไหนไม่ได้ ถ้าเจอแบบนี้แจ้งได้ที่ Issues</p>
 
@@ -524,7 +524,7 @@
     <li>ต้องรัน <code>python3 server.py</code> ไว้ก่อน ถ้าไม่ได้รัน หน้าจะขึ้นว่าต่อไม่ได้ · ปิดเครื่องแล้วต้องเปิด server ใหม่เอง ยกเว้นบน macOS ที่ติดตั้งด้วย <code>sh launchd/install.sh</code> ซึ่งเปิดให้เองตอนเปิดเครื่อง และเปิดใหม่ถ้าล่ม · ถ้าโฟลเดอร์ tiny-pal อยู่ใน Documents, Desktop หรือ Downloads ครั้งแรก macOS จะถามว่าให้ python3 เข้าโฟลเดอร์นั้นไหม ให้กด Allow ถ้าไม่มีใครกด server จะค้างจนกว่าจะกด</li>
     <li data-fill="tested"></li>
     <li>แนะนำให้ใช้บนคอมพิวเตอร์ หน้าจอออกแบบมาสำหรับจอคอม ไม่ใช่มือถือ</li>
-    <li>หน้าต่างลอยใช้ได้แค่ใน Chrome กับ Edge (Safari ไม่มีฟีเจอร์นี้ ปุ่มจะกดไม่ได้) · ต้องเปิดแท็บหน้านี้ค้างไว้ ปิดแท็บแล้วหน้าต่างลอยปิดตาม · ขนาดกับตำแหน่งที่ลากไว้ เบราว์เซอร์จำเอง</li>
+    <li>จอลอยใช้ได้แค่ใน Chrome กับ Edge (Safari ไม่มีฟีเจอร์นี้ ปุ่มจะกดไม่ได้) · ต้องเปิดแท็บหน้านี้ค้างไว้ ปิดแท็บแล้วจอลอยปิดตาม · ขนาดกับตำแหน่งที่ลากไว้ เบราว์เซอร์จำเอง</li>
   </ul>
 
   <h2>ที่คิดไว้ทำต่อ</h2>
@@ -563,12 +563,12 @@
     <li>Working: the session's status file says busy, or the log has something new within 2 minutes and the turn has not ended.</li>
     <li>Waiting for a background command: Claude ended its turn but left a command running in the background, and goes on by itself when that ends. So it still counts as working. The log tells which commands started and have not reported an end. A server left running in the background counts too, because the two can't be told apart. It stops counting when the command's time limit is up (30 minutes if none was set).</li>
     <li>Needs a reply: Claude's last message in the turn ends with a question, or a multiple-choice question (AskUserQuestion) is open. It waits until you answer or close the job, even for days. (Older Claude Code without the status file waits only 2 hours, because there is no way to know if the job is still open.)</li>
-    <li>Needs permission: the AI wants to use a tool and waits for your OK. This is told apart from "needs a reply" by the status file Claude Code writes for every session, whichever app opened it. The file says waiting, with a reason: "input needed" counts as needs a reply, and the rest as needs permission. The character, card, job list, sound and pop-up all say so, and the button becomes "Allow".</li>
+    <li>Needs permission: the AI wants to use a tool and waits for your OK. This is told apart from "needs a reply" by the status file Claude Code writes for every session, whichever app opened it. The file says waiting, with a reason: "input needed" counts as needs a reply, and the rest as needs permission. The character, card, job list, sound and pop-up all say so, and the button becomes "Open to allow".</li>
     <li>Idle: Claude Code writes idle to the session's status file (<code>~/.claude/sessions/&lt;pid&gt;.json</code>) as soon as a turn ends. With older versions that don't have the file, 2 quiet minutes in the log count instead. Jobs idle for over 2 hours that have not moved since midnight are not shown.</li>
     <li>Leaving the screen: if you have your own command or skill for closing a job, put its name in <code>close_commands</code> in tiny-pal's config.json (see the example under More settings). When you use it and that turn ends, the job leaves the screen at once, and the character says once that it is closed. Write in the same job again and it comes back. A job in a terminal leaves when you quit that Claude. A job in T3 leaves when you settle, archive or delete the thread: T3 shuts down the Claude of a long-idle thread while the thread is still open, so tiny-pal also asks T3's database (read only, skipped without T3). A job in the Claude app leaves when you archive the session: the app shuts down idle sessions when memory is low, and after a restart it starts no Claude until you open the session, so tiny-pal also reads the app's list of sessions (read only, skipped without the app).</li>
     <li>Just finished: the page sees this itself. A job that was working and became idle has just finished, unless an error or a person stopped it. If it waited for someone before going idle, it doesn't count. The character talks about it for 90 seconds, and its light stays yellow for 5 minutes. If you write in it before that, it is working again at once.</li>
     <li>With several jobs, the character talks about one, in this order: waiting (longest first), just finished (90 seconds), needs a look, working, resting. The others still show as lights and as numbers in the bottom bar.</li>
-    <li>When a job is waiting while others go on, the character takes turns every 10 seconds: the waiting job, then one that just finished, needs a look or is working, then the next waiting job, and so on. A job that has just started to wait shows at once and stays for 30 seconds. Pointing at the bubble or opening a card pauses this. The sound and the pop-up come only once, when the wait begins.</li>
+    <li>When a job is waiting while others go on, the character takes turns every 10 seconds: the waiting job, then one that just finished, needs a look or is working, then the next waiting job, and so on. A job that has just started to wait shows at once and stays for 30 seconds. Pointing at the bubble or opening a card pauses this. The sound and the pop-up come when the wait begins, and once more if it goes over 30 minutes.</li>
   </ul>
 
   <h3>Ring speed</h3>

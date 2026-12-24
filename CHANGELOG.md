@@ -2,6 +2,10 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- Clearer words in the app, the guide and the README, the same in English and Thai: "Open to allow" and "Open to reply" say that the button only opens the job, errors say what to do next, and each thing has one name
+
 ## 0.1.0 (2026-12-24)
 
 The first release. Fixes come out as 0.1.x, and 1.0.0 follows when the first phase is done.

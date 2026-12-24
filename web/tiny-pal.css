@@ -152,6 +152,7 @@
   .win:is([data-tier="small"], [data-short]) .bubble button { font-size: 12px; padding: 1px 8px; }
   .win[data-tier="small"] .pad text { display: none; }
   .win[data-tier="small"] .hud { left: 10px; right: 10px; bottom: 7px; justify-content: center; }
+  .win[data-tier="small"] .bubble button .wide { display: none; } /* "Open to reply" is just "Open": the job's name needs the room */
   .win[data-tier="small"] .hud .say { display: none; }
   .win[data-tier="small"] .hud .n small { display: inline; }
   /* large: the character on the left, the open jobs on the right (like the profile card beside the hologram in the reference) */
