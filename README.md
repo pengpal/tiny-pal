@@ -194,7 +194,7 @@ cp config.example.json config.json
 | `update` | `"manual"` | `"manual"` shows a button, `"auto"` installs new versions by itself, `"off"` never checks. Also in the page's settings: change either one and the other follows, without a restart |
 | `context_warn` | `80` | Warn when this percentage of the context is used |
 | `context_windows` | none | Context size for the models you name, by the start of the name. tiny-pal already knows the usual sizes (1M or 200K), so set this only when one is wrong |
-| `background_dirs` | `["~/.claude-mem"]` | Folders whose jobs are background work: no light, no alerts, not counted in today's time |
+| `background_dirs` | `["~/.claude-mem"]` | Folders whose jobs are background work: no light, no alerts, not counted in today's time. Jobs in the system's temporary folders, such as `/tmp`, are always background work, unless your `workspace` is in there |
 
 An example. Keep only the lines you want to change; the rest stay at their defaults.
 

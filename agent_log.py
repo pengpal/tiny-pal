@@ -141,6 +141,11 @@ def save_setting(key, value):
 WORKSPACE = Path(CONFIG["workspace"]).expanduser() if CONFIG["workspace"] else None
 CLOSE_COMMANDS = tuple(str(c).lstrip("/") for c in CONFIG["close_commands"] if str(c).strip("/ "))
 BACKGROUND_DIRS = [Path(d).expanduser() for d in CONFIG.get("background_dirs") or []]
+# the system's temporary folders, where scripts make a new folder for each run (mktemp).
+# fixed names, not $TMPDIR: that can be set to any folder, even one that holds real projects
+TEMP_DIRS = ([Path(os.environ[k], *sub) for k, sub in (("TEMP", ()), ("LOCALAPPDATA", ("Temp",))) if os.environ.get(k)]
+             if os.name == "nt" else
+             [Path(d) for d in ("/tmp", "/private/tmp", "/var/tmp", "/private/var/tmp", "/var/folders", "/private/var/folders")])
 CLOSE_TAGS = tuple(f"<command-name>/{c}</command-name>" for c in CLOSE_COMMANDS)
 
 # why Claude stopped before the work was done: the "error" Claude Code writes on the message it shows instead of a reply
@@ -192,13 +197,16 @@ def background_of(cwd, entrypoint, mode):
     """who started a session nobody typed into, or "" for your own sessions.
     1. cwd inside a background_dirs folder: named after that folder (~/.claude-mem -> claude-mem)
     2. started by a script (entrypoint sdk-*) in dontAsk mode: nobody is there to approve a tool call
-    Two log fields only: a script that runs in another mode still counts as yours"""
+    3. opened inside a temporary folder of the system, at any depth, unless your workspace is in there too
+    The log does not say who typed: a script in one of your own folders, in another mode, still counts as yours"""
     p = Path(cwd) if cwd else None
     for d in BACKGROUND_DIRS:
         if p and (p == d or d in p.parents):
             return d.name.lstrip(".")
     if (entrypoint or "").startswith("sdk") and mode == "dontAsk":
         return "headless"
+    if p and any(p == d or d in p.parents for d in TEMP_DIRS) and not (WORKSPACE and (p == WORKSPACE or WORKSPACE in p.parents)):
+        return "temp"
     return ""
 
 

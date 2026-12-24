@@ -5,6 +5,7 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 ## Unreleased
 
 - When you come back after 10 minutes or more without touching the mouse or keyboard, the character wakes up and says what your jobs did meanwhile: how many finished, need a reply or were cut off. macOS only for now. It reads only how many seconds ago the machine was last used, never what you type
+- Jobs opened in the system's temporary folders, such as `/tmp`, count as background work: scripts that run Claude in a new folder each time no longer add a row to the timeline for every run. A job you open there yourself has no light and no alerts either
 
 ## 0.1.2 (2026-12-24)
 
