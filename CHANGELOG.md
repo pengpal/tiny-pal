@@ -5,7 +5,7 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 ## 0.1.5 (2026-12-24)
 
 - The character wishes you a merry Christmas on December 25 and a happy New Year on January 1, once that day, each character in its own words. A job that needs a reply still comes first
-- Zoom the timeline: show the last 2, 6 or 12 hours, or 1D for the whole day. The button that shows more projects is now a handle on the edge of the panel
+- Zoom the timeline: show the last 2, 6 or 12 hours, or all day. The button that shows more projects is now a handle on the edge of the panel
 - The times under the timeline no longer overlap on a phone
 - The Latest panel shows only what happened today: jobs that started, stopped, finished or needed a reply. What each job is doing now stays in Open jobs
 - See how long a job has waited for you or rested, and how far past 8 hours today is. Long lists fade out at the bottom instead of ending in half a line
