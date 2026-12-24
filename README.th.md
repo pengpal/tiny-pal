@@ -26,7 +26,7 @@ tiny-pal อ่านไฟล์ที่ Claude Code เก็บไว้ใ�
 วางประโยคนี้ใน Claude Code
 
 ```text
-Install tiny-pal on this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md
+Install tiny-pal on this machine by following https://raw.githubusercontent.com/pengpal/tiny-pal/main/INSTALL.md
 ```
 
 ต้องมี Python 3.9 ขึ้นไป และใช้ Chrome หรือ Edge ถ้าอยากได้จอลอย วางประโยคเดิมอีกครั้งเมื่ออยากอัปเดต ดูได้ก่อนว่า Claude จะทำอะไรบ้างใน [INSTALL.md](INSTALL.md)
@@ -35,7 +35,7 @@ Install tiny-pal on this machine by following https://raw.githubusercontent.com/
 <summary>ติดตั้งเอง</summary>
 
 ```sh
-git clone --filter=blob:none --sparse https://github.com/pspapleng/tiny-pal.git
+git clone --filter=blob:none --sparse https://github.com/pengpal/tiny-pal.git
 cd tiny-pal
 git sparse-checkout add web launchd
 python3 server.py
@@ -218,7 +218,7 @@ cp config.example.json config.json
 
 ## อัปเดต
 
-server เช็ก [release](https://github.com/pspapleng/tiny-pal/releases) ใหม่ชั่วโมงละครั้ง ถ้ามี หน้าเว็บจะขึ้นปุ่ม "อัปเดต" กดแล้ว server เปลี่ยนเป็นรุ่นใหม่และเปิดตัวเองใหม่
+server เช็ก [release](https://github.com/pengpal/tiny-pal/releases) ใหม่ชั่วโมงละครั้ง ถ้ามี หน้าเว็บจะขึ้นปุ่ม "อัปเดต" กดแล้ว server เปลี่ยนเป็นรุ่นใหม่และเปิดตัวเองใหม่
 
 <details>
 <summary>เมื่อไรที่ข้ามการอัปเดต และวิธีอัปเดตเอง</summary>
@@ -247,7 +247,7 @@ git checkout <tag ล่าสุด>
 วางประโยคนี้ใน Claude Code
 
 ```text
-Uninstall tiny-pal from this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md
+Uninstall tiny-pal from this machine by following https://raw.githubusercontent.com/pengpal/tiny-pal/main/INSTALL.md
 ```
 
 <details>
@@ -312,7 +312,7 @@ extension ของ VS Code ไม่ต้องอ่านไฟล์เพ�
 | **ผ่านแค่เทสต์อัตโนมัติ** | Windows และ Linux |
 | **ยังไม่ได้ลอง** | Claude Code ใน terminal, VS Code, JetBrains และแอปอื่นอย่าง Orca · จอลอยใน Edge · สถานะรอกดอนุญาตกับคำขอจริง · ปุ่มอัปเดตกับ release จริง |
 
-ถ้าใช้อย่างอื่นนอกจากแถวแรก อาจใช้ไม่ได้ ช่วย[บอกผลที่ลอง](https://github.com/pspapleng/tiny-pal/issues/new?template=tried.yml)หน่อยนะ ทั้งที่ใช้ได้และใช้ไม่ได้
+ถ้าใช้อย่างอื่นนอกจากแถวแรก อาจใช้ไม่ได้ ช่วย[บอกผลที่ลอง](https://github.com/pengpal/tiny-pal/issues/new?template=tried.yml)หน่อยนะ ทั้งที่ใช้ได้และใช้ไม่ได้
 
 ## ช่วยพัฒนา
 

@@ -23,7 +23,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-REPO = "pspapleng/tiny-pal"
+REPO = "pengpal/tiny-pal"
 LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
 ROOT = Path(__file__).resolve().parent
 EVERY = 3600       # seconds between checks

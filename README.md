@@ -26,7 +26,7 @@ It reads the files Claude Code already keeps on your machine. It adds no hooks a
 Paste this into Claude Code:
 
 ```text
-Install tiny-pal on this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md
+Install tiny-pal on this machine by following https://raw.githubusercontent.com/pengpal/tiny-pal/main/INSTALL.md
 ```
 
 You need Python 3.9 or newer, and Chrome or Edge for the floating window. Paste the same line again to update. [INSTALL.md](INSTALL.md) shows what Claude will do.
@@ -35,7 +35,7 @@ You need Python 3.9 or newer, and Chrome or Edge for the floating window. Paste 
 <summary>Install it yourself</summary>
 
 ```sh
-git clone --filter=blob:none --sparse https://github.com/pspapleng/tiny-pal.git
+git clone --filter=blob:none --sparse https://github.com/pengpal/tiny-pal.git
 cd tiny-pal
 git sparse-checkout add web launchd
 python3 server.py
@@ -218,7 +218,7 @@ For models with a 1M window, tiny-pal uses `autoCompactWindow` from your Claude 
 
 ## Updates
 
-The server checks for a new [release](https://github.com/pspapleng/tiny-pal/releases) once an hour. When there is one, the page shows an Update button. Click it, and the server switches to the new version and restarts.
+The server checks for a new [release](https://github.com/pengpal/tiny-pal/releases) once an hour. When there is one, the page shows an Update button. Click it, and the server switches to the new version and restarts.
 
 <details>
 <summary>When an update is skipped, and how to update by hand</summary>
@@ -247,7 +247,7 @@ Then restart the server. If it starts at login, use `launchctl kickstart -k gui/
 Paste this into Claude Code:
 
 ```text
-Uninstall tiny-pal from this machine by following https://raw.githubusercontent.com/pspapleng/tiny-pal/main/INSTALL.md
+Uninstall tiny-pal from this machine by following https://raw.githubusercontent.com/pengpal/tiny-pal/main/INSTALL.md
 ```
 
 <details>
@@ -312,7 +312,7 @@ For the VS Code extension it reads nothing extra. The button opens the session's
 | **Automated tests only** | Windows and Linux |
 | **Not tried yet** | Claude Code in the terminal, VS Code, JetBrains and other apps such as Orca · the floating window in Edge · the "waiting for permission" state with a real request · the update button with a real release |
 
-If you use something that isn't in the first row, it may not work. Please [tell us how it went](https://github.com/pspapleng/tiny-pal/issues/new?template=tried.yml), whether it worked or not.
+If you use something that isn't in the first row, it may not work. Please [tell us how it went](https://github.com/pengpal/tiny-pal/issues/new?template=tried.yml), whether it worked or not.
 
 ## Contributing
 

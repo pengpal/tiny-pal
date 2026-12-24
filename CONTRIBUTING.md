@@ -2,12 +2,12 @@
 
 Bug reports, ideas and pull requests are welcome. Issues can be in any language. Code comments, commits and pull requests are in English.
 
-The most useful help right now is trying tiny-pal where we haven't: see [What has been tested](README.md#what-has-been-tested). [Tell us how it went](https://github.com/pspapleng/tiny-pal/issues/new?template=tried.yml), whether it worked or not.
+The most useful help right now is trying tiny-pal where we haven't: see [What has been tested](README.md#what-has-been-tested). [Tell us how it went](https://github.com/pengpal/tiny-pal/issues/new?template=tried.yml), whether it worked or not.
 
 ## Run it
 
 ```sh
-git clone https://github.com/pspapleng/tiny-pal.git
+git clone https://github.com/pengpal/tiny-pal.git
 cd tiny-pal
 python3 server.py
 ```

@@ -2,6 +2,10 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.4 (2026-12-24)
+
+- tiny-pal moved to a new GitHub address, [pengpal/tiny-pal](https://github.com/pengpal/tiny-pal). The app checks for updates there from now on. Old links still lead to the new place
+
 ## 0.1.3 (2026-12-24)
 
 - When you come back after 10 minutes or more without touching the mouse or keyboard, the character wakes up and says what your jobs did meanwhile: how many finished, need a reply or were cut off. macOS only for now. It reads only how many seconds ago the machine was last used, never what you type

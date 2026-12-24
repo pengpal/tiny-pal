@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Please report it privately with [Report a vulnerability](https://github.com/pspapleng/tiny-pal/security/advisories/new), not in a public issue. Say what someone could do with it and how to reproduce it. Leave out real log text.
+Please report it privately with [Report a vulnerability](https://github.com/pengpal/tiny-pal/security/advisories/new), not in a public issue. Say what someone could do with it and how to reproduce it. Leave out real log text.
 
 Fixes go into the newest release. Older releases are not patched.
 
