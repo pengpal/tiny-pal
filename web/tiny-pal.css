@@ -242,8 +242,16 @@
   .spark { animation: twinkle 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes twinkle { 50% { transform: scale(.3); opacity: .4; } }
 
+  .snow { pointer-events: none; }
+  .flake { transform: translate(0, var(--y)); opacity: .5; animation: snowfall linear infinite; }
+  @keyframes snowfall {
+    from { transform: translate(0, -100px) rotate(0); opacity: 0; } 12% { opacity: .7; }
+    50% { transform: translate(var(--sway), -15px) rotate(60deg); } 85% { opacity: .7; }
+    to { transform: translate(0, 70px) rotate(120deg); opacity: 0; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .body, .body svg, .scan, .wscan, .pad .spin, .pad .sweep, .pad .rev, .pad .blink, .ring, .z, .spark, .edge, .bubble .txt::after { animation: none !important; }
+    .flake, .body, .body svg, .scan, .wscan, .pad .spin, .pad .sweep, .pad .rev, .pad .blink, .ring, .z, .spark, .edge, .bubble .txt::after { animation: none !important; }
   }
 
 /* voice: mouth moves per syllable; speaker button and settings panel */

@@ -35,17 +35,27 @@ const palName = () => palOwn() ? `${PAL} ${palOwn()}` : PAL;
 // "we are ..." in the character's own words
 const palIntro = () => palOwn() ? tr(`เราคือ ${PAL} ชื่อ${palOwn()}`, `I'm ${PAL}, and my name is ${palOwn()}.`)
   : tr(`เราชื่อ ${PAL} ย่อจาก Personal Agent Lookout`, `I'm ${PAL}, short for Personal Agent Lookout.`);
+// on December 25: light snow around the character, and a tab with its own icon and words
+const isChristmas = (d = new Date()) => d.getMonth() === 11 && d.getDate() === 25;
+const tabName = base => (base === PAL && isChristmas() ? tr("เมอร์รี่คริสต์มาส · ", "Merry Christmas · ") : "") + base.replace(PAL, palName()); // the wish first: a narrow tab cuts the end
+window.tinyPalTabName = tabName; // voice.js puts the count of waiting jobs in front
+function dressTab() { // checked every second, so a page left open changes at midnight
+  const icon = document.querySelector('link[rel="icon"]'), file = isChristmas() ? "favicon-christmas.svg" : "favicon.svg";
+  if (!icon || icon.getAttribute("href").endsWith(`/${file}`)) return;
+  icon.setAttribute("href", icon.getAttribute("href").replace(/favicon[\w-]*\.svg$/, file));
+  applyName();
+}
 // every [data-pal-name] shows the name, and the tab title follows
 function applyName() {
   const n = palName();
   document.querySelectorAll("[data-pal-name]").forEach(el => { el.textContent = n; });
   const t = document.querySelector("title");
   if (t && !t.dataset.base) t.dataset.base = t.textContent;
-  if (t) document.title = document.title.replace(/^(\(\d+\) )?.*$/, (_, c) => (c || "") + t.dataset.base.replace(PAL, n));
+  if (t) document.title = document.title.replace(/^(\(\d+\) )?.*$/, (_, c) => (c || "") + tabName(t.dataset.base));
 }
 window.palName = palName;
 window.tinyPalApplyName = applyName;
-document.addEventListener("DOMContentLoaded", applyName);
+document.addEventListener("DOMContentLoaded", () => { applyName(); dressTab(); });
 addEventListener("storage", e => { if (e.key === "tinyPal.voice") applyName(); });
 
 // celebrating or asleep, a glare or a sigh would contradict the pose: those moods wait until the next state
@@ -372,6 +382,20 @@ window.palRedraw = () => {
   if (typeof live !== "undefined" && live) { lastSig = ""; if (meetCard) meetSay(); else poll(); }
 };
 
+// flakes of light falling slowly through the beam. Each one's place in its fall comes from the clock, so a repaint does
+// not start the snow over. Only dots fall in the middle, where the see-through body would show them on its face; kept still for people who turn motion off
+function snow() {
+  const el = document.createElementNS(NS, "svg"), now = performance.now() / 1000;
+  el.setAttribute("class", "layer snow"); el.setAttribute("width", 1); el.setAttribute("height", 1); el.setAttribute("aria-hidden", "true");
+  el.innerHTML = Array.from({ length: 22 }, (_, i) => {
+    const x = (i * 61.8) % 270 - 135, size = Math.abs(x) < 55 ? 1.5 : i % 4 === 0 ? 5 : i % 4 === 2 ? 3.6 : 1.5, sec = 11 + (i * 7) % 8, at = (now + i * 4.7) % sec;
+    const arms = [0, 60, 120].map(a => `<path d="M0,${-size}V${size}" transform="rotate(${a})"/>`).join("");
+    return `<g transform="translate(${x.toFixed(1)})"><g class="flake" style="--y:${(at / sec * 170 - 100).toFixed(0)}px;--sway:${i % 2 ? 9 : -9}px;animation-duration:${sec}s;animation-delay:${-at.toFixed(2)}s">`
+      + (size > 2 ? `<g fill="none" stroke="#DFF6FF" stroke-width="1.1" stroke-linecap="round">${arms}</g>` : `<circle r="${size}" fill="#DFF6FF"/>`) + "</g></g>";
+  }).join("");
+  return el;
+}
+
 function setup(win, wi) {
   const state = win.dataset.state;
   const stage = win.querySelector(".stage");
@@ -449,6 +473,7 @@ function setup(win, wi) {
     <ellipse cx="0" cy="68" rx="18" ry="3.2" fill="#fff" opacity=".85"/>
     <text class="rate" x="-80" y="90" text-anchor="end" font-family="Chakra Petch" font-size="10" fill="${c}" opacity=".7">${win.dataset.rate ? `${win.dataset.rate} ${tr("ครั้ง/นาที", "calls/min")}` : ""}</text>`;
   stage.prepend(pad);
+  if (isChristmas()) pad.after(snow()); // in the light, behind the character
   watchBubble(win); fitStage(win);
 
   const fx = stage.querySelector(".fx");
@@ -583,7 +608,7 @@ function liveView(people, conflicts = []) {
   return {
     state, sessions, leadKey: main ? main.key : "", waitKey: main && main.st === "waiting" ? main.key : "",
     mood: moodOf(sessions, conflicts),
-    sig: JSON.stringify([state, say, state === "work" ? "" : main?.key, moodOf(sessions, conflicts).key, sessions.map(o => [o.name, seenAs(o), o.subs, o.key, o.wf])]),
+    sig: JSON.stringify([isChristmas(), state, say, state === "work" ? "" : main?.key, moodOf(sessions, conflicts).key, sessions.map(o => [o.name, seenAs(o), o.subs, o.key, o.wf])]),
     html: `<div class="bubble"><span class="txt">${esc(say)}</span>${state === "wait" || state === "trouble" ? `<button type="button" data-key="${esc(main.key)}">${goLabel(main).replace(/^Open( to \w+)$/, 'Open<span class="wide">$1</span>')}</button>` : ""}</div>
       <div class="stage">${state === "wait" ? '<div class="ring"></div><div class="ring r2"></div>' : ""}${state === "done" ? '<svg class="layer fx" width="1" height="1"></svg>' : ""}${state === "sleep" ? '<span class="z">z</span><span class="z b">z</span><span class="z c">Z</span>' : ""}<div class="body"></div></div>
       <div class="hud"></div>`,
@@ -885,7 +910,7 @@ const closeOldCards = () => everywhere(".win > .card.pop").forEach(card => {
   if (card.matches(":hover")) win._cardUntil = Math.max(win._cardUntil || 0, Date.now() + 5000);
   else if (Date.now() > (win._cardUntil || 0)) card.remove();
 });
-const everySecond = () => { closeOldCards(); takeTurns(); };
+const everySecond = () => { closeOldCards(); takeTurns(); dressTab(); };
 setInterval(everySecond, 1000);
 window.tinyPalEverySecond = everySecond;
 

@@ -217,13 +217,13 @@
   // A job that waits for a person is told first, for WAIT_FIRST_MS
   const WAIT_FIRST_MS = 12000;
   let waitTold = 0;
-  function specialDay(v) {
+  function specialDay(v, again = false) { // again: the character was tapped, so say it once more
     const d = new Date(), two = n => String(n).padStart(2, "0"), id = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
     const text = palVoice().days[id.slice(5)];
-    if (!text || specialDay.id === id || (document.hidden && !window.tinyPalFloating)) return false;
-    try { if (localStorage.getItem(KEY + ".day") === id) return false; } catch {}
+    if (!text || (!again && specialDay.id === id) || (document.hidden && !window.tinyPalFloating)) return false;
+    try { if (!again && localStorage.getItem(KEY + ".day") === id) return false; } catch {}
     if (!window.tinyPalCanWelcome()) return false; // something else is being said: on a later look
-    if (v.sessions.some(s => s.st === "waiting")) {
+    if (!again && v.sessions.some(s => s.st === "waiting")) {
       waitTold ||= Date.now();
       if (Date.now() - waitTold < WAIT_FIRST_MS) return false;
     }
@@ -327,7 +327,7 @@
   }
 
   // ---- tab title counts what needs a person; a popup when this page is not in view ----
-  const baseTitle = () => document.querySelector("title")?.dataset.base?.replace("P.A.L.", palName()) || document.title.replace(/^\(\d+\) /, "");
+  const baseTitle = () => (t => t && window.tinyPalTabName(t))(document.querySelector("title")?.dataset.base) || document.title.replace(/^\(\d+\) /, "");
   function clashWho(c) { return c.names.length > 2 ? tr(`${c.names.length} งาน`, `${c.names.length} jobs`) : c.names.join(tr(" กับ ", " and ")); }
   function tabTitle(v) {
     const n = v.sessions.filter(s => s.st === "waiting" || s.stuck || s.failed || s.full).length + (v.conflicts || []).length;
@@ -352,6 +352,7 @@
   }
 
   window.onCharacterTap = win => {
+    if (win === window.tinyPalLive && specialDay(null, true)) return; // on a special day a tap brings the wish back; while it is up, a tap says it aloud
     const text = win.querySelector(".bubble .txt")?.textContent;
     const mood = { wait: "wait", done: "done", sleep: "sleep", work: "work", trouble: "stuck" }[win.dataset.state] || "work";
     speak(win, text, mood);
