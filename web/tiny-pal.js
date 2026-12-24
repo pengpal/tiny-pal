@@ -18,12 +18,10 @@ const TESTED_WITH = tr("ลองแล้วบน Mac กับ Claude Code �
   "Tried on a Mac with Claude Code in T3 Code and in the Code tab of the Claude desktop app. Not tried yet, so it may not work: Claude Code in the terminal, Windows, Linux, VS Code, JetBrains, other apps such as Orca, the floating window in Edge, the \"Needs permission\" status with a real request, and the update button with a real release. If you use one of these, please tell us how it went in Issues. Only Claude Code on this machine shows up here: not regular chats in the Claude app, Claude Code on the web (claude.ai/code), or other AI agents such as Codex or Cursor.");
 document.querySelectorAll("[data-fill='tested']").forEach(el => { el.textContent = TESTED_WITH; });
 
-// window edge: neon outline with heavier HUD corners, follows the cut corners
+// window edge: neon outline that follows the cut corners (tiny-pal.css .edge)
 document.querySelectorAll(".win").forEach(win => {
   const edge = document.createElement("div");
   edge.className = "edge";
-  edge.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">
-    <path vector-effect="non-scaling-stroke" d="M4.2,0.6 H99.4 V94.4 L95.8,99.4 H0.6 V5.6 Z"/></svg>`;
   win.append(edge);
 });
 
@@ -608,7 +606,6 @@ function paintLive(v) {
   live.dataset.say = live.querySelector(".bubble .txt")?.textContent || ""; // voice.js puts this line back after it says something else
   const edge = document.createElement("div");
   edge.className = "edge";
-  edge.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M4.2,0.6 H99.4 V94.4 L95.8,99.4 H0.6 V5.6 Z"/></svg>`;
   live.append(edge);
   setup(live, 90);
   setPace(live, livePace);

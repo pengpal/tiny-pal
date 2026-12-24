@@ -39,8 +39,8 @@
   .top .status .st b { display: inline-flex; align-items: center; gap: 7px; font-size: 20px; font-weight: 700; color: #fff; }
   .top .status .st small { font-family: "Anuphan", sans-serif; font-size: 12px; color: var(--dim); }
   .top .tools { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; }
-  .top .ic-btn { color: var(--cyan); border-color: transparent; }
-  .top .ic-btn:hover { border-color: var(--cyan); }
+  .top .ic-btn { color: var(--cyan); border-color: transparent; --cut-line: transparent; }
+  .top .ic-btn:hover { border-color: var(--cyan); --cut-line: var(--cyan); }
   .top .ic-btn.on { border-color: var(--cyan); }
   .top .ic-btn.on .ic { stroke: #04101A; }
   /* the controls in one frame, split into view (float, full screen) and sound (on/off, settings) */
@@ -55,7 +55,7 @@
   .left { grid-area: left; } .right { grid-area: right; }
 
   .panel {
-    position: relative; padding: 12px 14px; background: rgba(6, 14, 34, .78); border: 1px solid var(--line);
+    position: relative; padding: 12px 14px; background-color: rgba(6, 14, 34, .78); border: 1px solid var(--line);
     clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
     min-height: 0;
   }
@@ -79,6 +79,7 @@
   .jobs li.on { box-shadow: inset 2px 0 0 #fff; margin-left: -8px; padding-left: 8px; }
   .jobs li.on b { color: #fff; }
   .jobs .rest-head { display: block; cursor: default; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--dim); }
+  .jobs .rest-head:first-child { margin-top: 0; padding-top: 0; border-top: 0; } /* every job rests: nothing above to part from */
   .jobs li.rest { gap: 0 10px; }
   .jobs li.rest b { font-weight: 400; font-size: 13px; color: var(--dim); }
 
@@ -120,8 +121,9 @@
   .mid .win { width: 100%; height: 100%; background: none; clip-path: none; }
   .mid .win::after, .mid .win .edge, .mid .win .hud { display: none; } /* no box: the hologram stands in the open */
   .mid .pad text.rate { fill: var(--dim); } /* a side number, not a state: keep it out of the orange */
-  .mid .win .bubble { background: linear-gradient(rgba(0, 229, 255, .08), rgba(0, 229, 255, .08)), rgba(4, 8, 20, .92); }
-  .mid .win .bubble { left: 50%; right: auto; transform: translateX(-50%); max-width: 90%; }
+  .mid .win .bubble { background-color: rgba(4, 26, 39, .93); }
+  .mid .win .bubble { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: 90%; } /* max-content: from the middle to the edge is only half the room */
+  .mid .win .bubble .txt { text-wrap: balance; }
   .chat-slot { position: absolute; right: 0; bottom: 0; } /* the chat button sits in the corner of the middle, clear of the timeline */
   /* chat open: the character moves over to the free side. No room for both: its bubble steps back until the chat closes */
   .stage-wrap.chatting .chat-slot { top: 0; }

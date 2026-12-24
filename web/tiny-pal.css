@@ -40,10 +40,9 @@
     content: ""; position: absolute; inset: 0; pointer-events: none;
     background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px);
   }
-  .edge { position: absolute; inset: 0; pointer-events: none; }
-  .edge svg { width: 100%; height: 100%; display: block; }
-  .edge path { fill: none; stroke: var(--c); stroke-width: 1.5; filter: drop-shadow(0 0 4px var(--c)); }
-  .edge .corner { stroke-width: 3; }
+  .edge { position: absolute; inset: 2px; pointer-events: none; filter: drop-shadow(0 0 4px var(--c)); }
+  .edge::before { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--c); --cut: 12px;
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
 
   /* bottom strip (tiny-pal.js paintStrip): the state in words on the left, a count per state with its shape mark on the right */
   .hud { position: absolute; left: 14px; right: 14px; bottom: 9px; display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 2;
@@ -133,7 +132,7 @@
   .leader { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 3; }
   .leader line { stroke: var(--c); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
   .leader circle { fill: none; stroke: #fff; stroke-width: 1.2; }
-  .card.pop { background: rgba(4, 10, 28, .95); } /* a card can sit over the list in a large window: keep what is behind from showing through */
+  .card.pop { background-color: rgba(4, 10, 28, .95); } /* a card can sit over the list in a large window: keep what is behind from showing through */
   .card.pop { top: 56px; bottom: auto; width: min(200px, 42%); min-width: 170px; z-index: 4; animation: pop .18s ease-out; }
   @keyframes pop { from { transform: scale(.9); opacity: 0; } }
   .card .x { position: absolute; right: 6px; top: 4px; background: none; border: 0; color: var(--c); font: inherit; font-size: 15px; cursor: pointer; padding: 2px 6px; }
@@ -161,7 +160,7 @@
   .win[data-tier="large"] .bubble, .win[data-tier="large"] .hud { right: 40%; }
   .win[data-tier="large"] .bubble .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .win[data-tier="large"] .jobs-side { position: absolute; right: 12px; top: 12px; bottom: 12px; width: 37%; z-index: 2; padding: 8px 10px;
-    background: rgba(4, 10, 28, .78); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+    background-color: rgba(4, 10, 28, .78); --cut-line: color-mix(in srgb, var(--c) 55%, transparent); border: 1px solid var(--cut-line);
     clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
     font: 13px/1.35 "Anuphan", sans-serif; display: flex; flex-direction: column; gap: 7px; }
   .jobs-side h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--cyan); display: flex; justify-content: space-between; }
@@ -266,14 +265,14 @@
 .voice-panel :is(.vol, .upd) { display: grid; gap: 2px; } .voice-panel :is(.vol, .upd) small { font-size: 12px; color: #9FC4D6; }
 .voice-panel .vol input:disabled { opacity: .35; }
 .voice-panel .tick { display: flex; gap: 8px; align-items: center; }
-.voice-panel .pal-pick { display: grid; grid-template-columns: 84px 1fr; gap: 6px 12px; align-items: center; line-height: 1.45; }
+.voice-panel .pal-pick { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 6px 8px; /* the same two columns as the rows below */ align-items: center; line-height: 1.45; }
 .voice-panel .pal-pick[hidden] { display: none; }
 .voice-panel .pal-face { grid-row: 1 / 3; width: 84px; height: 84px; }
 .pal-who b { font-size: 15px; color: #fff; }
 .pal-who small { display: block; font-size: 12px; color: #9FC4D6; }
 .voice-panel .pal-again { justify-self: start; font: inherit; color: #00E5FF; background: none; border: 1px solid #00E5FF; padding: 2px 10px; cursor: pointer; }
 .pal-face { display: block; flex: none; }
-.pal-face svg { display: block; width: 100%; height: 100%; }
+.pal-face svg { display: block; width: 100%; height: 100%; overflow: visible; } /* the glow and sparkles reach past the drawing */
 .pal-lang { display: flex; align-items: center; gap: 6px; }
 .pal-lang button { font: inherit; color: inherit; background: none; border: 1px solid #1d3b55; padding: 2px 10px; cursor: pointer; }
 .pal-lang button[aria-pressed="true"] { color: #04101E; background: #00E5FF; border-color: #00E5FF; }
@@ -284,7 +283,13 @@
 .voice-panel select:hover, .voice-panel input[type=text]:hover { border-color: #00E5FF; }
 .voice-panel :is(select, input, button):focus-visible { outline: 2px solid #00E5FF; outline-offset: 2px; }
 .voice-panel input[type=text] { padding: 3px 8px; border-radius: 0; font: inherit; background: #04101E; color: inherit; border: 1px solid #1d3b55; }
-.voice-panel input[type=checkbox] { flex: none; width: 16px; height: 16px; }
+.voice-panel input[type=checkbox] { appearance: none; flex: none; width: 16px; height: 16px; background: #04101E; border: 1px solid #4A86A0; cursor: pointer; }
+.voice-panel input[type=checkbox]:hover { border-color: #00E5FF; }
+.voice-panel input[type=checkbox]:checked { border-color: #00E5FF; background: #00E5FF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%2304101A' stroke-width='2.2'%3E%3Cpath d='M2.5 7.5l3 3 6-7'/%3E%3C/svg%3E") center / 14px no-repeat; }
+/* the volume: a thin line, lit up to the handle (--at is set in voice.js) */
+.voice-panel input[type=range] { appearance: none; height: 20px; background: linear-gradient(90deg, #00E5FF var(--at, 0%), #1F4560 var(--at, 0%)) center / 100% 4px no-repeat; cursor: pointer; }
+.voice-panel input[type=range]::-webkit-slider-thumb { appearance: none; width: 10px; height: 18px; background: #00E5FF; border: 0; }
+.voice-panel input[type=range]::-moz-range-thumb { width: 10px; height: 18px; background: #00E5FF; border: 0; border-radius: 0; }
 
 .win.aside .bubble button { display: none; } /* the bubble says something else for now: its button would not match */
 /* float: the live view in a picture-in-picture window, and the note left in its place */
@@ -324,11 +329,11 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
 .ic { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: square; stroke-linejoin: miter; }
 .ic-btn { display: inline-grid; place-items: center; width: 32px; height: 30px; padding: 0; font: inherit; font-size: 17px; color: inherit; background: none; border: 1px solid currentColor; cursor: pointer;
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
-.ic-btn:hover { background: rgba(0, 229, 255, .12); }
+.ic-btn:hover { background-color: rgba(0, 229, 255, .12); }
 .ic-btn.on { background: currentColor; } .ic-btn.on .ic { stroke: #04101A; }
 .ic-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .ic-btn:disabled { opacity: .4; cursor: not-allowed; }
-.verb { display: inline-flex; margin-right: 5px; color: var(--work); }
+.verb { display: inline-flex; vertical-align: -.2em; /* the icon sits in the middle of its line of text */ margin-right: 5px; color: var(--work); }
 /* hover or focus hint: data-tip on any element */
 [data-tip] { position: relative; }
 [data-tip]:hover::after, [data-tip]:focus-visible::after {
@@ -348,7 +353,7 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
 .chat-fab { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; font-size: 24px; cursor: pointer;
   color: var(--cyan); background: rgba(5, 12, 30, .92); border: 1px solid var(--cyan); box-shadow: 0 0 14px rgba(0, 229, 255, .35), inset 0 0 10px rgba(0, 229, 255, .12);
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
-.chat-fab:hover { background: rgba(0, 229, 255, .16); }
+.chat-fab:hover { background-color: rgba(0, 229, 255, .16); }
 .chat-fab.on { background: var(--cyan); color: #04101A; }
 .chat-fab:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .chat-fab[data-tip]:hover::after { top: auto; bottom: calc(100% + 6px); }
@@ -419,6 +424,20 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
     100% { transform: none; filter: none; }
   }
 }
+
+/* the line along the two cut corners: clip-path cuts the border away there, so it is painted back, just inside the cut.
+   --cut: the size of the cut, --cut-line: its colour. Colours set over these on hover use background-color, to keep the lines */
+.edge::before, .bubble, .card, .jobs-side, .voice-panel, .pal-update, .ic-btn, .chat-fab, .pal-chat, .meet, .meet-btns button, .panel, .screen, .c-pod {
+  background-image: linear-gradient(135deg, transparent 50%, var(--cut-line, var(--c, var(--cyan))) 50% calc(50% + 1.2px), transparent calc(50% + 1.2px)),
+    linear-gradient(315deg, transparent 50%, var(--cut-line, var(--c, var(--cyan))) 50% calc(50% + 1.2px), transparent calc(50% + 1.2px));
+  background-size: var(--cut, 10px) var(--cut, 10px); background-position: 0 0, 100% 100%; background-repeat: no-repeat; background-origin: border-box;
+}
+.bubble, .pal-update, .meet { --cut: 8px; }
+.ic-btn, .meet-btns button { --cut: 6px; }
+.pal-chat, .panel, .screen, .c-pod { --cut: 12px; }
+.voice-panel, .pal-update, .chat-fab, .pal-chat { --cut-line: var(--cyan); }
+.ic-btn { --cut-line: currentColor; }
+.panel, .screen, .c-pod { --cut-line: var(--line); }
 
 /* long texts are written twice, in blocks marked with their language; only the page's own language shows (lang.js) */
 html[lang="en"] :not(button)[lang="th"], html[lang="th"] :not(button)[lang="en"] { display: none; }

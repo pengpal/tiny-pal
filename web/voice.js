@@ -357,10 +357,12 @@
   }
 
   // ---- settings: the speaker, and a small panel (name, volume, breaks, pop-up) wherever the page puts [data-voice] ----
+  const lit = el => el.style.setProperty("--at", `${el.value * 100}%`); // the volume line is lit up to its handle
   function syncInputs() {
     document.querySelectorAll(".voice-panel [data-k]").forEach(el => {
       const k = el.dataset.k;
       if (el.type === "checkbox") el.checked = !!cfg[k]; else el.value = cfg[k];
+      if (el.type === "range") lit(el);
     });
   }
   // another tab of tiny-pal changed the settings (sound off in the full screen, say): follow it here too
@@ -551,6 +553,7 @@
       el.oninput = () => {
         cfg[k] = el.type === "checkbox" ? el.checked : typeof DEFAULTS[k] === "number" ? +el.value : el.value; save(); paintButton();
         if (el.type === "checkbox") syncInputs();
+        if (el.type === "range") lit(el);
         if (k === "name") { window.tinyPalApplyName?.(); window.tinyPalBodies?.save({ name: cfg.name }); }
         if (k === "breakEvery" || k === "stopAt") window.tinyPalBodies?.save({ [k]: cfg[k] });
         if (k === "popup" && cfg.popup) askPopupPermission();
