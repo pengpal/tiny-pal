@@ -159,6 +159,8 @@
   .tl-more { font: inherit; font-size: 12.5px; color: var(--cyan); background: none; border: 1px solid var(--line); padding: 1px 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
   .tl-more[hidden] { display: none; }
   .tl-more:hover { border-color: var(--cyan); }
+  select.tl-more { appearance: none; border-radius: 0; field-sizing: content; padding-right: 24px; color-scheme: dark; background: no-repeat right 8px center / 9px 6px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' fill='none' stroke='%2300E5FF' stroke-width='1.3'%3E%3Cpath d='M1 1l3.5 3.5L8 1'/%3E%3C/svg%3E"); }
+  .tl-more option { color: var(--text); background: #080D1C; }
   .tl-axis .now-t { color: #fff; font-weight: 600; top: 0; }
   .tl-track { position: relative; height: 14px; background: repeating-linear-gradient(90deg, rgba(0, 229, 255, .10) 0 1px, transparent 1px calc(100% / 24)); }
   .tl-track i { position: absolute; top: 2px; bottom: 2px; min-width: 3px; background: var(--cyan); opacity: .55; }
@@ -242,7 +244,7 @@
     <section class="panel grow"><h2 data-en="Latest">ล่าสุด<span class="hint" tabindex="0" data-en-tip="What the AI just did, newest on top. Below the dashed line are the start and stop times of today's jobs" data-tip="สิ่งที่ AI เพิ่งทำ ใหม่อยู่บน ใต้เส้นประคือเวลาเริ่มและหยุดของแต่ละงานวันนี้" data-en-label="About the latest" aria-label="เกี่ยวกับล่าสุด"></span></h2><ul class="feed" id="feed"><li class="none"><p class="empty" data-en="Waiting for the AI's next step">รอดูว่า AI ทำอะไรต่อ</p></li></ul></section>
   </aside>
 
-  <section class="panel time"><h2 data-en="Today's timeline">วันนี้ทำอะไรตอนไหน<span class="tl-tools"><button type="button" class="tl-more" id="tlMore" hidden></button><span class="hint" tabindex="0" data-en-tip="A bar is a stretch of AI work, and a bright bar is a job that is still open. The top row is all projects together. The white line is now. Click the bar of an open job to see its card" data-tip="แถบคือช่วงที่ AI ทำงาน แถบสว่างคืองานที่ยังเปิดอยู่ แถวบนสุดรวมทุกโปรเจค เส้นขาวคือตอนนี้ กดแถบของงานที่เปิดอยู่เพื่อดูการ์ด" data-en-label="About the timeline" aria-label="เกี่ยวกับไทม์ไลน์"></span></span></h2><div class="tl" id="timeline"></div></section>
+  <section class="panel time"><h2 data-en="Today's timeline">วันนี้ทำอะไรตอนไหน<span class="tl-tools"><select class="tl-more" id="tlHours" aria-label="เลขเวลาใต้ไทม์ไลน์" data-en-label="Hours under the timeline" hidden><option value="0" data-en="Hours: auto">เลขเวลา: อัตโนมัติ</option><option value="2" data-en="Every 2 h">ทุก 2 ชม.</option><option value="3" data-en="Every 3 h">ทุก 3 ชม.</option><option value="6" data-en="Every 6 h">ทุก 6 ชม.</option><option value="12" data-en="Every 12 h">ทุก 12 ชม.</option></select><button type="button" class="tl-more" id="tlMore" hidden></button><span class="hint" tabindex="0" data-en-tip="A bar is a stretch of AI work, and a bright bar is a job that is still open. The top row is all projects together. The white line is now. Click the bar of an open job to see its card" data-tip="แถบคือช่วงที่ AI ทำงาน แถบสว่างคืองานที่ยังเปิดอยู่ แถวบนสุดรวมทุกโปรเจค เส้นขาวคือตอนนี้ กดแถบของงานที่เปิดอยู่เพื่อดูการ์ด" data-en-label="About the timeline" aria-label="เกี่ยวกับไทม์ไลน์"></span></span></h2><div class="tl" id="timeline"></div></section>
 </div>
 <script src="bodies.js"></script>
 <script src="tiny-pal.js"></script>
@@ -382,6 +384,9 @@ function drawToday(d) {
 }
 let lastDay = null, tlAll = false, lastOpen = "";
 try { tlAll = localStorage.getItem("tinyPal.timelineAll") === "1"; } catch {}
+let tlHours = 0; // hours between the labels under the timeline; 0: as many as the width has room for
+try { const kept = +localStorage.getItem("tinyPal.timelineHours"); if ([2, 3, 6, 12].includes(kept)) tlHours = kept; } catch {}
+$("tlHours").value = String(tlHours);
 function drawTimeline() {
   const d = lastDay;
   if (!d) return;
@@ -410,7 +415,7 @@ function drawTimeline() {
   const bgName = { headless: tr("สคริปต์", "scripts"), temp: tr("โฟลเดอร์ชั่วคราว", "temporary folders") };
   const bg = (d.background || []).map(b => `${esc(bgName[b.background] || b.background)} ${tr(`${b.sessions} งาน`, nOf(b.sessions, "job"))} ${fmt(b.active)}`).join(" · ");
   const bgRow = bg ? `<span class="tl-name" style="grid-column: 1 / -1"><small title="${tr("งานที่เครื่องมือรันเอง ไม่ได้นับรวมด้านบน", "Jobs that tools run by themselves, not counted above")}">${tr("เบื้องหลัง", "Background")}: ${bg}</small></span>` : "";
-  const ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24];
+  const ticks = Array.from({ length: 25 }, (_, h) => h); // every hour is drawn, then the ones between the steps are hidden below
   const axis = `<span></span><div class="tl-axis">${ticks.map(h => `<span class="${h === 0 ? "first" : h === 24 ? "last" : ""}" style="left:${h / 24 * 100}%">${String(h).padStart(2, "0")}:00</span>`).join("")}<span class="now-t" style="left:${nowPct}%">${hm(nowM)}</span></div>`;
   $("timeline").innerHTML = rows ? allRow + rows + bgRow + axis : `<p class="empty">${tr("วันนี้ยังไม่มีงาน", "No jobs yet today")}</p>`;
   // the time now stays inside the track, and an hour it would touch is hidden (measured, so any width works)
@@ -419,8 +424,9 @@ function drawTimeline() {
     const w = ax.clientWidth, half = nowT.offsetWidth / 2, x = w * nowPct / 100;
     nowT.style.left = `${Math.min(w - half, Math.max(half, x))}px`;
     const n = nowT.getBoundingClientRect();
-    // a narrow track shows fewer hours: every 3, 6 or 12, the first step that leaves room between the labels
-    const step = [3, 6].find(h => w * h / 24 >= half * 3 + 16) || 12;
+    // the first step that leaves room between the labels, starting from the picked one (3 when none is picked)
+    const fits = h => w * h / 24 >= half * 3 + 16, step = [2, 3, 6].find(h => h >= (tlHours || 3) && fits(h)) || 12;
+    $("tlHours").hidden = !fits(6); // only every 12 has room: nothing to pick
     ax.querySelectorAll("span:not(.now-t)").forEach((t, i) => { const r = t.getBoundingClientRect(); t.hidden = ticks[i] % step > 0 || r.right + 6 > n.left && r.left - 6 < n.right; });
   }
   // more projects than fit: a button shows them all (remembered on this browser)
@@ -429,6 +435,7 @@ function drawTimeline() {
   more.innerHTML = tlAll ? `${tr("ย่อ", "Show less")} ${icon("up")}` : `${tr(`อีก ${hidden} โปรเจค`, `${hidden} more`)} ${icon("down")}`;
   more.setAttribute("aria-expanded", String(tlAll));
 }
+$("tlHours").onchange = e => { tlHours = +e.target.value; try { localStorage.setItem("tinyPal.timelineHours", tlHours); } catch {} drawTimeline(); };
 $("tlMore").onclick = () => { tlAll = !tlAll; try { localStorage.setItem("tinyPal.timelineAll", tlAll ? "1" : "0"); } catch {} const from = $("timeline").offsetHeight; drawTimeline(); slideTimeline(from); };
 // the rows slide out from above the hours, and back in
 function slideTimeline(from) {

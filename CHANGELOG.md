@@ -5,6 +5,8 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 ## 0.1.5 (2026-12-24)
 
 - The character wishes you a merry Christmas on December 25 and a happy New Year on January 1, once that day, each character in its own words. A job that needs a reply still comes first
+- Pick how many hours apart the times under the timeline are: every 2, 3, 6 or 12, or let the page choose. They no longer overlap on a phone
+- Small text on the main page is easier to read: "hours" in the ring, and the job names and older times in the Latest panel
 
 ## 0.1.4 (2026-12-24)
 
