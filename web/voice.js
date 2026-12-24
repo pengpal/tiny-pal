@@ -475,7 +475,7 @@
         <div class="set" role="group" aria-label="${tr("ทั่วไป", "General")}"><h3>${tr("ทั่วไป", "General")}</h3>
           <div class="row"><span>${tr("ภาษา", "Language")}</span><div class="pal-lang" role="group" aria-label="ภาษา Language"><button type="button" data-lang="th" lang="th">ไทย</button><button type="button" data-lang="en" lang="en">English</button></div></div>
           ${"documentPictureInPicture" in window ? `<label><span>${tr("ลอยเอง", "Auto-float")}</span><span class="tick"><input type="checkbox" data-k="autoFloat"> ${tr("เมื่อคลิกที่ว่างในหน้าหลัก", "On your first click")}</span></label>` : ""}
-          <label><span>${tr("อัปเดต", "Updates")}</span><span class="upd"><select data-update-mode>${[["manual", "กดเอง", "When I click"], ["auto", "อัตโนมัติ", "Automatic"], ["off", "ไม่เช็ก", "Never check"]].map(([v, th, en]) => `<option value="${v}">${tr(th, en)}</option>`).join("")}</select><small role="status" hidden>${tr("บันทึกไม่ได้ ดู config.json", "Not saved. Check config.json")}</small></span></label>
+          <label><span>${tr("อัปเดต", "Updates")}</span><span class="upd"><select data-update-mode>${[["manual", "กดเอง", "When I click"], ["auto", "อัตโนมัติ", "Automatic"], ["off", "ไม่เช็ก", "Never check"]].map(([v, th, en]) => `<option value="${v}">${tr(th, en)}</option>`).join("")}</select><small role="status" hidden>${tr("บันทึกไม่ได้ ดู config.json", "Not saved. Check config.json")}</small><small class="ver" hidden></small></span></label>
         </div>
       </div>`;
     host.append(wrap);
@@ -515,7 +515,16 @@
     const upd = wrap.querySelector("[data-update-mode]"), updBad = wrap.querySelector(".upd small");
     let mode = window.tinyPalUpdate || "manual", sending = 0;
     upd.value = mode;
-    window.onPalUpdate = m => { if (m && !sending && Date.now() > quiet && m !== mode) { mode = m; upd.value = m; updBad.hidden = true; } };
+    // the version in use. "Up to date" only after GitHub answered: with checks off, or offline, it is not known
+    const ver = wrap.querySelector(".ver"), num = v => String(v).replace(/^v/, "");
+    const paintVer = u => {
+      const now = u.current ? tr(`รุ่นที่ใช้อยู่ ${num(u.current)}`, `Version ${num(u.current)}`) : tr("ไม่ทราบเลขรุ่น", "Version unknown");
+      const more = u.mode === "off" ? "" : u.available && u.latest ? tr(`มีรุ่นใหม่ ${num(u.latest)}`, `${num(u.latest)} is out`) : u.current && u.latest && !u.note ? tr("ล่าสุดแล้ว", "up to date") : "";
+      const t = now + (more && ` · ${more}`);
+      if (ver.textContent !== t) ver.textContent = t;
+      ver.hidden = false;
+    };
+    window.onPalUpdate = u => { if (!u) return; paintVer(u); const m = u.mode; if (m && !sending && Date.now() > quiet && m !== mode) { mode = m; upd.value = m; updBad.hidden = true; } };
     let quiet = 0; // an answer that left the server before the change must not undo it
     upd.onchange = async () => {
       sending++;

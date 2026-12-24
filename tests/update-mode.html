@@ -32,6 +32,14 @@ const pick = async v => { el.value = v; el.dispatchEvent(new Event("change", { b
   showUpdate({ mode: "manual" }); same("a late answer does not undo it", el.value, "auto");
   answer = () => ({ ok: false, mode: "auto" }); await pick("off"); same("not saved: back", el.value, "auto"); same("and says so", note.hidden, false);
   answer = () => null; await pick("off"); same("no server: back", el.value, "auto"); same("says so too", note.hidden, false);
+  const ver = document.querySelector(".ver"), says = (what, u, want) => { showUpdate({ mode: "manual", current: "v0.1.0", latest: "v0.1.0", available: false, note: null, ...u }); same(what, ver.textContent, want); };
+  says("newest", {}, "Version 0.1.0 · up to date"); same("version is shown", ver.hidden, false);
+  says("newer one out", { latest: "v0.1.1", available: true }, "Version 0.1.0 · 0.1.1 is out");
+  says("not checked yet", { latest: null }, "Version 0.1.0");
+  says("check failed", { note: { why: "check", what: "URLError" } }, "Version 0.1.0");
+  says("checks off", { mode: "off", latest: null }, "Version 0.1.0");
+  says("no version, newer one out", { current: null, latest: "v0.1.1", available: true }, "Version unknown · 0.1.1 is out");
+  says("no version", { current: null, latest: null }, "Version unknown");
   answer = m => ({ ok: true, mode: m }); await pick("manual"); same("saved again", el.value, "manual"); same("complaint gone", note.hidden, true);
 })().catch(e => bad.push(String(e.stack || e))).finally(() => { out.textContent = (bad.join("\n") || "UPDATE-OK") + "\nEND"; });
 }

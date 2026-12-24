@@ -5,6 +5,7 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 ## Unreleased
 
 - Clearer words in the app, the guide and the README, the same in English and Thai: "Open to allow" and "Open to reply" say that the button only opens the job, errors say what to do next, and each thing has one name
+- The settings show which version you are using, and whether it is the newest
 
 ## 0.1.0 (2026-12-24)
 
