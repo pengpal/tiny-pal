@@ -53,6 +53,13 @@ class UpdateMode(Case):
         self.post({"mode": "manual"})
         self.assertEqual(agent_log.CONFIG_PROBLEMS, [], "picked again on the page: nothing left to fix")
 
+    def test_two_edits_in_one_tick(self):
+        """some systems keep a coarse file time: two quick edits can carry the same one"""
+        for mode in ("auto", "off"):
+            agent_log.CONFIG_FILE.write_text(json.dumps({"update": mode}), encoding="utf-8")
+            os.utime(agent_log.CONFIG_FILE, ns=(10**18, 10**18))
+            self.assertEqual(server.update_now()["mode"], mode)
+
     def test_broken_file_is_not_touched(self):
         self.by_hand('{"workspace": "~/Projects",,}')
         self.assertEqual(self.post({"mode": "auto"}), {"ok": False, "mode": "off"})

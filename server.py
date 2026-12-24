@@ -150,7 +150,8 @@ def update_mode():
     """follow config.json when it was edited by hand; the other settings there still wait for a restart"""
     global _config_seen
     try:
-        seen = agent_log.CONFIG_FILE.stat().st_mtime_ns
+        st = agent_log.CONFIG_FILE.stat()
+        seen = (st.st_mtime_ns, st.st_size)  # the size too: two quick edits can carry the same time on Windows
     except OSError:
         seen = 0
     if seen == _config_seen:
