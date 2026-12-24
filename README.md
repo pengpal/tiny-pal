@@ -78,7 +78,21 @@ See at a glance which jobs are working, waiting or done.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/main.webp">
-  <img src="docs/main-moving.webp" alt="The main page: one job is waiting for an answer, so the character turns orange and shows a button that opens it" width="100%">
+  <img src="docs/play.webp" alt="A short clip of the main page: the character projects the file Claude is reading, a click on a light opens that job's card, the timeline slides open to show every project, the chat answers which job to look at first, and the character talks when tapped" width="100%">
+</picture>
+
+Click a light to see what that job is doing.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/light-still.webp">
+  <img src="docs/light.webp" alt="A click on one of the lights around the character opens a card with that job's name, what it is doing and how full its context is" width="100%">
+</picture>
+
+The timeline shows which projects Claude worked on today, and when. If there are many, press the button to see them all.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/timeline-still.webp">
+  <img src="docs/timeline.webp" alt="Today's timeline slides open to show every project, and a click on a bar opens the card of that job" width="100%">
 </picture>
 
 ### Alerts when a job stops to wait
@@ -94,13 +108,36 @@ You hear a sound and the character turns orange. One click takes you to the job.
 
 Keep it in a corner of your screen, on top of your other apps.
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/float-still.webp">
+  <img src="docs/float.webp" alt="A click on the button at the top right moves the character into a small floating window at the corner. It turns orange when a job needs a reply, then a click on Bring back returns it to the page" width="100%">
+</picture>
+
+You can resize it. Make it large and it also lists your open jobs.
+
 <img src="docs/floating.webp" alt="The floating window in three sizes: the largest one also lists the open jobs" width="100%">
+
+### Answers about your jobs
+
+Ask which job to look at first. The answers come from your machine and use no tokens.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/chat-still.webp">
+  <img src="docs/chat.webp" alt="The chat opens beside the character. A click on "Where should I look first?" brings the answer: the job that has waited 3 minutes for a reply" width="100%">
+</picture>
+
+### A character that reacts
+
+It shows the file Claude is reading, celebrates when a job is done, and talks when you tap it.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/character-still.webp">
+  <img src="docs/character.webp" alt="The character projects a screen with the file being read, turns yellow and holds up a star when the job is done, and talks when tapped" width="100%">
+</picture>
 
 ### Also
 
 - Tells you when a job is done or its context is nearly full
-- Shows which projects Claude worked on today, and for how long
-- Answers questions such as which job to look at first, without using tokens
 - Suggests a break after an hour of typing
 
 ## How to use it

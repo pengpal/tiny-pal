@@ -78,7 +78,21 @@ sh launchd/install.sh remove   # เลิกใช้
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/main-th.webp">
-  <img src="docs/main-moving-th.webp" alt="หน้าหลัก มีงานหนึ่งรอตอบ ตัวละครเป็นสีส้มและมีปุ่มไปตอบ" width="100%">
+  <img src="docs/play-th.webp" alt="คลิปสั้นของหน้าหลัก ตัวละครฉายจอให้เห็นไฟล์ที่ Claude กำลังอ่าน กดลูกแสงแล้วการ์ดของงานเปิดขึ้นมา ไทม์ไลน์ขยายให้เห็นทุกโปรเจค ถามในแชทว่าควรไปดูงานไหนก่อน และกดที่ตัวละครแล้วตัวละครพูด" width="100%">
+</picture>
+
+กดลูกแสง ดูว่างานนั้นทำอะไรอยู่
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/light-still-th.webp">
+  <img src="docs/light-th.webp" alt="กดลูกแสงที่วนรอบตัวละคร การ์ดเปิดขึ้นมาบอกชื่องาน สิ่งที่ทำอยู่ และ context ที่ใช้ไป" width="100%">
+</picture>
+
+ไทม์ไลน์บอกว่าวันนี้ Claude ทำโปรเจคไหนไปตอนไหน โปรเจคเยอะก็กดขยายดูได้ครบ
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/timeline-still-th.webp">
+  <img src="docs/timeline-th.webp" alt="ไทม์ไลน์ของวันนี้ขยายออกมาให้เห็นทุกโปรเจค แล้วกดแถบ การ์ดของงานนั้นเปิดขึ้นมา" width="100%">
 </picture>
 
 ### เตือนเมื่องานหยุดรอ
@@ -94,13 +108,36 @@ sh launchd/install.sh remove   # เลิกใช้
 
 วางไว้มุมจอ ใช้แอปอื่นอยู่ก็ยังเห็น
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/float-still-th.webp">
+  <img src="docs/float-th.webp" alt="กดปุ่มมุมขวาบน ตัวละครย้ายไปอยู่ในจอลอยเล็ก ๆ ที่มุมจอ พอมีงานรอตอบก็เปลี่ยนเป็นสีส้ม แล้วกดเรียกกลับมา ตัวละครกลับมาอยู่ในหน้าเดิม" width="100%">
+</picture>
+
+ปรับขนาดได้ ขยายให้ใหญ่แล้วจะมีรายการงานด้วย
+
 <img src="docs/floating-th.webp" alt="จอลอยสามขนาด ขนาดใหญ่สุดมีรายการงานข้างตัว" width="100%">
+
+### ถามเรื่องงานได้
+
+กดถามได้ว่าควรไปดูงานไหนก่อน คำตอบมาจากข้อมูลในเครื่อง ไม่เสียโทเค็น
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/chat-still-th.webp">
+  <img src="docs/chat-th.webp" alt="หน้าต่างคุยเปิดข้างตัวละคร กดคำถามว่าควรไปดูงานไหนก่อน แล้วได้คำตอบเป็นงานที่รอตอบมา 3 นาที" width="100%">
+</picture>
+
+### ตัวละครขยับตามงาน
+
+ฉายจอให้เห็นไฟล์ที่ Claude กำลังอ่าน ดีใจเมื่องานเสร็จ กดที่ตัวแล้วจะพูดให้ฟัง
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/character-still-th.webp">
+  <img src="docs/character-th.webp" alt="ตัวละครฉายจอที่มีชื่อไฟล์ที่กำลังอ่าน พองานเสร็จก็เป็นสีเหลืองและชูดาว กดที่ตัวแล้วพูด" width="100%">
+</picture>
 
 ### ยังมีอีก
 
 - บอกเมื่องานเสร็จ หรือเมื่อ context ใกล้เต็ม
-- ดูได้ว่าวันนี้ Claude ทำโปรเจคไหนไปนานเท่าไร
-- กดถามได้ว่าควรดูงานไหนก่อน ไม่เสียโทเค็น
 - ชวนพักเมื่อพิมพ์ติดกันครบชั่วโมง
 
 ## วิธีใช้
