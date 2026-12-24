@@ -63,9 +63,11 @@
   .panel h2 { margin: 0 0 10px; font-family: "Anuphan", sans-serif; font-size: 14px; font-weight: 600; color: var(--cyan); display: flex; justify-content: space-between; gap: 8px; }
   .panel h2 span { color: var(--dim); font-weight: 400; font-size: 12.5px; }
   .grow { flex: 1; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  /* a list longer than its panel fades out at the bottom instead of ending in half a line */
+  .grow::after { content: ""; display: block; position: sticky; bottom: -12px; height: 30px; margin: -18px 0 -12px; background: linear-gradient(transparent, #070E1F); pointer-events: none; }
   .empty { color: var(--dim); font-size: 13px; margin: 0; }
 
-  /* jobs: the ones doing something get two lines, resting ones one line each at the end */
+  /* jobs: the ones doing something get two lines, waiting and resting ones one line each */
   .jobs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .jobs li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; cursor: pointer; }
   .jobs li .mk { justify-self: center; }
@@ -80,22 +82,23 @@
   .jobs li.on b { color: #fff; }
   .jobs .rest-head { display: block; cursor: default; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--dim); }
   .jobs .rest-head:first-child { margin-top: 0; padding-top: 0; border-top: 0; } /* every job rests: nothing above to part from */
+  .jobs li .ask-t { color: var(--wait); }
+  .jobs li .ago { color: var(--dim); }
   .jobs li.rest { gap: 0 10px; }
   .jobs li.rest b { font-weight: 400; font-size: 13px; color: var(--dim); }
 
-  /* live log: one line each time a job starts doing something new */
-  .feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; }
-  .feed li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 1px 8px; line-height: 1.4; }
+  /* what happened today, newest first: time, sign, job, and the word for the sign */
+  .feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+  .feed li { display: grid; grid-template-columns: 38px 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; line-height: 1.4; }
   .feed li.none { display: block; } /* nothing yet: the note starts at the edge, not in the text column */
-  .feed time { font-family: "Chakra Petch", sans-serif; color: var(--dim); }
-  .feed .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .feed .what b { font-weight: 600; }
-  .feed .mk { margin: 0 8px 1px 2px; }
-  .feed .verb.dim { color: var(--dim); }
-  .feed .who { grid-column: 2; font-size: 12.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .feed li.past .what { opacity: .6; }
-  .feed li.past time { opacity: .8; } /* already a dim color: any fainter and the time is hard to read */
-  .feed .sep { display: block; border-top: 1px dashed var(--line); margin: 2px 0; }
+  .feed time { font-family: "Chakra Petch", sans-serif; font-size: 12.5px; color: var(--dim); }
+  .feed li > :is(.mk, .ic) { justify-self: center; margin: 0; }
+  .feed li > .ic { width: 13px; height: 13px; }
+  .feed b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .feed small { font-size: 12px; color: var(--dim); white-space: nowrap; }
+  .feed li.waiting b, .feed li.done b { font-weight: 600; color: #fff; }
+  .feed li.stop b, .feed li.stop .ic { color: var(--dim); }
+  .feed li[data-key] { cursor: pointer; } .feed li[data-key]:hover b { color: var(--cyan); }
   .feed li.new { animation: feedIn .5s ease-out; }
   @keyframes feedIn { from { opacity: 0; transform: translateX(-8px); background: rgba(0, 229, 255, .15); } }
 
@@ -156,19 +159,23 @@
   .tl.sliding { overflow: hidden; align-content: start; grid-auto-rows: max-content; }
   .tl.sliding > :nth-last-child(-n+2) { position: sticky; bottom: 0; z-index: 1; align-self: stretch; background: #080D1C; } /* the hours stay at the bottom edge */
   .tl-tools { display: inline-flex; align-items: center; gap: 10px; }
-  .tl-more { font: inherit; font-size: 12.5px; color: var(--cyan); background: none; border: 1px solid var(--line); padding: 1px 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
-  .tl-more[hidden] { display: none; }
-  .tl-more:hover { border-color: var(--cyan); }
-  select.tl-more { appearance: none; border-radius: 0; field-sizing: content; padding-right: 24px; color-scheme: dark; background: no-repeat right 8px center / 9px 6px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' fill='none' stroke='%2300E5FF' stroke-width='1.3'%3E%3Cpath d='M1 1l3.5 3.5L8 1'/%3E%3C/svg%3E"); }
-  .tl-more option { color: var(--text); background: #080D1C; }
+  /* how much of the day the timeline shows: the lit one is on */
+  .tl-step { position: relative; display: inline-flex; align-items: center; border: 1px solid var(--line); margin: -2px 0; padding: 1px; }
+  .tl-step button { font: 500 12px/18px "Chakra Petch", "Anuphan", sans-serif; color: var(--dim); background: none; border: 0; padding: 1px 8px; min-width: 26px; cursor: pointer; }
+  .tl-step button:hover { color: var(--cyan); }
+  .tl-step button[aria-pressed="true"] { color: #04101E; background: var(--cyan); font-weight: 600; }
+  /* more projects: a handle on the edge the panel opens from (up on a computer, down on a phone) */
+  .tl-tab { position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 24px 1px; font: 500 12.5px "Anuphan", sans-serif; color: var(--cyan); background: var(--line); border: 0; cursor: pointer; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 12px 100%); }
+  .tl-tab::before { content: ""; position: absolute; inset: 0 1.5px 1px; z-index: -1; background: #0A2438; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 12px 100%); }
+  .tl-tab[hidden] { display: none; }
+  .tl-tab:hover { color: #04101E; } .tl-tab:hover::before { background: var(--cyan); }
   .tl-axis .now-t { color: #fff; font-weight: 600; top: 0; }
-  .tl-track { position: relative; height: 14px; background: repeating-linear-gradient(90deg, rgba(0, 229, 255, .10) 0 1px, transparent 1px calc(100% / 24)); }
+  .tl-track { position: relative; height: 14px; background: repeating-linear-gradient(90deg, rgba(0, 229, 255, .10) var(--tl-off, 0%) calc(var(--tl-off, 0%) + 1px), transparent calc(var(--tl-off, 0%) + 1px) calc(var(--tl-off, 0%) + 100% / var(--tl-hours, 24))); }
   .tl-track i { position: absolute; top: 2px; bottom: 2px; min-width: 3px; background: var(--cyan); opacity: .55; }
   .tl-track i.on { opacity: 1; box-shadow: 0 0 6px var(--cyan); }
   .tl-track .now { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, .7); }
   .tl-axis { position: relative; height: 16px; font-family: "Chakra Petch", sans-serif; font-size: 11px; color: var(--dim); }
   .tl-axis span { position: absolute; transform: translateX(-50%); }
-  .tl-axis .first { transform: none; } .tl-axis .last { transform: translateX(-100%); }
 
   @media (prefers-reduced-motion: reduce) { .rings .r1, .rings .r2 { animation: none; } }
   /* short screens (a laptop with the browser bar, a small window): tighter spacing, smaller ring, fewer timeline rows */
@@ -199,6 +206,10 @@
     .stage-wrap { height: 420px; flex: none; }
     .col { overflow: visible; } .col > .grow { flex: none; min-height: 0; max-height: 460px; }
     .tl { grid-template-columns: 120px minmax(0, 1fr); }
+    .time { padding-bottom: 34px; } .tl-step button { padding: 1px 5px; min-width: 22px; } .tl-tools { gap: 8px; } .time h2 { white-space: nowrap; }
+    .tl-tab { top: auto; bottom: 0; padding: 1px 24px 0; } .tl-tab::before { inset: 1px 1.5px 0; }
+    .tl-tab, .tl-tab::before { clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 100%, 0 100%); }
+    .tl-tab .ic { transform: rotate(180deg); }
   }
 </style>
 </head>
@@ -237,14 +248,14 @@
   </main>
 
   <aside class="col right">
-    <section class="panel"><h2 data-en="Today">วันนี้<span class="hint" tabindex="0" data-en-tip="How long AI has worked today, by the clock: jobs running at the same time count once. The ring is full at 8 hours" data-tip="เวลาที่ AI ทำงานวันนี้ นับตามนาฬิกา งานที่ทำพร้อมกันนับครั้งเดียว วงเต็มเมื่อครบ 8 ชั่วโมง" data-en-label="About today" aria-label="เกี่ยวกับวันนี้"></span></h2>
+    <section class="panel"><h2 data-en="Today">วันนี้<span class="hint" tabindex="0" data-en-tip="How long AI has worked today, by the clock: jobs running at the same time count once. The ring is full at 8 hours, and the white line outside it counts on from there" data-tip="เวลาที่ AI ทำงานวันนี้ นับตามนาฬิกา งานที่ทำพร้อมกันนับครั้งเดียว วงเต็มเมื่อครบ 8 ชั่วโมง เส้นขาวรอบนอกคือส่วนที่เกิน" data-en-label="About today" aria-label="เกี่ยวกับวันนี้"></span></h2>
       <div class="today"><svg viewBox="0 0 120 120" id="ring"></svg><div class="stats" id="stats"></div></div>
       <p class="mood-line" id="mood"></p>
     </section>
-    <section class="panel grow"><h2 data-en="Latest">ล่าสุด<span class="hint" tabindex="0" data-en-tip="What the AI just did, newest on top. Below the dashed line are the start and stop times of today's jobs" data-tip="สิ่งที่ AI เพิ่งทำ ใหม่อยู่บน ใต้เส้นประคือเวลาเริ่มและหยุดของแต่ละงานวันนี้" data-en-label="About the latest" aria-label="เกี่ยวกับล่าสุด"></span></h2><ul class="feed" id="feed"><li class="none"><p class="empty" data-en="Waiting for the AI's next step">รอดูว่า AI ทำอะไรต่อ</p></li></ul></section>
+    <section class="panel grow"><h2 data-en="Latest">ล่าสุด<span class="hint" tabindex="0" data-en-tip="What happened today, newest on top: jobs that started, stopped, finished or needed a reply. Click an open job to see its card" data-tip="เรื่องที่เกิดขึ้นวันนี้ ใหม่อยู่บน: งานที่เริ่ม หยุด เสร็จ หรือรอตอบ กดงานที่ยังเปิดอยู่เพื่อดูการ์ด" data-en-label="About the latest" aria-label="เกี่ยวกับล่าสุด"></span></h2><ul class="feed" id="feed"><li class="none"><p class="empty" data-en="Nothing has happened yet today">วันนี้ยังไม่มีอะไรเกิดขึ้น</p></li></ul></section>
   </aside>
 
-  <section class="panel time"><h2 data-en="Today's timeline">วันนี้ทำอะไรตอนไหน<span class="tl-tools"><select class="tl-more" id="tlHours" aria-label="เลขเวลาใต้ไทม์ไลน์" data-en-label="Hours under the timeline" hidden><option value="0" data-en="Hours: auto">เลขเวลา: อัตโนมัติ</option><option value="2" data-en="Every 2 h">ทุก 2 ชม.</option><option value="3" data-en="Every 3 h">ทุก 3 ชม.</option><option value="6" data-en="Every 6 h">ทุก 6 ชม.</option><option value="12" data-en="Every 12 h">ทุก 12 ชม.</option></select><button type="button" class="tl-more" id="tlMore" hidden></button><span class="hint" tabindex="0" data-en-tip="A bar is a stretch of AI work, and a bright bar is a job that is still open. The top row is all projects together. The white line is now. Click the bar of an open job to see its card" data-tip="แถบคือช่วงที่ AI ทำงาน แถบสว่างคืองานที่ยังเปิดอยู่ แถวบนสุดรวมทุกโปรเจค เส้นขาวคือตอนนี้ กดแถบของงานที่เปิดอยู่เพื่อดูการ์ด" data-en-label="About the timeline" aria-label="เกี่ยวกับไทม์ไลน์"></span></span></h2><div class="tl" id="timeline"></div></section>
+  <section class="panel time"><h2 data-en="Today's timeline">วันนี้ทำอะไรตอนไหน<span class="tl-tools"><span class="tl-step" id="tlRange" role="group" aria-label="ช่วงเวลาที่แสดง" data-en-label="Time shown"><button type="button" data-h="2" data-en="2 h">2 ชม.</button><button type="button" data-h="6" data-en="6 h">6 ชม.</button><button type="button" data-h="12" data-en="12 h">12 ชม.</button><button type="button" data-h="24" aria-label="ทั้งวัน" data-en-label="All day">1D</button></span><span class="hint" tabindex="0" data-en-tip="A bar is a stretch of AI work, and a bright bar is a job that is still open. The top row is all projects together. The white line is now. Click the bar of an open job to see its card" data-tip="แถบคือช่วงที่ AI ทำงาน แถบสว่างคืองานที่ยังเปิดอยู่ แถวบนสุดรวมทุกโปรเจค เส้นขาวคือตอนนี้ กดแถบของงานที่เปิดอยู่เพื่อดูการ์ด" data-en-label="About the timeline" aria-label="เกี่ยวกับไทม์ไลน์"></span></span></h2><div class="tl" id="timeline"></div><button type="button" class="tl-tab" id="tlMore" hidden></button></section>
 </div>
 <script src="bodies.js"></script>
 <script src="tiny-pal.js"></script>
@@ -259,6 +270,9 @@ document.querySelectorAll(".hint").forEach(h => h.innerHTML = icon("info"));
 const COLOR = DOT; // one set of state colours, from tiny-pal.js
 const fmt = sec => { const m = Math.round(sec / 60); return m >= 60 ? tr(`${Math.floor(m / 60)} ชม. ${m % 60} นาที`, `${Math.floor(m / 60)} h ${m % 60} min`) : `${m} ${tr("นาที", "min")}`; };
 
+// how long a job has been waiting or resting, one unit: "19 นาที", "2 ชม.", "3 วัน"; nothing under a minute
+const since = sec => sec < 60 ? "" : sec < 3600 ? `${Math.floor(sec / 60)} ${tr("นาที", "min")}` : sec < 86400 ? `${Math.floor(sec / 3600)} ${tr("ชม.", "h")}` : `${Math.floor(sec / 86400)} ${tr("วัน", "d")}`;
+
 function tickClock() {
   const d = new Date();
   $("clock").textContent = d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -267,32 +281,34 @@ function tickClock() {
 }
 tickClock(); setInterval(tickClock, 10000);
 
-// live log: compare each poll with the last one, add a line when a job's task or state changes
-const feed = [], seen = new Map();
+// Latest: only what happened (started, stopped, finished, needs a reply); what each job is doing now is in Open jobs
+const feed = [], states = new Map();
 let history = []; // from /api/today: when each job started and stopped today
+let drawn = null; // lines already on the page, so only a new one slides in
+const hmOf = ms => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const minOf = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
 function logChanges(list) {
-  const t = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false });
   for (const p of list) {
-    const sig = `${p.st}|${p.wf}|${p.task}`, was = seen.get(p.key);
-    seen.set(p.key, sig);
-    if (was === sig) continue;
-    let what;
-    if (p.st === "waiting") what = `${mark("waiting")}${sayOf(p)}${tr("อยู่", "")}`;
-    else if (p.st === "done") what = `${mark("done")}${tr("เสร็จแล้ว", "Done")}`;
-    else if (p.st === "working" && p.task) {
-      what = taskHTML(p.task);
-    } else continue;
-    feed.unshift({ t, what, who: p.name, fresh: true });
+    const sig = `${p.st}|${p.wf}`, was = states.get(p.key);
+    states.set(p.key, sig);
+    if (was === sig || p.st !== "waiting" && p.st !== "done") continue;
+    const at = Date.now() - (was === undefined ? p.age * 1000 : 0); // already so when the page opened: since when, not now
+    if (new Date(at).toDateString() !== new Date().toDateString()) continue; // from another day: not today's news
+    feed.unshift({ t: hmOf(at), day: new Date(at).toDateString(), key: p.key, mk: mark(p.st), word: p.st === "waiting" ? sayOf(p) : tr("เสร็จ", "Done"), cls: p.st, who: p.name });
   }
   feed.length = Math.min(feed.length, 30);
   drawFeed();
 }
 function drawFeed() {
-  const row = (f, cls) => `<li class="${cls}"><time>${f.t}</time><span class="what">${f.what}</span>${f.who ? `<span class="who">${esc(f.who)}</span>` : ""}</li>`;
-  const live = feed.map(f => row(f, f.fresh ? "new" : "")).join("");
-  const past = history.map(f => row(f, "past")).join("");
-  $("feed").innerHTML = live + (live && past ? '<li class="sep" aria-hidden="true"></li>' : "") + past || `<li class="none"><p class="empty">${tr("รอดูว่า AI ทำอะไรต่อ", "Waiting for the AI's next step")}</p></li>`;
-  feed.forEach(f => f.fresh = false);
+  const today = new Date().toDateString(), live = feed.filter(f => f.day === today);
+  // a job that finished or asked something also goes quiet: one line for both
+  const past = history.filter(h => !h.stop || !live.some(f => f.key === h.key && Math.abs(minOf(f.t) - minOf(h.t)) <= 6));
+  const rows = [...live, ...past].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 30);
+  const id = f => `${f.key}|${f.t}|${f.word}`;
+  const html = rows.map(f => `<li class="${f.cls}${drawn && !drawn.has(id(f)) ? " new" : ""}"${liveDetail.has(f.key) ? ` data-key="${esc(f.key)}"` : ""}><time>${f.t}</time>${f.mk}<b title="${esc(f.who)}">${esc(f.who)}</b><small>${f.word}</small></li>`).join("")
+    || `<li class="none"><p class="empty">${tr("วันนี้ยังไม่มีอะไรเกิดขึ้น", "Nothing has happened yet today")}</p></li>`;
+  if (rows.length) drawn = new Set(rows.map(id));
+  if (html !== drawFeed.last) $("feed").innerHTML = drawFeed.last = html;
 }
 
 window.onLive = (_people, detail) => {
@@ -307,9 +323,9 @@ window.onLive = (_people, detail) => {
   const busy = list.filter(p => seenAs(p) !== "sleeping"), rest = list.filter(p => seenAs(p) === "sleeping");
   const row = p => { return `<li data-key="${esc(p.key)}">
       ${mark(seenAs(p))}<b title="${esc(p.name)}">${esc(p.name)}</b>
-      <small>${p.subs ? `<span class="sub" data-tip="${tr(`ตัวช่วย ${p.subs} ตัว`, nOf(p.subs, "helper"))}">${icon("agent")}${p.subs}</span>` : ""}${p.full ? `<span class="sub" data-tip="${tr("ความจำใช้ไป", "Context used:")} ${p.atp}%">${p.atp}%</span>` : ""}</small>
-      <span class="task">${p.task ? taskHTML(p.task) : "-"}</span></li>`; };
-  const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${esc(p.name)}</b><small></small></li>`;
+      <small>${p.subs ? `<span class="sub" data-tip="${tr(`ตัวช่วย ${p.subs} ตัว`, nOf(p.subs, "helper"))}">${icon("agent")}${p.subs}</span>` : ""}${p.full ? `<span class="sub" data-tip="${tr("ความจำใช้ไป", "Context used:")} ${p.atp}%">${p.atp}%</span>` : ""}${p.st === "waiting" ? `<span class="ask-t">${sayOf(p)}</span>` : ""}</small>
+      ${p.st === "waiting" ? "" : `<span class="task">${p.task ? taskHTML(p.task) : "-"}</span>`}</li>`; };
+  const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${esc(p.name)}</b><small class="ago">${since(p.age)}</small></li>`;
   $("jobs").innerHTML = !list.length ? `<p class="empty">${tr("ไม่มีงานเปิดอยู่ เปิด Claude Code แล้วงานจะขึ้นที่นี่", "No open jobs. Start Claude Code and your jobs show up here")}</p>`
     : busy.map(row).join("") + (rest.length ? `<li class="rest-head">${SAY.sleeping} ${rest.length}</li>` + rest.map(restRow).join("") : "");
   const waits = list.filter(p => p.st === "waiting").sort((a, b) => b.age - a.age), clash = window.tinyPalConflicts || [], stuck = list.filter(p => (p.stuck || p.failed) && p.st !== "waiting"), full = list.filter(p => p.full);
@@ -327,7 +343,7 @@ window.onLive = (_people, detail) => {
     : c.kind === "unknown" ? (c.near ? tr(`ไม่มีค่านี้ หมายถึง ${esc(c.near)} หรือเปล่า`, `There is no such setting. Did you mean ${esc(c.near)}?`) : tr("ไม่มีค่านี้ ลบออกได้", "There is no such setting. You can delete it"))
     : tr(`ใส่ค่าไม่ถูก ${c.key === "update" ? "ใช้ได้แค่" : "ตัวอย่างที่ถูก"} ${esc(c.example)}${c.key === "update" ? " ตอนนี้หยุดเช็กรุ่นใหม่ไว้ก่อน" : ""}`,
         `This value doesn't work. ${c.key === "update" ? "It can only be" : "A working example:"} ${esc(c.example)}${c.key === "update" ? ". The check for new versions is paused for now" : ""}`)}${i === all.length - 1 ? `<br>${tr("แก้แล้วเปิด server ใหม่", "Fix it and restart the server")}` : ""}</small></span></div>`;
-  $("alertBody").innerHTML = n ? waits.map(p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${sayOf(p)}</small></span><button type="button" data-key="${esc(p.key)}">${goLabel(p)}</button></div>`).join("") + stuck.map(stuckRow).join("") + clash.map(clashRow).join("") + full.map(fullRow).join("") + config.map(configRow).join("") + '<div class="msg" id="alertMsg"></div>' : "";
+  $("alertBody").innerHTML = n ? waits.map(p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${sayOf(p)}${since(p.age) ? tr(`มา ${since(p.age)}`, ` for ${since(p.age)}`) : ""}</small></span><button type="button" data-key="${esc(p.key)}">${goLabel(p)}</button></div>`).join("") + stuck.map(stuckRow).join("") + clash.map(clashRow).join("") + full.map(fullRow).join("") + config.map(configRow).join("") + '<div class="msg" id="alertMsg"></div>' : "";
   showNote();
   markJobRow();
 };
@@ -343,10 +359,10 @@ new MutationObserver(markJobRow).observe(live, { childList: true });
 let alertNote = { text: "", until: 0 };
 function showNote() { const m = $("alertMsg"); if (m) m.textContent = Date.now() < alertNote.until ? alertNote.text : ""; }
 
-// tapping a row in the list opens the same card as tapping its orb
-$("jobs").addEventListener("click", e => {
+// tapping a row in either list opens the same card as tapping its orb
+for (const id of ["jobs", "feed"]) $(id).addEventListener("click", e => {
   const li = e.target.closest("li[data-key]");
-  if (li) openCard(window.tinyPalLive, liveDetail.get(li.dataset.key));
+  if (li && liveDetail.has(li.dataset.key)) openCard(window.tinyPalLive, liveDetail.get(li.dataset.key));
 });
 $("alertBody").addEventListener("click", e => {
   const b = e.target.closest("button[data-key]");
@@ -356,12 +372,13 @@ $("alertBody").addEventListener("click", e => {
 // today's numbers come from the fetch tiny-pal.js already makes every few seconds; redraw on the first one, then every 30 s
 function drawToday(d) {
   if (!d) return;
-  const hours = (d.wall ?? d.active) / 3600, frac = Math.min(1, hours / 8);
-  const C = 2 * Math.PI * 48;
+  const hours = (d.wall ?? d.active) / 3600, frac = Math.min(1, hours / 8), over = Math.min(1, Math.max(0, hours - 8) / 8);
+  const C = 2 * Math.PI * 48, O = 2 * Math.PI * 56;
   $("ring").innerHTML = `
     <circle cx="60" cy="60" r="56" fill="none" stroke="#00E5FF" stroke-width="1" stroke-dasharray="1 4" opacity=".6"/>
     <circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="8" opacity=".12"/>
     <circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="8" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 60 60)" style="filter:drop-shadow(0 0 4px #00E5FF)"/>
+    ${over ? `<circle cx="60" cy="60" r="56" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="${O * over} ${O}" transform="rotate(-90 60 60)" style="filter:drop-shadow(0 0 3px #fff)"/>` : ""}
     <text x="60" y="59" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="24" fill="#fff">${hours.toFixed(1)}</text>
     <text x="60" y="79" text-anchor="middle" font-family="Anuphan" font-size="16" fill="#7FA8BF">${tr("ชั่วโมง", "hours")}</text>`;
   const stat = (label, n) => `<div><b>${n}</b><span>${label}</span></div>`;
@@ -372,9 +389,9 @@ function drawToday(d) {
   const nowM = mins(new Date().toTimeString().slice(0, 5));
   const ev = [];
   d.sessions.forEach(s => {
-    const began = s.carried ? tr("ทำต่อจากเมื่อคืน", "Continued from last night") : tr("เริ่มงาน", "Started");  // carried: at work across midnight, not a start
-    ev.push({ t: s.from, what: `<span class="verb" data-tip="${began}">${icon("start", began)}</span>${esc(s.name)}`, who: "" });
-    if (nowM - mins(s.to) > 5 && s.to !== s.from) ev.push({ t: s.to, what: `<span class="verb dim" data-tip="${tr("หยุด", "Stopped")}">${icon("stop", tr("หยุด", "Stopped"))}</span>${esc(s.name)}`, who: "" });
+    const began = s.carried ? tr("ทำต่อ", "Continued") : tr("เริ่ม", "Started");  // carried: at work across midnight, not a start
+    ev.push({ t: s.from, key: s.key, mk: icon("start"), word: began, cls: "start", who: s.name });
+    if (nowM - mins(s.to) > 5 && s.to !== s.from) ev.push({ t: s.to, key: s.key, stop: true, mk: icon("stop"), word: tr("หยุด", "Stopped"), cls: "stop", who: s.name });
   });
   history = ev.sort((a, b) => b.t.localeCompare(a.t)).slice(0, 20);
   drawFeed();
@@ -384,30 +401,41 @@ function drawToday(d) {
 }
 let lastDay = null, tlAll = false, lastOpen = "";
 try { tlAll = localStorage.getItem("tinyPal.timelineAll") === "1"; } catch {}
-let tlHours = 0; // hours between the labels under the timeline; 0: as many as the width has room for
-try { const kept = +localStorage.getItem("tinyPal.timelineHours"); if ([2, 3, 6, 12].includes(kept)) tlHours = kept; } catch {}
-$("tlHours").value = String(tlHours);
+let tlRange = 24; // hours shown: the last 2, 6 or 12, or the whole day
+try { const kept = +localStorage.getItem("tinyPal.timelineRange"); if ([2, 6, 12].includes(kept)) tlRange = kept; } catch {}
+// minutes between the times below, closest first; the first that has room is used
+const TICK_STEPS = { 2: [15, 30, 60], 6: [30, 60, 120], 12: [60, 120, 180, 360], 24: [180, 360, 720] };
 function drawTimeline() {
   const d = lastDay;
   if (!d) return;
   const mins = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
   const nowM = mins(new Date().toTimeString().slice(0, 5));
   const open = new Set([...liveDetail.values()].filter(p => p.st !== "sleeping").map(p => p.key));
-  const pct = hm => mins(hm) / 1440 * 100, nowPct = nowM / 1440 * 100;
-  const bar = (a, b, extra = "") => `<i ${extra} style="left:${pct(a)}%;width:${Math.max(.2, pct(b) - pct(a))}%"></i>`;
+  // the stretch shown ends now; early in the day it starts at midnight instead
+  const start = tlRange === 24 ? 0 : Math.max(0, nowM - tlRange * 60), end = start + tlRange * 60;
+  const pct = m => (m - start) / (end - start) * 100, nowPct = pct(nowM);
+  const inView = (a, b) => mins(b) >= start && mins(a) <= end;
+  const bar = (a, b, extra = "") => {
+    if (!inView(a, b)) return "";
+    const from = pct(Math.max(start, mins(a))), to = pct(Math.min(end, mins(b)));
+    return `<i ${extra} style="left:${from}%;width:${Math.max(.2, to - from)}%"></i>`;
+  };
   const nowLine = `<span class="now" style="left:${nowPct}%"></span>`;
-  const places = [...d.places].sort((a, b) => b.active - a.active);
+  const spansOf = s => s.spans || [[s.from, s.to]];
+  // projects with work in the stretch shown come first, then most time today
+  const seen = new Set(d.sessions.filter(s => spansOf(s).some(([a, b]) => inView(a, b))).map(s => s.place));
+  const places = [...d.places].sort((a, b) => seen.has(b.place) - seen.has(a.place) || b.active - a.active);
   const limit = innerHeight <= 820 && innerWidth > 900 ? 3 : 5;
   const shown = tlAll ? places : places.slice(0, limit);
   // all projects together: merge every stretch of work into one line, so gaps are real breaks
-  const spans = d.sessions.flatMap(s => s.spans || [[s.from, s.to]]).map(([a, b]) => [mins(a), mins(b)]).sort((x, y) => x[0] - y[0]);
+  const spans = d.sessions.flatMap(spansOf).map(([a, b]) => [mins(a), mins(b)]).sort((x, y) => x[0] - y[0]);
   const merged = [];
   for (const [a, b] of spans) { const last = merged[merged.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else merged.push([a, b]); }
   const hm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const allRow = merged.length ? `<span class="tl-name all"><b>${tr("รวม", "All")}</b><small>${fmt(d.wall ?? d.active)}</small></span><div class="tl-track all">${merged.map(([a, b]) => bar(hm(a), hm(b), `title="${hm(a)}–${hm(b)}"`)).join("")}${nowLine}</div>` : "";
   const rows = shown.map(p => {
     const jobs = d.sessions.filter(s => s.place === p.place);
-    const bars = jobs.flatMap(s => (s.spans || [[s.from, s.to]]).map(([a, b]) =>
+    const bars = jobs.flatMap(s => spansOf(s).map(([a, b]) =>
       bar(a, b, `class="${open.has(s.key) ? "on" : ""}" ${liveDetail.has(s.key) ? `data-key="${esc(s.key)}"` : ""} title="${esc(s.name)} ${a}–${b}"`))).join("");
     return `<span class="tl-name"><b title="${esc(p.place)}">${esc(p.place)}</b><small>${fmt(p.active)}</small></span><div class="tl-track">${bars}${nowLine}</div>`;
   }).join("");
@@ -415,27 +443,28 @@ function drawTimeline() {
   const bgName = { headless: tr("สคริปต์", "scripts"), temp: tr("โฟลเดอร์ชั่วคราว", "temporary folders") };
   const bg = (d.background || []).map(b => `${esc(bgName[b.background] || b.background)} ${tr(`${b.sessions} งาน`, nOf(b.sessions, "job"))} ${fmt(b.active)}`).join(" · ");
   const bgRow = bg ? `<span class="tl-name" style="grid-column: 1 / -1"><small title="${tr("งานที่เครื่องมือรันเอง ไม่ได้นับรวมด้านบน", "Jobs that tools run by themselves, not counted above")}">${tr("เบื้องหลัง", "Background")}: ${bg}</small></span>` : "";
-  const ticks = Array.from({ length: 25 }, (_, h) => h); // every hour is drawn, then the ones between the steps are hidden below
-  const axis = `<span></span><div class="tl-axis">${ticks.map(h => `<span class="${h === 0 ? "first" : h === 24 ? "last" : ""}" style="left:${h / 24 * 100}%">${String(h).padStart(2, "0")}:00</span>`).join("")}<span class="now-t" style="left:${nowPct}%">${hm(nowM)}</span></div>`;
+  const axis = `<span></span><div class="tl-axis"><span class="now-t">${hm(nowM)}</span></div>`;
+  $("timeline").style.setProperty("--tl-hours", tlRange);
+  $("timeline").style.setProperty("--tl-off", `${pct(Math.ceil(start / 60) * 60)}%`); // the lines stand on whole hours
   $("timeline").innerHTML = rows ? allRow + rows + bgRow + axis : `<p class="empty">${tr("วันนี้ยังไม่มีงาน", "No jobs yet today")}</p>`;
-  // the time now stays inside the track, and an hour it would touch is hidden (measured, so any width works)
+  $("tlRange").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.h === tlRange)));
+  // the times stay inside the track, and one that would touch the time now is left out (measured, so any width works)
   const ax = $("timeline").querySelector(".tl-axis"), nowT = ax?.querySelector(".now-t");
   if (nowT) {
-    const w = ax.clientWidth, half = nowT.offsetWidth / 2, x = w * nowPct / 100;
-    nowT.style.left = `${Math.min(w - half, Math.max(half, x))}px`;
-    const n = nowT.getBoundingClientRect();
-    // the first step that leaves room between the labels, starting from the picked one (3 when none is picked)
-    const fits = h => w * h / 24 >= half * 3 + 16, step = [2, 3, 6].find(h => h >= (tlHours || 3) && fits(h)) || 12;
-    $("tlHours").hidden = !fits(6); // only every 12 has room: nothing to pick
-    ax.querySelectorAll("span:not(.now-t)").forEach((t, i) => { const r = t.getBoundingClientRect(); t.hidden = ticks[i] % step > 0 || r.right + 6 > n.left && r.left - 6 < n.right; });
+    const w = ax.clientWidth, half = nowT.offsetWidth / 2, at = m => Math.min(w - half, Math.max(half, w * pct(m) / 100)), nowX = at(nowM);
+    nowT.style.left = `${nowX}px`;
+    const steps = TICK_STEPS[tlRange], step = steps.find(m => w * m / (end - start) >= half * 3 + 16) || steps[steps.length - 1];
+    let ticks = "";
+    for (let m = Math.ceil(start / step) * step; m <= end; m += step) if (Math.abs(at(m) - nowX) >= half * 2 + 6) ticks += `<span style="left:${at(m)}px">${hm(m)}</span>`;
+    ax.insertAdjacentHTML("afterbegin", ticks);
   }
   // more projects than fit: a button shows them all (remembered on this browser)
   const more = $("tlMore"), hidden = places.length - Math.min(places.length, limit);
   more.hidden = hidden <= 0;
-  more.innerHTML = tlAll ? `${tr("ย่อ", "Show less")} ${icon("up")}` : `${tr(`อีก ${hidden} โปรเจค`, `${hidden} more`)} ${icon("down")}`;
+  more.innerHTML = tlAll ? `${tr("ย่อ", "Show less")} ${icon("down")}` : `${tr(`อีก ${hidden} โปรเจค`, `${hidden} more`)} ${icon("up")}`;
   more.setAttribute("aria-expanded", String(tlAll));
 }
-$("tlHours").onchange = e => { tlHours = +e.target.value; try { localStorage.setItem("tinyPal.timelineHours", tlHours); } catch {} drawTimeline(); };
+$("tlRange").onclick = e => { const b = e.target.closest("button"); if (!b) return; tlRange = +b.dataset.h; try { localStorage.setItem("tinyPal.timelineRange", tlRange); } catch {} drawTimeline(); };
 $("tlMore").onclick = () => { tlAll = !tlAll; try { localStorage.setItem("tinyPal.timelineAll", tlAll ? "1" : "0"); } catch {} const from = $("timeline").offsetHeight; drawTimeline(); slideTimeline(from); };
 // the rows slide out from above the hours, and back in
 function slideTimeline(from) {
