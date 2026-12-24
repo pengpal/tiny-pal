@@ -2,7 +2,7 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.1.2 (2026-12-24)
 
 - Updates check who signed the new version before installing it, and say so on the page when it can't be confirmed. This needs git 2.34 or newer
 
