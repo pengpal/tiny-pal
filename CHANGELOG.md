@@ -8,6 +8,8 @@ The first release will be 0.1.0.
 
 - Main page with every open Claude Code job, today's working time and a timeline
 - Floating window that stays on top of other apps, in Chrome and Edge
+- The character can float by itself on your first click on the main page, when you tick "Auto-float" in the settings
+- Pages left open over an update load the new version by themselves, so an old page no longer makes sound after you turn it off
 - Alerts when a job needs an answer, needs permission, finishes, is stuck, or is cut off by an error such as a usage limit
 - A button that opens the job in T3 Code, the Claude desktop app or VS Code
 - With several jobs waiting, the character takes turns between them and the other work

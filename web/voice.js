@@ -2,7 +2,7 @@
 // load after tiny-pal.js; built with Web Audio only, nothing leaves the machine
 (() => {
   const KEY = "tinyPal.voice";
-  const DEFAULTS = { name: "", on: true, volume: 0.3, popup: false, breakEvery: 60, stopAt: "8h" }; // breakEvery: minutes, 0 is off; stopAt: "8h" of AI work (TIRED_HOURS), a time such as "23:00", or empty for off
+  const DEFAULTS = { name: "", on: true, volume: 0.3, popup: false, breakEvery: 60, stopAt: "8h", autoFloat: false }; // breakEvery: minutes, 0 is off; stopAt: "8h" of AI work (TIRED_HOURS), a time such as "23:00", or empty for off; autoFloat: used by float.js
   let cfg = { ...DEFAULTS };
   // only the settings that still exist: values saved by older versions (quiet hours, say) are dropped
   const load = raw => { const o = JSON.parse(raw || "{}"); return Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, o[k] ?? DEFAULTS[k]])); };
@@ -353,6 +353,7 @@
     btn.setAttribute("aria-pressed", String(cfg.on));
     if (needTap) btn.classList.add("nudge"), setTimeout(() => btn.classList.remove("nudge"), 1200);
   }
+  window.tinyPalAutoFloat = () => cfg.autoFloat;
   // a still picture of the character this machine has, wherever the page puts .pal-face; follows a new pick
   function drawFaces() {
     document.querySelectorAll(".pal-face").forEach((el, i) => { el.innerHTML = palDraw("work", `face${i}`); });
@@ -438,6 +439,7 @@
         </div>
         <div class="set" role="group" aria-label="${tr("ทั่วไป", "General")}"><h3>${tr("ทั่วไป", "General")}</h3>
           <div class="row"><span>${tr("ภาษา", "Language")}</span><div class="pal-lang" role="group" aria-label="ภาษา Language"><button type="button" data-lang="th" lang="th">ไทย</button><button type="button" data-lang="en" lang="en">English</button></div></div>
+          ${"documentPictureInPicture" in window ? `<label><span>${tr("ลอยเอง", "Auto-float")}</span><span class="tick"><input type="checkbox" data-k="autoFloat"> ${tr("เมื่อคลิกที่ว่างในหน้าหลัก", "On your first click")}</span></label>` : ""}
           <label><span>${tr("อัปเดต", "Updates")}</span><span class="upd"><select data-update-mode>${[["manual", "กดเอง", "When I click"], ["auto", "อัตโนมัติ", "Automatic"], ["off", "ไม่เช็ก", "Never check"]].map(([v, th, en]) => `<option value="${v}">${tr(th, en)}</option>`).join("")}</select><small role="status" hidden>${tr("บันทึกไม่ได้ ดู config.json", "Not saved. Check config.json")}</small></span></label>
         </div>
       </div>`;

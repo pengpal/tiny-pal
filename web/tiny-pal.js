@@ -665,10 +665,18 @@ function takeTurns() {
   if (lastCity && turn.key && Date.now() >= turn.until) paintLive(viewOf(lastCity));
 }
 
+// tiny-pal was updated while this page was open: load the new files, so an old page never runs beside the new ones.
+// Not while the character floats (that window would close and only a click can open it again): then once it is back
+function reloadIfStale(city) {
+  if (!window.tinyPalWeb || !city.web || city.web === window.tinyPalWeb || updating || window.tinyPalFloating) return false;
+  location.reload();
+  return true;
+}
+
 async function poll() {
   let city, failed = false;
   try {
-    const r = await fetch("/api/status", { cache: "no-store" });
+    const r = await fetch(`/api/status?web=${window.tinyPalWeb || ""}`, { cache: "no-store" }); // "web" tells the server this page knows how to stay up to date
     failed = !r.ok; // the server is there but could not read the logs
     city = await r.json();
   } catch {
@@ -687,6 +695,7 @@ async function poll() {
     window.tinyPalConflicts = city.conflicts || [];
     window.tinyPalConfig = city.config_problems || []; // settings the server could not use; index.html lists them
     showUpdate(city.update);
+    if (reloadIfStale(city)) return;
     window.tinyPalBodies?.sync(city.pal); // the character, name or "met" may have changed in another browser
     lastCity = city;
     paintLive(viewOf(city));

@@ -5,7 +5,7 @@
   if (!live) return;
   const can = "documentPictureInPicture" in window;
   const buttons = [];
-  let pip = null, spot = null;
+  let pip = null, spot = null, opening = false, floated = false; // floated: it has been out since the page opened
 
   const paint = () => buttons.forEach(b => {
     const tip = !b.disabled ? (pip ? tr(`เรียก ${palName()} กลับมาที่หน้านี้`, `Bring ${palName()} back to this page`) : tr(`ลอย ${palName()} ไว้บนสุดของจอ`, `Float ${palName()} on top of the screen`)) : b.dataset.tip;
@@ -15,9 +15,12 @@
   });
 
   async function open() {
+    if (opening || pip) return;
+    opening = true;
     try {
       pip = await documentPictureInPicture.requestWindow({ width: 360, height: 300 });
-    } catch (e) { pip = null; console.warn("floating window refused:", e); return; }
+    } catch (e) { pip = null; console.warn("floating window refused:", e); return; } finally { opening = false; }
+    window.tinyPalFloating = true;
     const d = pip.document;
     // same look: copy this page's stylesheets and fonts
     document.querySelectorAll('link[rel="stylesheet"], style').forEach(n => d.head.append(n.cloneNode(true)));
@@ -51,12 +54,23 @@
       if (layout) live.dataset.layout = layout;
       window.tinyPalOnResize([{ target: live }]); // back on the page: its own layout again
       spot = null; pip = null;
+      window.tinyPalFloating = false;
       window.tinyPalTimerHost = null;
       window.tinyPalFrameHost(window);
       paint();
     });
+    floated = true;
     paint();
   }
+
+  // setting "float by itself": the browser opens this window only on a click, so the first click on the main page does it.
+  // Buttons and other controls keep doing just their own job; once per page load, so bringing it back is respected
+  if (can && live.hasAttribute("data-auto-float")) document.addEventListener("click", e => {
+    if (floated || pip || !window.tinyPalAutoFloat?.() || document.fullscreenElement || live.classList.contains("meeting")) return;
+    // the path as it was at the press: a button that redraws its icon has already dropped e.target
+    if (e.composedPath().some(n => n.matches?.("a, button, input, select, label, summary, [data-key], .voice, .chat-dock"))) return;
+    open();
+  });
 
   document.querySelectorAll("[data-voice]").forEach(host => {
     const b = document.createElement("button");

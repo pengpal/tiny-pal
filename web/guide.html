@@ -292,7 +292,7 @@
       <br>สบาย ๆ: ไม่เข้าข้อไหน
       <br>ตัวละครไม่พูดเองตอนอารมณ์เปลี่ยน ยกเว้นตอนเริ่มเหนื่อย จะชวนเลิกงานหนึ่งครั้ง แล้วไม่ชวนซ้ำจนกว่าจะเริ่มนับใหม่ · อีกอย่างคือชวนพักสั้น ทุก 1 ชั่วโมงที่พิมพ์คุยกับ AI ต่อเนื่อง (เปลี่ยนได้ในตั้งค่า) ไม่พิมพ์ 10 นาทีนับว่าพักแล้ว (รู้แค่ตอนพิมพ์ ถ้านั่งอ่านเฉย ๆ นาน ๆ จะนับว่าพัก) (ถ้าปิดเสียงอยู่จะรอพูดตอนเปิดเสียง) ถามในแชทได้ว่า "ทำไมหน้าเป็นแบบนี้" หน้าหลักบอกอารมณ์พร้อมเหตุผลใต้ตัวเลขในแผงวันนี้</li>
     <li>ปุ่มบนแถบเป็นไอคอน เอาเมาส์ชี้แล้วขึ้นชื่อ: เต็มจอ · ลอยบนจอ · ลำโพง (เปิดปิดเสียง) · แถบเลื่อน (ตั้งค่า: ชื่อ ความดัง เวลาชวนพัก เวลาเลิก ป๊อปอัป ภาษา อัปเดต)</li>
-    <li>กดปุ่มลำโพงเพื่อปิดหรือเปิดเสียงทันที ตอนปิดเป็นลำโพงขีดฆ่า เสียงที่กำลังเล่นอยู่เงียบตามไปด้วย และทุกหน้า tiny-pal ที่เปิดอยู่ในเครื่องนี้ปิดตามในไม่กี่วินาที แม้เปิดในเบราว์เซอร์อื่น</li>
+    <li>กดปุ่มลำโพงเพื่อปิดหรือเปิดเสียงทันที ตอนปิดเป็นลำโพงขีดฆ่า เสียงที่กำลังเล่นอยู่เงียบตามไปด้วย และทุกหน้า tiny-pal ที่เปิดอยู่ในเครื่องนี้ปิดตามในไม่กี่วินาที รวมถึงจอลอยและหน้าที่เปิดในเบราว์เซอร์อื่น</li>
     <li>ตั้งชื่อตัวละครเองได้ที่ช่อง "ชื่อ" ในปุ่มตั้งค่า ไม่เกิน 16 ตัวอักษร ชื่อขึ้นต่อท้าย P.A.L. เสมอ เช่น P.A.L. โมจิ เว้นว่างไว้จะเป็น P.A.L. อย่างเดียว ชื่อเก็บในเครื่องนี้ (pal.json) เปลี่ยนแล้วชื่อแท็บ ป้ายบนหน้าหลัก คำทัก คำตอบเวลาถามว่าชื่ออะไร หน้าต่างคุย และคำตอบจาก Claude เปลี่ยนตามทุกแท็บและทุกเบราว์เซอร์ ส่วนชื่อโปรแกรม (หน้านี้ README ชื่อ repo) ยังเป็น P.A.L.</li>
     <li>นอกจากเหตุการณ์ของงาน ตัวละครยังพูดเองตอนชวนพักสั้นกับชวนเลิกงาน กดที่ตัวละครก็พูด ไม่อยากได้ยินอะไรเลยให้กดปุ่มลำโพง</li>
     <li>พักสั้นทุก: เลือกในตั้งค่าได้ว่าพิมพ์ต่อเนื่องนานแค่ไหนถึงชวนพัก หรือปิด งานที่รอเรายังเตือนเหมือนเดิม</li>
@@ -328,6 +328,7 @@
 
   <h2>ลอยบนจอ</h2>
   <p>กดไอคอนรูปหน้าต่างซ้อนที่มุมขวาบนของหน้าหลักหรือหน้านี้ ตัวละครจะย้ายไปอยู่ในหน้าต่างเล็กที่ลอยอยู่บนสุดของจอเสมอ ทับทุกแอป ลากไปไว้มุมไหนก็ได้ และลากขอบเพื่อย่อขยายได้ (กว้างไม่ถึง 300px เป็นจอเล็กแบบเดียวกับข้างบน) ในหน้าต่างลอยทุกอย่างทำงานเหมือนเดิม ทั้งกดลูกแสง ปุ่มไปตอบ และเสียง ตรงที่ตัวละครเคยอยู่ในหน้าจะมีป้ายบอกไว้ ปิดหน้าต่างลอยหรือกด "เรียกกลับมา" แล้วตัวละครกลับมาอยู่ในหน้าเดิม</p>
+  <p>ไม่อยากกดปุ่มทุกครั้ง ติ๊ก "ลอยเอง" ในตั้งค่า แล้วตัวละครจะลอยเมื่อคลิกที่ว่างในหน้าหลักครั้งแรกหลังเปิดหรือรีเฟรช (เบราว์เซอร์ไม่ให้เปิดหน้าต่างลอยโดยไม่มีการคลิก) จากนั้นลอยค้างไว้แม้สลับไปแท็บหรือแอปอื่น</p>
   <p>แถบด้านบนของหน้าต่างลอยเป็นของเบราว์เซอร์ หน้าเว็บแก้ไม่ได้ และแต่ละเบราว์เซอร์หน้าตาไม่เหมือนกัน (Chrome แถบบางที่สุด) แถบจะขึ้นชื่อที่ใช้เปิดหน้า ถ้าเปิดผ่าน http://pal.localhost:8743 แถบจะขึ้นว่า pal.localhost:8743 แทนตัวเลข</p>
 
   <h2>หน้าหลัก</h2>
@@ -386,7 +387,7 @@
       <br>Calm: none of the above
       <br>The character doesn't speak when its mood changes, with one exception: when it gets tired it suggests once that you call it a day, and not again until the count starts over. It also suggests a short break for every hour you keep writing to the AI (you can change this in the settings). Ten minutes without typing counts as a break (it only knows when you type, so a long read counts as a break too). If the sound is off, it waits until you turn it on. Ask "Why that face?" in the chat, or see the mood and its reason under the numbers in the Today panel.</li>
     <li>The buttons at the top are icons, and pointing at one shows its name: full screen, float on top, speaker (sound on or off) and sliders (settings: name, volume, break and stop times, pop-ups, language, updates).</li>
-    <li>The speaker button turns the sound on or off right away, and has a line through it when off. A sound that is playing stops too, and every tiny-pal page open on this machine follows within a few seconds, also in other browsers.</li>
+    <li>The speaker button turns the sound on or off right away, and has a line through it when off. A sound that is playing stops too, and every tiny-pal page open on this machine follows within a few seconds, including the floating window and pages in other browsers.</li>
     <li>Name the character in the "Name" box in the settings, up to 16 letters. The name always comes after P.A.L., such as P.A.L. Mochi. Leave it empty for just P.A.L. It is kept on this machine (pal.json) and shows in every tab and browser: the tab title, the main page, the greeting, the chat, and Claude's own answers. The app itself (this page, the README, the repo) is still called P.A.L.</li>
     <li>Besides job events, the character speaks when it suggests a short break or calling it a day, and when you click it. To hear nothing at all, click the speaker button.</li>
     <li>Short break every: pick in the settings how long you write before it suggests a break, or turn it off. Jobs that need you still alert as before.</li>
@@ -422,6 +423,7 @@
 
   <h2>Floating on top</h2>
   <p>Click the icon with two overlapping windows at the top right of the main page or this page. The character moves to a small window that stays on top of every app. Drag it to any corner, and drag its edge to resize it (under 300px wide it becomes the small size above). Everything works the same there: the lights, the reply button and the sound. A note stays where the character was. Close the floating window or click "Bring back", and the character returns to the page.</p>
+  <p>To skip the button, tick "Auto-float" in the settings. The character then floats on your first click on an empty part of the main page after you open or reload it (the browser does not open a floating window without a click). It stays there when you switch to another tab or app.</p>
   <p>The bar at the top of the floating window belongs to the browser, so the page can't change it, and it looks different in each one (Chrome's is the thinnest). It shows the address you opened the page with: open http://pal.localhost:8743 and it says pal.localhost:8743 instead of numbers.</p>
 
   <h2>Main page</h2>

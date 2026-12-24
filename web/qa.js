@@ -16,7 +16,7 @@ const QA = (() => {
     let jobs = typeof liveDetail !== "undefined" && liveDetail.size ? [...liveDetail.values()] : null;
     let conflicts = window.tinyPalConflicts;
     if (!jobs) {
-      const st = await getJSON("/api/status");
+      const st = await getJSON(`/api/status?web=${window.tinyPalWeb || ""}`);
       jobs = (st.people || []).map(p => {
         return { key: p.key, name: p.name, st: p.state, wf: p.waiting_for || null, age: p.age, task: taskOf(p),
           stuck: stuckText(p.stuck), failed: failedText(p.failed), full: !!p.context_full, atp: p.compact_pct || 0, tok: p.tokens || 0, at: p.compact_at || 0,

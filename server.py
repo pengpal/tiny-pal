@@ -8,6 +8,7 @@ Listens on 127.0.0.1 only: logs hold private text. Data comes from agent_log.py,
 When T3 Code is installed, it also looks up (read only) which T3 thread runs a session,
 so the "go reply" button can open that thread.
 """
+import hashlib
 import io
 import json
 import os
@@ -48,6 +49,7 @@ def status_json():
     return {
         "now": now.isoformat(),
         "pal": pal_json(),
+        "web": WEB_MARK,
         "people": [{
             "key": j["key"],
             "name": j["name"],
@@ -162,6 +164,25 @@ def update_mode():
 def update_now():
     update_mode()
     return updater.public()
+
+
+# ---------- which page files this server started with ----------
+# a page left open over an update sees another value and loads again, so no old page keeps running (web/tiny-pal.js)
+def web_mark():
+    """short fingerprint of web/, taken once at start: editing a file does not reload pages until the server restarts"""
+    h = hashlib.sha256()
+    for f in sorted(p for p in WEB.rglob("*") if p.is_file() and not p.name.startswith(".")):
+        h.update(f.relative_to(WEB).as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
+    return h.hexdigest()[:12]
+
+
+WEB_MARK = web_mark()
+
+
+def for_old_page(status):
+    """a page from before the mark does not say "web". It may not hear that the sound was turned off elsewhere, so it gets
+    no jobs to speak about, and a language it does not have, which makes it load again (bodies.js, sync) and be up to date"""
+    return {**status, "people": [], "closed": [], "conflicts": [], "pal": {**status.get("pal", {}), "lang": "reload"}}
 
 
 # ---------- the character this machine was given, its name, the language, and whether it has introduced itself ----------
@@ -359,9 +380,11 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:  # the page then says the data could not be read, not that the server is gone
                 traceback.print_exc()
                 return self.send_error(500)
+            if path == "/api/status" and "web" not in parse_qs(urlparse(self.path).query, keep_blank_values=True):
+                data = for_old_page(data)
             return self.send_json(data)
         if path == "/pal.js":  # loaded before bodies.js, so the first drawing already has the right character
-            body = f"window.tinyPalSaved = {json.dumps(pal_json())}; window.tinyPalDiaryOn = {json.dumps(DIARY_ON)}; window.tinyPalUpdate = {json.dumps(update_now()['mode'])};".encode()
+            body = f"window.tinyPalSaved = {json.dumps(pal_json())}; window.tinyPalDiaryOn = {json.dumps(DIARY_ON)}; window.tinyPalUpdate = {json.dumps(update_now()['mode'])}; window.tinyPalWeb = {json.dumps(WEB_MARK)};".encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/javascript; charset=utf-8")
             self.end_headers()
