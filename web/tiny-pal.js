@@ -872,6 +872,7 @@ window.tinyPalEverySecond = everySecond;
 
 function openCard(win, s, keep = false) {
   win.querySelector(".card.pop")?.remove();
+  if (!keep) window.tinyPalCardRoom?.(win);
   if (win.clientWidth < NARROW) { sayFor(win, `${s.name} · ${sayOf(s)}`); return; }
   const card = document.createElement("div");
   card.className = keep ? "card pop keep" : "card pop";
@@ -994,6 +995,8 @@ doc.addEventListener("click", e => {
   const btn = e.target.closest(".win .bubble button");
   if (btn) goTo(btn.dataset.key, t => sayFor(btn.closest(".win"), t));
 });
+// Esc closes the job cards; an open chat or settings panel with the focus takes the key first (voice.js)
+doc.addEventListener("keydown", e => { if (e.key === "Escape") doc.querySelectorAll(".card.pop").forEach(c => c.remove()); });
 // orbs: hit-test on pointerup by position, so it works even while the orb moves between layers mid-press
 doc.addEventListener("pointerup", e => {
   if (e.button !== 0) return;

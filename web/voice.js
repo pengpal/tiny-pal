@@ -312,9 +312,12 @@
     : x.step === undefined ? esc(x.a) : `${esc(x.parts.slice(0, x.step).join(""))}<span class="to-come">${esc(x.parts.slice(x.step).join(""))}</span>`;
   function drawLog() {
     document.querySelectorAll(".chat-log").forEach(ul => {
-      const hello = `<li class="a">${tr("อยากรู้อะไร กดเลือกคำถามข้างล่างได้เลย", "What would you like to know? Pick a question below")}</li>`;
+      const was = ul.offsetHeight;
+      const hello = `<li class="a">${tr("อยากรู้อะไร เลือกได้เลย", "What would you like to know?")}</li>`;
       ul.setAttribute("aria-busy", String(!!answering)); // a screen reader waits for the whole answer
       ul.innerHTML = hello + log.map(x => `<li class="q${x === answering && x.step === "dots" ? " new" : ""}">${esc(x.q)}</li><li class="a">${answerHTML(x)}</li>`).join("");
+      const now = ul.offsetHeight;
+      if (!reduce && was && now > was) ul.animate([{ height: `${was}px` }, { height: `${now}px` }], { duration: 180, easing: "ease-out" }); // the window grows with the talk, up from the questions
       ul.scrollTop = ul.scrollHeight;
     });
   }
@@ -409,14 +412,17 @@
     (slot || document.body).append(dock);
     const chat = dock.querySelector(".pal-chat"), fab = dock.querySelector(".chat-fab"), picks = dock.querySelector(".chat-picks"), tabs = dock.querySelector(".chat-tabs");
     // on the main page the chat shares the middle with the character: beside it when both fit, else over it
-    const BESIDE = 356 + 230; // the chat with its gap, and the narrowest the character is drawn at
+    const WIDE = 340, SLIM = 300, REST = 16 + 230; // the chat, the narrowest it gets to stay beside, and the gap with the narrowest the character is drawn at
     const room = slot?.parentElement;
+    const noRoom = () => room.classList.contains("chat-over") || room.querySelector(".win")?.clientWidth < NARROW; // for a job card
     const place = () => {
       if (!room) return;
-      const on = !chat.hidden, fits = room.clientWidth >= BESIDE;
+      const on = !chat.hidden, width = Math.min(WIDE, room.clientWidth - REST), fits = width >= SLIM;
+      room.style.setProperty("--chat-w", `${fits ? width : WIDE}px`);
       room.classList.toggle("chatting", on);
       room.classList.toggle("chat-beside", on && fits);
       room.classList.toggle("chat-over", on && !fits);
+      if (on && noRoom()) room.querySelector(".card.pop")?.remove(); // it would lie half under the chat
     };
     if (room) new ResizeObserver(place).observe(room);
     const showChat = on => {
@@ -428,9 +434,11 @@
       fab.setAttribute("aria-expanded", String(on)); fab.setAttribute("aria-label", tip); fab.dataset.tip = tip;
       if (on) drawLog();
     };
+    // a job was pressed and its card has no room next to the chat: the chat makes way (tiny-pal.js openCard)
+    window.tinyPalCardRoom = win => { if (!chat.hidden && room?.contains(win) && noRoom()) showChat(false); };
     showChat(false);
     fab.onclick = () => showChat(chat.hidden);
-    dock.addEventListener("keydown", e => { if (e.key === "Escape" && !chat.hidden) { showChat(false); fab.focus(); } });
+    dock.addEventListener("keydown", e => { if (e.key === "Escape" && !chat.hidden) { e.stopPropagation(); showChat(false); fab.focus(); } });
     // topics in a row right above their questions; the first one holds what fits right now
     let view = "now", sig = "";
     const drawPicks = () => {
@@ -535,7 +543,7 @@
       updBad.hidden = !!d?.ok;
       if (!sending) upd.value = mode;
     };
-    wrap.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) { showPanel(false); more.focus(); } });
+    wrap.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) { e.stopPropagation(); showPanel(false); more.focus(); } });
     document.addEventListener("pointerdown", e => { if (!wrap.contains(e.target)) showPanel(false); });
     wrap.querySelectorAll("[data-k]").forEach(el => {
       const k = el.dataset.k;

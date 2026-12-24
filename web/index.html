@@ -125,7 +125,7 @@
   .chat-slot { position: absolute; right: 0; bottom: 0; } /* the chat button sits in the corner of the middle, clear of the timeline */
   /* chat open: the character moves over to the free side. No room for both: its bubble steps back until the chat closes */
   .stage-wrap.chatting .chat-slot { top: 0; }
-  .stage-wrap.chat-beside > :is(.win, .rings, .float-spot) { width: calc(100% - 356px); justify-self: start; }
+  .stage-wrap.chat-beside > :is(.win, .rings, .float-spot) { width: calc(100% - var(--chat-w) - 16px); justify-self: start; }
   .stage-wrap.chat-over .bubble { visibility: hidden; }
   .mid .float-spot { border: 0; } /* the character floats in its own window: keep the rings, just say where it went */
   .mid .win .ring { left: -32px; top: -32px; width: 64px; height: 64px; } /* the character is scaled up here, so a smaller frame keeps the waiting pulse inside the middle */

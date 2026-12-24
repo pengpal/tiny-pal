@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Room for the chat and a job card</title>
+<!-- The chat stands beside the character when both fit, a job card is never left under the chat, and the settings panel is on top of both. Run by test_room.py. -->
+<link rel="stylesheet" href="../web/tiny-pal.css">
+<style>
+  .stage-wrap { position: relative; height: 480px; display: grid; } .win { width: 100%; height: 100%; }
+  .chat-slot { position: absolute; right: 0; bottom: 0; top: 0; }
+  .chat-beside > .win { width: calc(100% - var(--chat-w) - 16px); }
+</style>
+</head>
+<body>
+<pre id="out">running...</pre>
+<span data-voice></span>
+<div class="stage-wrap"><div class="win s-sleep" id="live" data-state="sleep" data-layout="full"></div><div class="chat-slot" data-chat></div></div>
+<script>
+localStorage.clear();
+window.tinyPalSaved = { lang: "en", character: "nebula", met: true };
+window.fetch = () => Promise.reject(new Error("no server"));
+</script>
+<script src="../web/lang.js"></script>
+<script src="../web/bodies.js"></script>
+<script src="../web/tiny-pal.js"></script>
+<script src="../web/qa.js"></script>
+<script src="../web/voice.js"></script>
+<script>
+const bad = [], out = document.getElementById("out"), wait = ms => new Promise(r => setTimeout(r, ms));
+const same = (what, got, want) => { if (got !== want) bad.push(`${what}: got "${got}", want "${want}"`); };
+const room = document.querySelector(".stage-wrap"), chat = document.querySelector(".pal-chat"), fab = document.querySelector(".chat-fab"), win = window.tinyPalLive;
+const cardNow = () => win.querySelector(".card.pop"), JOB = { key: "a", name: "Shop page", st: "waiting", task: "", subs: 0 };
+const pressEsc = on => on.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+(async () => {
+  const PLACE = { 800: ["chat-beside", 340, true], 552: ["chat-beside", 306, false], 480: ["chat-over", 340, false] }; // middle: place, chat width, both stay
+  for (const [w, [place, wide, both]] of Object.entries(PLACE)) {
+    room.style.width = w + "px"; await wait(80);
+    fab.click(); await wait(80);
+    same(`${w} place`, room.classList.contains(place), true); same(`${w} chat width`, chat.offsetWidth, wide);
+    openCard(win, JOB); await wait(80);
+    same(`${w} card open`, !!cardNow(), true); same(`${w} chat stays`, !chat.hidden, both);
+    if (chat.hidden) { fab.click(); await wait(80); same(`${w} opening the chat puts the card away`, cardNow(), null); openCard(win, JOB); }
+    pressEsc(document.body); same(`${w} Esc closes the card`, cardNow(), null);
+    if (!chat.hidden) { openCard(win, JOB); if (!chat.hidden) { pressEsc(fab); same(`${w} Esc in the chat closes the chat`, chat.hidden, true); same(`${w} and leaves the card`, !!cardNow(), true); } }
+    cardNow()?.remove(); if (!chat.hidden) fab.click();
+  }
+  room.style.width = "800px"; room.style.height = "440px"; await wait(80); fab.click(); [...document.querySelectorAll(".chat-tabs button")].at(-1).click(); await wait(80);
+  const picks = document.querySelector(".chat-picks"), top = () => Math.round(picks.getBoundingClientRect().top), first = [chat.offsetHeight, top()];
+  for (let i = 0; i < 2; i++) { picks.querySelector("button").click(); await wait(1700); }
+  document.querySelector(".chat-log").getAnimations().forEach(a => a.finish()); // no frames are drawn here, so it would stay at its start
+  same("the chat grows with the talk", chat.offsetHeight > first[0] + 40, true); same("the questions stay put", Math.abs(top() - first[1]) <= 1, true);
+  const z = e => +getComputedStyle(e).zIndex;
+  same("settings over the chat", z(document.querySelector(".voice-panel")) > z(document.querySelector(".chat-dock")), true);
+})().catch(e => bad.push(String(e))).finally(() => { out.textContent = (bad.join("\n") || "ROOM-OK") + "\nEND"; });
+</script>
+</body>
+</html>
