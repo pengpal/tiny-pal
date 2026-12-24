@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Special day check</title>
+<!-- What the character says on Christmas and New Year, on the real page code with jobs made up here. Run by test_special_days.py. -->
+<link rel="stylesheet" href="../web/tiny-pal.css">
+</head>
+<body>
+<pre id="out">running...</pre>
+<span data-voice></span>
+<div class="win s-sleep" id="live" data-state="sleep" style="width:360px;height:300px"></div>
+<script>
+localStorage.clear();
+const TH = location.search === "?th";
+window.tinyPalSaved = { lang: TH ? "th" : "en", character: "nebula", met: true, sound: false };
+let away = null, people = [];
+window.fetch = async url => ({ ok: true, json: async () => String(url).startsWith("/api/status") ? { people, away, closed: [], conflicts: [], pal: window.tinyPalSaved } : { sessions: [], places: [], tools: 0, wall: 0 } });
+let hidden = false;
+Object.defineProperty(document, "hidden", { get: () => hidden });
+</script>
+<script src="../web/lang.js"></script>
+<script src="../web/bodies.js"></script>
+<script src="../web/tiny-pal.js"></script>
+<script src="../web/voice.js"></script>
+<script>
+{
+const bad = [], out = document.getElementById("out"), el = document.getElementById("live");
+const wait = ms => new Promise(r => setTimeout(r, ms));
+window.tinyPalTimerHost = { setTimeout: f => setTimeout(f, 0) }; // the bubble is written at once
+const RealDate = Date; let skip = 0; // the clock of the page is set by hand
+window.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + skip); } static now() { return RealDate.now() + skip; } };
+const setDay = (...a) => { skip = new RealDate(...a).getTime() - RealDate.now(); };
+const job = (key, state, more) => ({ key, name: key, state, task: "Read: a.js", age: 5, subs: 0, waiting_for: state === "waiting" ? "question" : null, ...more });
+const text = () => el.querySelector(".bubble .txt").textContent.replaceAll("\u00a0", " ");
+const see = async (what, want, state, button) => {
+  await poll(); await wait(250);
+  const w = TH ? want[0] : want[1];
+  if (text() !== w) bad.push(`${what}: "${text()}", want "${w}"`);
+  if (el.dataset.state !== state) bad.push(`${what}: ${el.dataset.state}, want ${state}`);
+  const b = el.querySelector(".bubble button"), shown = !!b && getComputedStyle(b).display !== "none";
+  for (const [w, h] of [[240, 220], [360, 300], [560, 340]]) { // every size of the floating window shows the whole line
+    el.style.width = w + "px"; el.style.height = h + "px"; tinyPalOnResize([{ target: el }]); await wait(30);
+    const t = el.querySelector(".bubble .txt"); if (t.scrollWidth > t.clientWidth + 1) bad.push(`${what}: cut off at ${w}`);
+  }
+  if (shown !== button) bad.push(`${what}: button ${shown}`);
+};
+const silent = async what => { await poll(); await wait(300); if (/คริสต์มาส|ปีใหม่|Christmas|New Year/.test(text())) bad.push(`${what}: said "${text()}"`); };
+(async () => {
+  await wait(100); el.classList.remove("aside"); el.dataset.hold = "0"; // past the greeting
+  const who = id => { window.tinyPalSaved.character = id; window.tinyPalBodies.save({ character: id }); return window.tinyPalBodies.mine().voice.days; };
+  const both = s => [s, s];
+  people = [job("a", "sleeping")];
+  setDay(2026, 11, 24, 23, 59); await silent("the day before");
+  setDay(2026, 11, 25, 9); today = { idle: null, wall: 0 }; // a quiet morning: the mood of the day is lonely
+  hidden = true; await silent("page not in view"); hidden = false;
+  await see("Christmas", ["เมอร์รี่คริสต์มาสน้า ขอให้วันนี้อบอุ่นน้า", "Merry Christmas! Stay warm and cozy today"], "done", false);
+  if (!/พักอยู่|Resting/.test(el.querySelector(".hud .say").textContent)) bad.push(`label: ${el.querySelector(".hud .say").textContent}`);
+  if (el.dataset.mood !== "proud") bad.push(`the wish comes with a ${el.dataset.mood} face`);
+  skip += 11000; await silent("once a day"); if (el.dataset.mood === "proud") bad.push("the happy face stayed"); if (el.dataset.state !== "sleep") bad.push(`did not go back to sleep: ${el.dataset.state}`);
+  setDay(2026, 11, 26, 9); await silent("the day after");
+  people = [job("b", "waiting")]; setDay(2027, 0, 1, 9);
+  await poll(); await silent("the waiting job first");
+  skip += 13000; await see("New Year, with a job waiting", ["สวัสดีปีใหม่น้า ปีนี้ก็อยู่ด้วยกันอีกนะ", "Happy New Year! Let's stay together this year, too"], "wait", true);
+  skip += 11000; await silent("then the job again");
+  people = [job("a", "working")];
+  let year = 2027;
+  for (const id of ["ufo", "moon", "star", "rock"]) { // every line fits every size of the floating window
+    const days = who(id);
+    setDay(++year, 11, 25, 9); await see(`${id} Christmas`, both(days["12-25"]), "work", false);
+    setDay(year + 1, 0, 1, 9); await see(`${id} New Year`, both(days["01-01"]), "work", false);
+  }
+})().catch(e => bad.push(String(e.stack || e))).finally(() => { out.textContent = (bad.join("\n") || "DAYS-OK") + "\nEND"; });
+}
+</script>
+</body>
+</html>

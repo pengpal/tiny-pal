@@ -305,7 +305,9 @@ function paintStrip(win, sessions) {
   if (!hud) return;
   const count = st => sessions.filter(o => seenAs(o) === st).length;
   const sts = [...new Set([...sessions].sort((a, b) => rankOf(a) - rankOf(b)).map(seenAs))];
-  hud.innerHTML = `<span class="say">${(STRIP[win.dataset.state] || STRIP.sleep)(sessions.find(o => o.key === win.dataset.lead) || sessions[0])}</span>`
+  // awake only to say something (welcome back, a special day): no job has just finished
+  const st = win.dataset.state === "done" && !count("done") ? "sleep" : win.dataset.state;
+  hud.innerHTML = `<span class="say">${(STRIP[st] || STRIP.sleep)(sessions.find(o => o.key === win.dataset.lead) || sessions[0])}</span>`
     + `<span class="n" aria-label="${sts.map(st => `${SAY[st]} ${count(st)}`).join(" ")}">${sts.map((st, i) => `<span>${mark(st)}${count(st)}${i === 0 ? `<small>${SHORT[st]}</small>` : ""}</span>`).join("")}</span>`;
 }
 // large window: the open jobs beside the character, waiting ones first; a row opens the same card as its orb
@@ -352,9 +354,11 @@ const PLAIN_VOICE = {
   ...tr({
     hello: "สวัสดี", rest: "ไม่มีงานเหลือ พักก่อนนะ", restAfter: n => `${n} เสร็จไปแล้ว พักก่อนนะ`,
     done: n => `${n} เสร็จแล้ว!`, wait: (n, what) => `${n} ${what}อยู่`, waitSay: (n, what) => `${n} ${what}อยู่นะ`,
+    days: { "12-25": "เมอร์รี่คริสต์มาส", "01-01": "สวัสดีปีใหม่" },
   }, {
     hello: "Hi!", rest: "No jobs left. Time for a rest", restAfter: n => `${n} is done. Time for a rest`,
     done: n => `${n} is done!`, wait: (n, what) => `${n} ${what}`, waitSay: (n, what) => `${n} ${what}`,
+    days: { "12-25": "Merry Christmas!", "01-01": "Happy New Year!" },
   }), pitch: 1, pace: 1,
 };
 const palVoice = () => ({ ...PLAIN_VOICE, ...(palChar()?.voice || {}) });
@@ -504,9 +508,9 @@ let back = null;
 const backNow = () => back && Date.now() < back.until ? back : null;
 window.tinyPalCanWelcome = () => !!lastCity && !meetCard && !backNow() && !live.classList.contains("aside")
   && !(+(live.dataset.hold || 0) > Date.now()) && !live.querySelector(".card.pop, .bubble .txt[data-orig]");
-window.tinyPalWelcome = (say, ms) => {
+window.tinyPalWelcome = (say, ms, face = "") => { // face: the mood to show with it, whatever the mood of the day is
   if (!window.tinyPalCanWelcome()) return false;
-  back = { say, until: Date.now() + ms };
+  back = { say, face, until: Date.now() + ms };
   turn = { key: "", other: false, until: 0 }; // a waiting job is the one to show now, not the other work
   paintLive(viewOf(lastCity));
   return true;
@@ -614,7 +618,7 @@ function paintLive(v) {
   for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].win === live) orbs.splice(i, 1);
   live.className = `win s-${v.state}${backNow() ? " welcoming" : ""}`;
   live.dataset.state = v.state;
-  live.dataset.mood = v.mood?.key || "";
+  live.dataset.mood = backNow()?.face || v.mood?.key || "";
   live.dataset.sessions = JSON.stringify(v.sessions);
   live.dataset.lead = v.leadKey;
   live.innerHTML = v.html;

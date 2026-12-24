@@ -2,6 +2,10 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.5 (2026-12-24)
+
+- The character wishes you a merry Christmas on December 25 and a happy New Year on January 1, once that day, each character in its own words. A job that needs a reply still comes first
+
 ## 0.1.4 (2026-12-24)
 
 - tiny-pal moved to a new GitHub address, [pengpal/tiny-pal](https://github.com/pengpal/tiny-pal). The app checks for updates there from now on. Old links still lead to the new place
