@@ -451,6 +451,7 @@
   <h2>อัปเดตรุ่นใหม่</h2>
   <p>server เช็ก release ล่าสุดบน GitHub ชั่วโมงละครั้ง ส่งแค่คำขอเดียวไปที่ api.github.com ไม่มีข้อมูลจาก log ติดไปด้วย ถ้ามีรุ่นใหม่ หน้าหลักขึ้นป้ายบนแถบบนสุด กด "อัปเดต" แล้ว server เปลี่ยนไปใช้โค้ดของรุ่นนั้นและเปิดตัวเองใหม่ หน้าเว็บโหลดใหม่เอง</p>
   <p>เลือกวิธีอัปเดตได้ในหน้าตั้งค่า: กดเอง (ค่าตั้งต้น) · อัตโนมัติ · ไม่เช็ก ค่านี้เก็บใน <code>config.json</code> ชื่อ <code>"update"</code> (<code>"manual"</code> <code>"auto"</code> <code>"off"</code>) แก้ที่ไหนอีกที่ก็เปลี่ยนตาม ไม่ต้องเปิด server ใหม่ · ใต้ช่องนี้บอกว่าใช้รุ่นไหนอยู่ · จะข้ามการอัปเดตและบอกเหตุผลบนป้าย ถ้ามีไฟล์ที่แก้ค้างในเครื่อง หรือโฟลเดอร์อยู่บน branch อื่นที่ไม่ใช่ main</p>
+  <p>ก่อนติดตั้ง server ตรวจลายเซ็นของรุ่นใหม่ว่ามาจากผู้ทำ tiny-pal จริง ถ้ายืนยันไม่ได้จะไม่ติดตั้ง ต้องมี git 2.34 ขึ้นไป</p>
 
   <h2>เลิกใช้</h2>
   <p>ให้ Claude ถอนให้ได้ วิธีอยู่ที่ <a href="https://github.com/pspapleng/tiny-pal/blob/main/README.th.md#ถอนการติดตั้ง">ถอนการติดตั้ง</a> ถ้าจะลบเองให้ปิด server ก่อนลบโฟลเดอร์ Claude Code และ log ของมันอยู่เหมือนเดิม</p>
@@ -462,6 +463,7 @@
   <h2>Updates</h2>
   <p>The server checks for the latest release on GitHub once an hour, with a single request to api.github.com and nothing from the logs. When there is a new version, a bar appears at the top of the main page. Click "Update" and the server switches to that version and starts itself again, and the page reloads.</p>
   <p>Pick how to update in the settings: when you click (the default), automatic, or never check. It is kept in <code>config.json</code> as <code>"update"</code> (<code>"manual"</code>, <code>"auto"</code>, <code>"off"</code>). Change it in either place and the other follows, without a restart. The version you are using is shown right below it. It skips the update and says why on the bar if files were edited on this machine, or if the folder is on a branch other than main.</p>
+  <p>Before installing, the server checks the new version's signature to confirm it comes from the makers of tiny-pal. If it can't, it does not install it. This needs git 2.34 or newer.</p>
 
   <h2>Uninstall</h2>
   <p>Claude can remove it for you: see <a href="https://github.com/pspapleng/tiny-pal#uninstall">Uninstall</a>. If you remove it by hand, stop the server before you delete the folder. Claude Code and its logs stay as they are.</p>

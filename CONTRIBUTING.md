@@ -29,6 +29,7 @@ The tests use made-up logs in a temporary folder and never read yours. GitHub ru
 | `agent_log.py` | Reads the logs |
 | `server.py` | Serves the pages, `/api/status` (open jobs) and `/api/today` (today's summary) |
 | `updater.py` | Checks for new releases and installs them |
+| `release-signers` | Public keys that may sign a release |
 | `web/tiny-pal.js` | Orbs, cards and moods |
 | `web/lang.js` | The page's language. Every line is written in Thai and English side by side: `tr("ไทย", "English")` in scripts, `data-en` or a twin `lang="en"` block in HTML |
 | `web/bodies.js` | The five characters |
@@ -46,6 +47,19 @@ Every character fits the same frame, so none of them ever covers the text above 
 - Everything together, with raised arms, jumps, things it holds and anything it wears, stays between 0 and 160 across and between 20 and the floor at 140. Feet may dip to 150. Light and sparkles may leave the frame.
 
 The tests check this in Chrome. To see it, open `tests/frame.html`, or `tests/frame.html?look` for the frame drawn over every character.
+
+## Release a version (maintainers)
+
+The updater installs only signed tags, and GitHub's release button makes unsigned ones. Push the signed tag first, then pick it for the release:
+
+```sh
+git -c gpg.format=ssh -c user.signingkey=<release key> tag -s v0.1.2 -m v0.1.2
+git -c gpg.ssh.allowedSignersFile=release-signers verify-tag v0.1.2
+git push origin v0.1.2
+gh release create v0.1.2 --verify-tag
+```
+
+To change the key, add the new one to `release-signers` in a release signed with the old one.
 
 ## Before you open a pull request
 

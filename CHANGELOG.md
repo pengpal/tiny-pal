@@ -2,6 +2,10 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- Updates check who signed the new version before installing it, and say so on the page when it can't be confirmed. This needs git 2.34 or newer
+
 ## 0.1.1 (2026-12-24)
 
 - Clearer words in the app, the guide and the README, the same in English and Thai: "Open to allow" and "Open to reply" say that the button only opens the job, errors say what to do next, and each thing has one name

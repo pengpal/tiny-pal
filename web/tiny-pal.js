@@ -717,6 +717,9 @@ const UPDATE_WHY = {
   tag: () => tr("รุ่นไม่ถูกต้อง", "Not a valid version"),
   fetch: w => tr("ดึงรุ่นใหม่ไม่ได้", "Can't download the new version") + (w ? ` (${w})` : "") + BY_HAND(),
   checkout: w => tr("เปลี่ยนรุ่นไม่ได้", "Can't switch to the new version") + (w ? ` (${w})` : "") + BY_HAND(),
+  signature: () => tr("ไม่ได้ติดตั้ง เพราะยืนยันไม่ได้ว่ารุ่นนี้มาจากผู้ทำ tiny-pal จริง", "Not installed: can't confirm this version comes from the makers of tiny-pal"),
+  "old-git": w => tr(`ตรวจลายเซ็นของรุ่นใหม่ไม่ได้ อัปเดต git เป็น 2.34 ขึ้นไปก่อน${w ? ` (ตอนนี้ ${w})` : ""}`, `Can't check the new version's signature. Update git to 2.34 or newer first${w ? ` (now ${w})` : ""}`),
+  "no-ssh": () => tr("ตรวจลายเซ็นของรุ่นใหม่ไม่ได้ ต้องติดตั้ง OpenSSH (ssh-keygen) ก่อน", "Can't check the new version's signature. Install OpenSSH (ssh-keygen) first"),
   none: () => tr("ไม่มีรุ่นใหม่ให้อัปเดต", "There is no new version"),
 };
 const updateWhy = n => UPDATE_WHY[n?.why]?.(n.what || "") || tr("อัปเดตไม่สำเร็จ", "The update failed") + BY_HAND();

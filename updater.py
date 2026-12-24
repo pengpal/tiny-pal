@@ -9,6 +9,9 @@ Only published releases count: drafts and pre-releases are skipped by GitHub's "
 The check sends one unauthenticated request to api.github.com and nothing from the logs.
 An update is a git checkout of the release tag, so it needs a git clone and is skipped when
 tracked files have local edits, or when the clone sits on a branch other than main (someone is working on it).
+
+Nothing is installed unless its tag carries a signature from a key in `release-signers`. That file is read from
+the version already installed, before the checkout, so a new release cannot bring its own key.
 """
 import json
 import os
@@ -26,6 +29,8 @@ ROOT = Path(__file__).resolve().parent
 EVERY = 3600       # seconds between checks
 FIRST = 15         # first check this long after start
 TAG = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
+SIGNERS = ROOT / "release-signers"  # git's allowed signers format, public keys only
+SSH_GIT = (2, 34)  # the first git that can check SSH signatures
 
 state = {"mode": "manual", "current": None, "latest": None, "available": False,
          "url": None, "note": None, "checked": None}
@@ -40,7 +45,8 @@ def _why(why, what=""):
 
 
 def _git(*args):
-    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       timeout=60, env={**os.environ, "LC_ALL": "C"})  # unsigned() reads the error text
     return r.returncode, r.stdout.strip(), r.stderr.strip()
 
 
@@ -94,8 +100,31 @@ def check():
                      note=blocker() if newer else None, checked=time.time())
 
 
+def unsigned(tag):
+    """(commit the tag was signed for, None), or (None, why it must not be installed)"""
+    found = re.search(r"(\d+)\.(\d+)", _git("--version")[1])
+    if not found or tuple(map(int, found.groups())) < SSH_GIT:
+        return None, _why("old-git", found.group() if found else "")
+    code, sha, _ = _git("rev-parse", "--verify", "--quiet", f"refs/tags/{tag}")
+    if code:
+        return None, _why("signature")
+    # Only our file and SSH count: a key the person trusts for other work (gpg, another ssh program) must not pass here
+    code, _, err = _git("-c", f"gpg.ssh.allowedSignersFile={SIGNERS}", "-c", "gpg.ssh.program=ssh-keygen",
+                        *(x for kind in ("gpg", "gpg.openpgp", "gpg.x509") for x in ("-c", f"{kind}.program=tiny-pal-ssh-only")),
+                        "verify-tag", sha)
+    if code:
+        return None, _why("no-ssh" if "cannot run ssh-keygen" in err else "signature")
+    # The signature covers these lines. The name must match, or an old signed release could be served under a new number
+    head = dict(line.split(" ", 1) for line in _git("cat-file", "tag", sha)[1].split("\n\n", 1)[0].splitlines() if " " in line)
+    if head.get("tag") != tag or head.get("type") != "commit":
+        return None, _why("signature")
+    if _git("merge-base", "--is-ancestor", head["object"], "HEAD")[0] == 0:  # already have it: never go back to an older one
+        return None, _why("none")
+    return head["object"], None
+
+
 def apply(tag):
-    """check out the release tag, then restart. Returns why not (_why), or None when the restart is on its way."""
+    """check who signed the release tag, check it out, then restart. Returns why not (_why), or None when the restart is on its way."""
     if _version(tag) is None:
         return _why("tag")
     why = blocker()
@@ -105,7 +134,10 @@ def apply(tag):
         code, _, err = _git("fetch", "--quiet", "--force", "--tags", "origin")
         if code:
             return _why("fetch", err)
-        code, _, err = _git("checkout", "--quiet", f"refs/tags/{tag}")
+        commit, why = unsigned(tag)
+        if why:
+            return why
+        code, _, err = _git("checkout", "--quiet", "--detach", commit)
         if code:
             return _why("checkout", err)
     except (OSError, subprocess.TimeoutExpired) as e:

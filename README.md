@@ -227,6 +227,8 @@ The page tells you why it skipped an update. It happens when:
 - tiny-pal wasn't installed with `git clone`
 - a file in the folder has uncommitted changes, so your work is never overwritten
 - the folder is on a branch other than `main`
+- the new version isn't signed with tiny-pal's release key (checked from 0.1.2 on), so a release published by someone else is not installed
+- git is older than 2.34 or `ssh-keygen` is missing, so the signature can't be checked
 
 To update by hand:
 
