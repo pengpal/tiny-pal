@@ -92,8 +92,9 @@
   .feed .what b { font-weight: 600; }
   .feed .mk { margin: 0 8px 1px 2px; }
   .feed .verb.dim { color: var(--dim); }
-  .feed .who { grid-column: 2; font-size: 11.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .feed li.past .what, .feed li.past time { opacity: .6; }
+  .feed .who { grid-column: 2; font-size: 12.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .feed li.past .what { opacity: .6; }
+  .feed li.past time { opacity: .8; } /* already a dim color: any fainter and the time is hard to read */
   .feed .sep { display: block; border-top: 1px dashed var(--line); margin: 2px 0; }
   .feed li.new { animation: feedIn .5s ease-out; }
   @keyframes feedIn { from { opacity: 0; transform: translateX(-8px); background: rgba(0, 229, 255, .15); } }
@@ -359,8 +360,8 @@ function drawToday(d) {
     <circle cx="60" cy="60" r="56" fill="none" stroke="#00E5FF" stroke-width="1" stroke-dasharray="1 4" opacity=".6"/>
     <circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="8" opacity=".12"/>
     <circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="8" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 60 60)" style="filter:drop-shadow(0 0 4px #00E5FF)"/>
-    <text x="60" y="60" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="24" fill="#fff">${hours.toFixed(1)}</text>
-    <text x="60" y="78" text-anchor="middle" font-family="Anuphan" font-size="11" fill="#7FA8BF">${tr("ชั่วโมง", "hours")}</text>`;
+    <text x="60" y="59" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="24" fill="#fff">${hours.toFixed(1)}</text>
+    <text x="60" y="79" text-anchor="middle" font-family="Anuphan" font-size="16" fill="#7FA8BF">${tr("ชั่วโมง", "hours")}</text>`;
   const stat = (label, n) => `<div><b>${n}</b><span>${label}</span></div>`;
   $("stats").innerHTML = stat(tr("งาน", d.sessions.length === 1 ? "job" : "jobs"), d.sessions.length) + stat(tr("ครั้งที่ใช้เครื่องมือ", "tool calls"), d.tools) + stat(tr("โปรเจค", d.places.length === 1 ? "project" : "projects"), d.places.length);
   $("start").textContent = d.carried ? tr("ทำต่อจากเมื่อคืน", "Continued from last night") : d.first ? tr(`เริ่มงาน ${d.first}`, `Started ${d.first}`) : tr("ยังไม่เริ่มงานวันนี้", "Not started yet today");
