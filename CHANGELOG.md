@@ -4,7 +4,7 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 
 ## 0.1.5 (2026-12-24)
 
-- The character wishes you a merry Christmas on December 25 and a happy New Year on January 1, once that day, each character in its own words. A job that needs a reply still comes first. Tap the character to hear it again
+- The character wishes you a merry Christmas on December 25 and a happy New Year on January 1, once that day, each character in its own words. A job that needs a reply still comes first, then the wish comes with a happy face. Tap the character to hear it again
 - On December 25, light snow falls around the character, and the tab icon wears a hat
 - The browser tab says what is up in words, such as "P.A.L. 2 need you", "1 needs a look" or "1 done" for jobs that finished while you were on another tab. Its icon is bigger inside the frame
 - Zoom the timeline: show the last 2, 6 or 12 hours, or all day. The button that shows more projects is now a handle on the edge of the panel

@@ -317,8 +317,9 @@ function paintStrip(win, sessions) {
   if (!hud) return;
   const count = st => sessions.filter(o => seenAs(o) === st).length;
   const sts = [...new Set([...sessions].sort((a, b) => rankOf(a) - rankOf(b)).map(seenAs))];
-  // awake only to say something (welcome back, a special day): no job has just finished
-  const st = win.dataset.state === "done" && !count("done") ? "sleep" : win.dataset.state;
+  // cheerful only to say something (welcome back, a special day): the words still tell how the lead job really is
+  const lead = sessions.find(o => o.key === win.dataset.lead), really = lead && { waiting: "wait", trouble: "trouble", sleeping: "sleep" }[seenAs(lead)];
+  const st = win.dataset.state === "done" ? really || (count("done") ? "done" : "sleep") : win.dataset.state;
   hud.innerHTML = `<span class="say">${(STRIP[st] || STRIP.sleep)(sessions.find(o => o.key === win.dataset.lead) || sessions[0])}</span>`
     + `<span class="n" aria-label="${sts.map(st => `${SAY[st]} ${count(st)}`).join(" ")}">${sts.map((st, i) => `<span>${mark(st)}${count(st)}${i === 0 ? `<small>${SHORT[st]}</small>` : ""}</span>`).join("")}</span>`;
 }
@@ -596,7 +597,8 @@ function liveView(people, conflicts = []) {
   const subs = list.reduce((n, p) => n + p.subs, 0);
   const welcome = backNow();
   const calm = !main || oldDone ? "sleep" : { waiting: "wait", trouble: "trouble", done: "done", working: "work", sleeping: "sleep" }[seenAs(main)];
-  const state = welcome && calm === "sleep" ? "done" : calm;
+  // a wish brings its own happy face, also while a job waits: no worried look, no reply button beside it (the button is back after it)
+  const state = welcome && (calm === "sleep" || (welcome.face && calm !== "work")) ? "done" : calm;
   const V = palVoice();
   const say = welcome ? welcome.say : !main ? restLine(V) : {
     wait: V.wait(main.name, inLine(sayOf(main))),

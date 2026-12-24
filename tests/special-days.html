@@ -82,10 +82,20 @@ const silent = async what => { await poll(); await wait(300); if (/คริส�
   people = []; await poll();
   people = [job("b", "waiting")]; setDay(2027, 0, 1, 9);
   await poll(); await silent("the waiting job first");
-  skip += 13000; await see("New Year, with a job waiting", ["สวัสดีปีใหม่น้า ปีนี้ก็อยู่ด้วยกันอีกนะ", "Happy New Year! Let's stay together this year, too"], "wait", true);
-  skip += 11000; await silent("then the job again");
+  skip += 13000; await see("New Year, with a job waiting", ["สวัสดีปีใหม่น้า ปีนี้ก็อยู่ด้วยกันอีกนะ", "Happy New Year! Let's stay together this year, too"], "done", false);
+  const happy = (what, label) => {
+    if (el.dataset.mood !== "proud") bad.push(`${what}: a ${el.dataset.mood} face`);
+    if (!label.test(el.querySelector(".hud .say").textContent)) bad.push(`${what}: label ${el.querySelector(".hud .say").textContent}`);
+  };
+  const back = async (what, state) => { skip += 11000; await silent(what); if (el.dataset.state !== state || !el.querySelector(".bubble button")) bad.push(`${what}: ${el.dataset.state}, or no button`); };
+  happy("a wish with a job waiting", /รอตอบ|Needs a reply/);
+  await back("then the job again", "wait");
+  people = [cut]; setDay(2027, 11, 25, 9);
+  await see("Christmas, with a job cut off", ["เมอร์รี่คริสต์มาสน้า ขอให้วันนี้อบอุ่นน้า", "Merry Christmas! Stay warm and cozy today"], "done", false);
+  happy("a wish with a job cut off", /น่าไปดู|Needs a look|look/);
+  await back("then the cut off job again", "trouble");
   people = [job("a", "working")];
-  let year = 2027;
+  let year = 2028;
   for (const id of ["ufo", "moon", "star", "rock"]) { // every line fits every size of the floating window
     const days = who(id);
     setDay(++year, 11, 25, 9); await see(`${id} Christmas`, both(days["12-25"]), "work", false);
