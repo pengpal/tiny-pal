@@ -352,6 +352,7 @@ def _read_session(path):
             "title": "", "label": "", "path": "", "ended": False,
             "failed": "",  # the turn was cut off by an error (which one, see FAILURES), until someone types or Claude goes on
             "interrupted": False,  # a person stopped the turn
+            "finished": None,  # when Claude ended its turn, until the next one begins
             "asking": False, "pending": None, "background_runs": {},
             "edits": {},  # files edited: full path -> last edit time
             "tokens": 0, "model": "", "entrypoint": "", "mode": ""}  # context in use = input tokens of the latest turn
@@ -390,7 +391,7 @@ def _read_session(path):
                 text = user_text(msg)
                 if text is not None and not text.lstrip().startswith(("<local-command", "<task-notification")):
                     info["ended"] = any(t in text for t in CLOSE_TAGS)
-                    info["asking"] = False  # the person replied
+                    info["asking"], info["finished"] = False, None  # the person replied
                     info["failed"], info["interrupted"] = "", text.lstrip().startswith(INTERRUPTED)
                 elif has_block(msg, "tool_result"):
                     info["asking"] = False  # a choice was picked, or a tool finished
@@ -401,6 +402,7 @@ def _read_session(path):
             if d.get("type") != "assistant":
                 continue
             info["failed"], info["interrupted"] = "", False
+            info["finished"] = ts if msg.get("stop_reason") == "end_turn" and not d.get("isApiErrorMessage") else None
             if d.get("isApiErrorMessage"):
                 info["failed"] = d.get("error") if d.get("error") in FAILURES else "other"
             content = msg.get("content")
@@ -600,10 +602,12 @@ def context_info(info):
             "compact_at": at, "compact_pct": min(100, round(t * 100 / at))}
 
 
-def collect(now):
+def collect(now, since=None):
     """every open session -> (jobs, closed, conflicts)
+    `since`: also keep jobs that have rested past midnight, when they did something after it
     job state: working · waiting (a person has to reply or allow) · sleeping"""
     midnight = now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+    midnight = min(midnight, since or midnight)
     cutoff = min(now.timestamp() - LEAVE_SEC, midnight.timestamp())
     jobs, closed = [], []
     live = live_sessions()

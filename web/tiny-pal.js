@@ -498,9 +498,22 @@ function pickLead(list, now = Date.now(), held = false) {
   if (current && !turn.other && other) return give(other, TURN_SEC);
   return give(waits.reduce((a, b) => (saidAt.get(b.key) || 0) < (saidAt.get(a.key) || 0) ? b : a), TURN_SEC);
 }
+// welcome back: one line about the time away takes the place of the status line for a while (voice.js decides when).
+// It stands in the bubble like the status does, so the button stays, and a resting character wakes up to say it
+let back = null;
+const backNow = () => back && Date.now() < back.until ? back : null;
+window.tinyPalCanWelcome = () => !!lastCity && !meetCard && !backNow() && !live.classList.contains("aside")
+  && !(+(live.dataset.hold || 0) > Date.now()) && !live.querySelector(".card.pop, .bubble .txt[data-orig]");
+window.tinyPalWelcome = (say, ms) => {
+  if (!window.tinyPalCanWelcome()) return false;
+  back = { say, until: Date.now() + ms };
+  turn = { key: "", other: false, until: 0 }; // a waiting job is the one to show now, not the other work
+  paintLive(viewOf(lastCity));
+  return true;
+};
 // the pointer or keyboard is on the bubble, a card is open, or the bubble is saying something else
 const leadHeld = () => !!live && (!!live.querySelector(".bubble:hover, .bubble button:focus-visible, .card.pop, .bubble .txt[data-orig]")
-  || live.classList.contains("aside") || +(live.dataset.hold || 0) > Date.now());
+  || !!backNow() || live.classList.contains("aside") || +(live.dataset.hold || 0) > Date.now());
 
 // what the server says in codes, in words: how long, which error, what is stuck
 const longFor = sec => sec < 3600 ? `${Math.floor(sec / 60)} ${tr("นาที", "min")}` : sec < 48 * 3600 ? tr(`${(sec / 3600).toFixed(1)} ชม.`, `${(sec / 3600).toFixed(1)} h`)
@@ -550,9 +563,11 @@ function liveView(people, conflicts = []) {
   const working = list.filter(p => p.st === "working").length;
   const waiting = list.filter(p => p.st === "waiting").length;
   const subs = list.reduce((n, p) => n + p.subs, 0);
-  const state = !main || oldDone ? "sleep" : { waiting: "wait", trouble: "trouble", done: "done", working: "work", sleeping: "sleep" }[seenAs(main)];
+  const welcome = backNow();
+  const calm = !main || oldDone ? "sleep" : { waiting: "wait", trouble: "trouble", done: "done", working: "work", sleeping: "sleep" }[seenAs(main)];
+  const state = welcome && calm === "sleep" ? "done" : calm;
   const V = palVoice();
-  const say = !main ? restLine(V) : {
+  const say = welcome ? welcome.say : !main ? restLine(V) : {
     wait: V.wait(main.name, inLine(sayOf(main))),
     trouble: `${main.name}${tr(" ", ": ")}${inLine(main.trouble)}`,
     done: V.done(main.name),
@@ -579,7 +594,7 @@ function paintLive(v) {
     endMeeting(false);
   }
   const lead = v.sessions.find(o => o.key === v.leadKey);
-  v.scanning = v.state === "work" && lead && lead.st === "working" && READING.test(lead.task || "");
+  v.scanning = v.state === "work" && lead && lead.st === "working" && READING.test(lead.task || "") && !backNow();
   if (v.scanning !== live._scan) lastSig = ""; // scan started or stopped: repaint so the bubble and HUD reset
   live._scan = v.scanning;
   // the reason can change while the mood stays (more hours, today's numbers just loaded): update it every poll
@@ -597,7 +612,7 @@ function paintLive(v) {
   if (+(live.dataset.hold || 0) > Date.now()) return; // an answer is on screen: repaint on a later poll
   lastSig = v.sig;
   for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].win === live) orbs.splice(i, 1);
-  live.className = `win s-${v.state}`;
+  live.className = `win s-${v.state}${backNow() ? " welcoming" : ""}`;
   live.dataset.state = v.state;
   live.dataset.mood = v.mood?.key || "";
   live.dataset.sessions = JSON.stringify(v.sessions);
@@ -659,7 +674,7 @@ async function pollPace() {
 }
 
 let lastCity = null; // the latest answer, for turns between two polls
-const viewOf = city => ({ ...liveView(city.people || [], city.conflicts || []), closed: city.closed || [], conflicts: city.conflicts || [] });
+const viewOf = city => ({ ...liveView(city.people || [], city.conflicts || []), closed: city.closed || [], conflicts: city.conflicts || [], away: city.away || null });
 function takeTurns() {
   if (lastCity && turn.key && Date.now() >= turn.until) paintLive(viewOf(lastCity));
 }

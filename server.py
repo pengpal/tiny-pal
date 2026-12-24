@@ -25,6 +25,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 import agent_log
+import presence
 import updater
 
 HOST, PORT = "127.0.0.1", 8743
@@ -78,6 +79,7 @@ def status_json():
         "conflicts": [{"file": c["file"], "path": c["path"], "ago": round((now - c["last"]).total_seconds()),
                        "keys": c["keys"], "names": c["names"]} for c in clashes],
         "config_problems": agent_log.CONFIG_PROBLEMS,  # settings in config.json that could not be used
+        "away": presence.summary(),  # what the jobs did while nobody was at the machine, just after someone is back
         "update": update_now(),  # newer GitHub release, if any (updater.py)
     }
 
@@ -183,7 +185,7 @@ WEB_MARK = web_mark()
 def for_old_page(status):
     """a page from before the mark does not say "web". It may not hear that the sound was turned off elsewhere, so it gets
     no jobs to speak about, and a language it does not have, which makes it load again (bodies.js, sync) and be up to date"""
-    return {**status, "people": [], "closed": [], "conflicts": [], "pal": {**status.get("pal", {}), "lang": "reload"}}
+    return {**status, "people": [], "closed": [], "conflicts": [], "away": None, "pal": {**status.get("pal", {}), "lang": "reload"}}
 
 
 # ---------- the character this machine was given, its name, the language, and whether it has introduced itself ----------
@@ -502,6 +504,7 @@ if __name__ == "__main__":
     print(f"tiny-pal{' ' + tag if tag else ''}: http://pal.localhost:{PORT}  (or http://{HOST}:{PORT})")
     for p in agent_log.CONFIG_PROBLEMS:
         print(agent_log.problem_text(p), file=sys.stderr)
+    presence.start()
     updater.start(agent_log.CONFIG.get("update"), update_mode)
     try:
         ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

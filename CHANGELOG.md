@@ -2,6 +2,10 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- When you come back after 10 minutes or more without touching the mouse or keyboard, the character wakes up and says what your jobs did meanwhile: how many finished, need a reply or were cut off. macOS only for now. It reads only how many seconds ago the machine was last used, never what you type
+
 ## 0.1.2 (2026-12-24)
 
 - Updates check who signed the new version before installing it, and say so on the page when it can't be confirmed. This needs git 2.34 or newer

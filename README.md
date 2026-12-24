@@ -139,6 +139,7 @@ It shows the file Claude is reading, celebrates when a job is done, and talks wh
 
 - Tells you when a job is done or its context is nearly full
 - Suggests a break after an hour of typing
+- Tells you what your jobs did while you were away for 10 minutes or more (macOS)
 
 ## How to use it
 
@@ -279,6 +280,7 @@ Your browser keeps the volume and pop-up settings until you clear the site data 
 
 - **Read only.** tiny-pal reads files that Claude Code and the apps below already keep on your machine. It never edits or deletes them.
 - **Your logs stay on your machine.** Only two things go online: the hourly check for new versions on GitHub, which you can turn off, and fonts from Google Fonts.
+- **It knows when you are back, not what you type.** On macOS it asks the system how many seconds ago the mouse or keyboard was last used, and nothing else. That number stays on your machine and isn't saved.
 - **Only you can open it.** The server listens on 127.0.0.1, so other machines on your network can't reach it.
 
 <details>

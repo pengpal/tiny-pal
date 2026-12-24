@@ -173,10 +173,42 @@
       events.slice(0, 2).forEach(([t, m]) => speak(live, t, m, { signal: true }));
       return;
     }
+    if (welcomeBack(v)) return;
     if (late(live) || rest(live) || stretch(live)) return;
     morning(v, live); // again here: on the first look the audio may not have started yet
     diaryDone(live);
   };
+
+  // someone is at the machine again after 10 minutes or more (presence.py): once, what the jobs did meanwhile.
+  // Waits until this page is in view, and shows without sound too. Nothing happened: nothing to say
+  const WELCOME_MS = 10000;
+  let welcomeUntil = 0;
+  function welcomeBack(v) {
+    if (Date.now() < welcomeUntil) return true; // still on screen: other lines wait
+    const a = v.away;
+    if (!a || (document.hidden && !window.tinyPalFloating)) return false;
+    const said = () => { try { return localStorage.getItem(KEY + ".away") === a.id; } catch { return welcomeBack.id === a.id; } };
+    if (said() || welcomeBack.id === a.id) return false;
+    // answered or carried on since: no longer waiting
+    const still = (keys, is) => v.sessions.filter(s => keys.includes(s.key) && is(s));
+    const waits = still(a.waiting, s => s.st === "waiting"), cut = still(a.failed, s => s.failed).length;
+    if (!a.done && !waits.length && !cut) return false;
+    if (!window.tinyPalCanWelcome()) return false; // the greeting, an answer or a job card is up: on a later look
+    const ask = waits.every(s => s.wf !== "approval"), n = waits.length, calm = !n && !cut && !v.sessions.some(s => s.st === "waiting");
+    const whole = t => t && t.replaceAll(" ", "\u00a0"); // a line break never parts a number from its word
+    const text = tr(["ระหว่างที่ไม่อยู่", a.done && `เสร็จ ${a.done} งาน`, n && `${ask ? "รอตอบ" : "รอคน"} ${n} งาน`, cut && `หยุดกลางทาง ${cut} งาน`, calm && "ไม่มีงานรอตอบ"].filter(Boolean).map(whole).join(" "),
+      `While you were away: ${[a.done && `${nOf(a.done, "job")} finished`, n && `${n} need${n > 1 ? "" : "s"} ${ask ? "a reply" : "you"}`, cut && `${cut} cut off`, calm && "none waiting"].filter(Boolean).map(whole).join(", ")}`);
+    welcomeBack.id = a.id;
+    try { localStorage.setItem(KEY + ".away", a.id); } catch {}
+    welcomeUntil = Date.now() + WELCOME_MS;
+    const mood = n ? "wait" : cut ? "stuck" : "done";
+    (window.tinyPalTimerHost || window).setTimeout(() => { // after the paint this look belongs to
+      if (!window.tinyPalWelcome(text, WELCOME_MS)) return;
+      const win = window.tinyPalLive;
+      if (cfg.on && ready()) speak(win, text, mood); else animate(win, text, syllables(text), MOOD[mood].gap, 0, true);
+    }, 0);
+    return true;
+  }
 
   // first look of the day (from 05:00): how yesterday went, from the diary, and what is open now.
   // Like the rest nudge, it is marked as said only when the voice can speak.
