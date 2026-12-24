@@ -355,6 +355,16 @@ class Handler(SimpleHTTPRequestHandler):
     def parse_request(self):  # runs before every method
         if not super().parse_request():
             return False
+        # read what was sent before any answer, also a refusal: closing with part of it unread cuts the connection,
+        # and the answer can be lost on the way (seen on Windows). Our page never sends more than this
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0:
+            self.send_error(400)
+            return False
+        self.sent = self.rfile.read(min(length, 4096))
         if (self.headers.get("Host") or HOST).rsplit(":", 1)[0].lower() not in HOSTS:
             self.send_error(403)
             return False
@@ -448,7 +458,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.headers.get("X-Tiny-Pal") != "1":
             return self.send_error(403)
         try:
-            data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 4096)) or b"{}")
+            data = json.loads(self.sent or b"{}")
         except ValueError:
             return self.send_error(400)
         if not isinstance(data, dict):
@@ -464,7 +474,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.headers.get("X-Tiny-Pal") != "1":
             return self.send_error(403)
         try:
-            data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1024)) or b"{}")
+            data = json.loads(self.sent[:1024] or b"{}")
         except ValueError:
             return self.send_error(400)
         if not isinstance(data, dict):
@@ -476,7 +486,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.headers.get("X-Tiny-Pal") != "1":
             return self.send_error(403)
         try:
-            data = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1024)) or b"{}")
+            data = json.loads(self.sent[:1024] or b"{}")
         except ValueError:
             return self.send_error(400)
         if not isinstance(data, dict):

@@ -1,7 +1,9 @@
 """The server answers only its own names, and actions only its own page, and each page has one address"""
 import http.client
 import json
+import socket
 import threading
+import time
 from http.server import ThreadingHTTPServer
 
 import server
@@ -46,6 +48,20 @@ class Server(Case):
             assert self.ask("POST", path, body="{}")[0] == 403, path
         for path in ("/notify", "/pal", "/update"):
             assert self.ask("POST", path, body="[1]", **OURS)[0] == 400, path
+
+    def test_refusals_arrive(self):
+        """a refused request still gets its answer: closing with part of it unread makes the system cut the connection"""
+        for path, host, ours, status in (("/update", "127.0.0.1", "", b"403"), ("/nope", "127.0.0.1", "", b"404"), ("/pal", "evil.com", "X-Tiny-Pal: 1\r\n", b"403"),
+                                         ("/pal", "127.0.0.1", "X-Tiny-Pal: 1\r\n", b"400")):
+            with socket.create_connection(("127.0.0.1", self.port), timeout=5) as c:
+                c.sendall(f"POST {path} HTTP/1.1\r\nHost: {host}\r\n{ours}Content-Length: 2000\r\n\r\n".encode() + b"x" * 2000)
+                time.sleep(.2)  # a slow reader: the server has answered and closed by now
+                got = b""
+                while part := c.recv(4096):  # to the end: a cut connection raises here
+                    got += part
+                assert got.split()[1] == status, (path, host)
+        for length in ("-1", "many"):  # must not wait for a body that never comes
+            assert self.ask("POST", "/pal", **OURS, **{"Content-Length": length})[0] == 400, length
 
     def test_unreadable_logs_are_an_error(self):
         assert self.ask("GET", "/api/today")[0] == 500, "logs that cannot be read are not a missing server"
