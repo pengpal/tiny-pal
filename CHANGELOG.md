@@ -2,9 +2,9 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.1.0 (2026-12-24)
 
-The first release will be 0.1.0.
+The first release. Fixes come out as 0.1.x, and 1.0.0 follows when the first phase is done.
 
 - Main page with every open Claude Code job, today's working time and a timeline
 - Floating window that stays on top of other apps, in Chrome and Edge
