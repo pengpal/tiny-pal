@@ -105,6 +105,13 @@ const stroke = (dirs, type) => { const [cx, cy] = place({ x: 0, y: 0 }), body = 
   stroke([1]); same("passing by", el.classList.contains("petted"), false);
   for (const id of ["nebula", "ufo", "moon", "star", "rock"]) for (let n = 0; n < 2; n++) {
     if (window.tinyPalBodies.mine().id !== id) { window.tinyPalSaved.character = id; window.tinyPalBodies.save({ character: id }); lastSig = ""; await poll(); await wait(20); el._petN = -1; }
+    if (!n) { // the empty corners beside it are not the character
+      const [cx, cy] = place({ x: 0, y: 0 }), [, top] = place({ x: 0, y: -56 }), body = el.querySelector(".body"), [side] = place({ x: 57, y: 0 });
+      for (const x of [side, 2 * cx - side]) { move(body, x, top); same(`${id} corner`, el.style.cursor === "grab", false); }
+      move(body, cx, cy); same(`${id} middle`, el.style.cursor, "grab");
+      for (let k = 0; k < 8; k++) move(body, side - (k % 2 ? 14 : 0), top); same(`${id} beside it`, el.classList.contains("petted"), false);
+      move(document.body);
+    }
     const eyes = el.querySelector(".eyes").innerHTML, was = text(), line = palVoice().pets[n];
     skip += 5000;
     stroke([1, -1, 1], n ? "touch" : "mouse");

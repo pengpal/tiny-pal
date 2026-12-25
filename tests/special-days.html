@@ -71,7 +71,10 @@ const silent = async what => { await poll(); await wait(300); if (/คริส�
   await finish(); await wished("a job done after an hour", "ได้ของขวัญคริสต์มาสหรือยังน้า เราเอาแสงอุ่น ๆ มาฝาก", "Any Christmas presents yet? I brought you some warm light");
   skip += 3600000; away = { id: "x", done: 0, waiting: [], failed: [] }; await wished("back at the machine", "คริสต์มาสทั้งที พักกอดผ้าห่มสักนิดน้า", "It's Christmas. Go hug a blanket for a bit");
   tab("/favicon-christmas.svg", TH ? "P.A.L. เมอร์รี่คริสต์มาส" : "P.A.L. Merry Christmas");
-  onCharacterTap(el); await wait(250); if (el.querySelector(".scene")) bad.push("a tap brought the present"); await silent("a tap");
+  const at = () => JSON.parse(localStorage.getItem("tinyPal.voice.day") || "{}").at, was = at();
+  onCharacterTap(el); await wait(250); if (!/คริสต์มาส|Christmas/.test(text())) bad.push(`tap: "${text()}"`);
+  if (el.querySelector(".scene, .wish, .fireworks")) bad.push("a tap brought the present"); if (!was || at() !== was) bad.push(`a tap moved the next wish: ${was} ${at()}`);
+  skip += 11000; await silent("after the tap");
   people = [job("b", "waiting")]; await poll(); await wait(50); tab("/favicon-christmas.svg", TH ? "P.A.L. รอคน 1" : "P.A.L. 1 needs you"); people = [job("a", "sleeping")];
   setDay(2026, 11, 26, 9); await silent("the day after"); tab("/favicon.svg", "P.A.L.");
   if (el.querySelector(".snow")) bad.push("snow the day after");

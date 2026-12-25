@@ -1238,7 +1238,18 @@ const orbAt = (win, x, y) => {
     .filter(h => h.d < (h.o.r + 12) * h.o.sc)
     .sort((a, b) => a.d - b.d)[0]?.o;
 };
-const onBody = (win, x, y) => { const [px, py] = onStage(win, x, y); return Math.abs(px) <= 60 && py >= -62 && py <= 66; };
+const nearBody = (win, x, y) => { const [px, py] = onStage(win, x, y); return Math.abs(px) <= 60 && py >= -62 && py <= 66; };
+// on the character itself, by the outline it is drawn with, wherever its pose has moved that; EDGE: a little room around it
+const EDGE = 5, AROUND = [[0, 0], ...Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)])];
+function onBody(win, x, y) {
+  if (!nearBody(win, x, y)) return false;
+  const outline = win.querySelector(".body .skin")?.previousElementSibling, edge = EDGE * (win.querySelector(".stage").getBoundingClientRect().width || 1);
+  return [...outline?.querySelectorAll("path, circle, ellipse, rect") || []].some(e => {
+    const b = e.getBBox(), r = e.getBoundingClientRect(); // from the screen to the shape's own units
+    if (!r.width || !r.height || x < r.left - edge || x > r.right + edge || y < r.top - edge || y > r.bottom + edge) return false;
+    return AROUND.some(([dx, dy]) => e.isPointInFill(new DOMPoint(b.x + (x + dx * edge - r.left) / r.width * b.width, b.y + (y + dy * edge - r.top) / r.height * b.height)));
+  });
+}
 let handWin = null; // the window whose cursor is a hand: a pointing one over a light, an open one over the character, which can be stroked
 function setHand(win, cursor) {
   if (handWin && handWin !== win) handWin.style.cursor = "";
@@ -1265,8 +1276,8 @@ function onPoint(e) {
 const PET_MS = 4000;
 function rub(win, e) {
   const [x] = onStage(win, e.clientX, e.clientY), now = Date.now();
-  if (!onBody(win, e.clientX, e.clientY)) { win._rub = null; return; }
-  if (orbAt(win, e.clientX, e.clientY)) return; // following a light to tap it is not stroking
+  if (!nearBody(win, e.clientX, e.clientY)) { win._rub = null; return; }
+  if (orbAt(win, e.clientX, e.clientY) || !onBody(win, e.clientX, e.clientY)) return; // following a light is not stroking; a stroke may slip over the edge and come back
   const r = win._rub;
   if (!r || now - r.t > 2500) { win._rub = { x, dir: 0, turns: 0, t: now }; return; }
   if (Math.abs(x - r.x) < 10) return;
