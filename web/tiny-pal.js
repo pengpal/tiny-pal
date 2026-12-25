@@ -269,6 +269,7 @@ const ICON_PATHS = {
   shrink: "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5",
   float: "M3 5h18v14H3zM12 12h6v4h-6z",
   sound: "M4 9h4l5-4v14l-5-4H4zM16.5 9.5q1.5 1.2 1.5 2.5t-1.5 2.5M18.5 6.5q3 2.3 3 5.5t-3 5.5",
+  alerts: "M4 9h4l5-4v14l-5-4H4zM16.5 9.5q1.5 1.2 1.5 2.5t-1.5 2.5",
   mute: "M4 9h4l5-4v14l-5-4H4zM16 9.5l5 5M21 9.5l-5 5",
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M13 5h4v4h-4zM7 15h4v4H7z",
   chat: "M7 4h13v11h-9l-5 4v-4H4V7zM8 9h8M8 12h5",
@@ -322,7 +323,9 @@ function repaintLive() {
 }
 function togglePin(key) {
   pins = readPins(); // another tab may have changed them
-  if (!pins.delete(key)) pins.add(key);
+  const on = !pins.delete(key);
+  if (on) pins.add(key);
+  window.tinyPalSound?.(on ? "pin" : "unpin"); // voice.js
   try { localStorage.setItem(PIN_KEY, JSON.stringify([...pins].slice(-50))); } catch {} // closed jobs drop off the old end
   repaintLive();
 }
@@ -394,8 +397,9 @@ const PLAIN_VOICE = {
     hello: "Hi!", rest: "No jobs left. Time for a rest", restAfter: n => `${n} is done. Time for a rest`,
     done: n => `${n} is done!`, wait: (n, what) => `${n} ${what}`, waitSay: (n, what) => `${n} ${what}`,
     days: { "12-25": ["Merry Christmas!", "Have a lovely Christmas", "Enjoy your Christmas Day"], "01-01": ["Happy New Year!", "Have a great New Year", "All the best for the New Year"] }, pets: ["That feels nice", "Thank you"],
-  }), pitch: 1, pace: 1,
+  }),
 };
+const palId = () => palChar()?.id || "nebula";
 const palVoice = () => ({ ...PLAIN_VOICE, ...(palChar()?.voice || {}) });
 // another character was picked: draw it everywhere on this page
 window.palRedraw = () => {
@@ -1024,7 +1028,7 @@ function meet() {
   meetCard.className = "meet";
   meetCard.innerHTML = `<div class="meet-who"></div>
     <div class="meet-btns"><button type="button" data-m="keep">${tr("อยู่ด้วยกัน", "Keep")}</button><button type="button" data-m="again">${tr("สุ่มตัวใหม่", "Pick another")}</button><button type="button" data-m="name">${tr("ตั้งชื่อ", "Name it")}</button></div>
-    <p class="meet-tip">${tr("แตะจอหนึ่งครั้งจะมีเสียง กดปุ่มคุยเพื่อถามเรื่องงานในเครื่องนี้", "Click the page once to turn on sound. Click the chat button to ask about your jobs")}</p>`;
+    <p class="meet-tip">${tr("แตะจอหนึ่งครั้งจะมีเสียงแจ้งเตือน อยากได้ยินเสียงตัวละครพูดให้กดปุ่มลำโพง กดปุ่มคุยเพื่อถามเรื่องงานในเครื่องนี้", "Click the page once to hear alerts. To hear the character talk, use the speaker button. Click the chat button to ask about your jobs")}</p>`;
   meetCard.addEventListener("click", e => {
     e.stopPropagation(); // not a tap on the character
     const m = e.target.closest("button")?.dataset.m;
@@ -1097,9 +1101,15 @@ const everySecond = () => { closeOldCards(); takeTurns(); dressTab(); if (reduce
 setInterval(everySecond, 1000);
 window.tinyPalEverySecond = everySecond;
 
+// a card closed by hand
+function shutCards(root) {
+  const open = root.querySelectorAll(".card.pop");
+  open.forEach(c => c.remove());
+  if (open.length) window.tinyPalSound?.("close");
+}
 function openCard(win, s, keep = false) {
   win.querySelector(".card.pop")?.remove();
-  if (!keep) window.tinyPalCardRoom?.(win);
+  if (!keep) { window.tinyPalCardRoom?.(win); window.tinyPalSound?.("card"); }
   if (win.clientWidth < NARROW) { sayFor(win, `${s.name} · ${sayOf(s)}`); return; }
   const card = document.createElement("div");
   card.className = keep ? "card pop keep" : "card pop";
@@ -1110,7 +1120,7 @@ function openCard(win, s, keep = false) {
     <dl><dt>${tr("ทำอยู่", "Doing")}</dt><dd class="wrap">${esc(taskText(s.task)) || "-"}</dd><dt>${tr("ตัวช่วย", "Helpers")}</dt><dd>${s.subs ? tr(`${s.subs} ตัว`, s.subs) : tr("ไม่มี", "None")}</dd><dt>${tr("แอป", "App")}</dt><dd>${esc(appName(s.app)) || "-"}</dd><dt>${tr("ความจำ", "Context")}</dt><dd class="wrap">${s.at ? tr(`ใช้ไป ${s.atp}% (${kTok(s.tok)} จาก ${kTok(s.at)})${s.full ? " ใกล้เต็ม" : ""}`, `${s.atp}% used (${kTok(s.tok)} of ${kTok(s.at)})${s.full ? ", nearly full" : ""}`) : "-"}</dd></dl>
     <div class="acts"><button class="go" type="button">${goLabel(s)}</button>${win === live ? `<button class="pin" type="button" title="${tr("งานที่ปักหมุดขึ้นก่อนเสมอ เสร็จแล้วมีพลุ", "Pinned jobs come first, with fireworks when done")}">${icon("pin")}${s.pin ? tr("เลิกปัก", "Unpin") : tr("ปักหมุด", "Pin")}</button>` : ""}</div><div class="msg"></div>`;
   card.querySelector(".pin")?.addEventListener("click", e => { e.stopPropagation(); togglePin(s.key); });
-  card.querySelector(".x").onclick = e => { e.stopPropagation(); card.remove(); };
+  card.querySelector(".x").onclick = e => { e.stopPropagation(); shutCards(win); };
   // callout: the card opens beside the orb that was tapped, a leader line follows the orb as it circles
   const o = orbs.find(o => o.win === win && o.data.key === s.key && o.x !== undefined);
   if (o) {
@@ -1318,7 +1328,7 @@ doc.addEventListener("click", e => {
   if (btn) goTo(btn.dataset.key, t => sayFor(btn.closest(".win"), t));
 });
 // Esc closes the job cards; an open chat or settings panel with the focus takes the key first (voice.js)
-doc.addEventListener("keydown", e => { if (e.key === "Escape") doc.querySelectorAll(".card.pop").forEach(c => c.remove()); });
+doc.addEventListener("keydown", e => { if (e.key === "Escape") shutCards(doc); });
 doc.addEventListener("pointermove", onPoint);
 doc.documentElement.addEventListener("pointerleave", () => { pointerAt = null; setPointed(""); setHand(null); });
 doc.addEventListener("pointerdown", e => { const win = e.target.closest?.(".win"); if (win) win._press = { x: e.clientX, y: e.clientY, far: 0 }; });
@@ -1332,7 +1342,7 @@ doc.addEventListener("pointerup", e => {
   if (win.classList.contains("petted") && (slid || !hit)) return; // the end of a stroke is not a tap, but a light can be tapped right after one
   if (hit) openCard(win, win === live ? liveDetail.get(hit.data.key) || hit.data : hit.data);
   else {
-    win.querySelector(".card.pop")?.remove();
+    shutCards(win);
     // voice.js: say the bubble out loud; checked by position because rings and layers sit on top of the body
     const br = win.querySelector(".body")?.getBoundingClientRect();
     if (br && e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom) window.onCharacterTap?.(win);

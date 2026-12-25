@@ -270,29 +270,29 @@
   });
 
   // name: what the character is called; kind: what it is; trait: its personality in a few words;
-  // says: sample lines for the draft page; voice: the lines tiny-pal.js and voice.js say, with its pitch and pace;
+  // says: sample lines for the draft page; voice: the lines tiny-pal.js and voice.js say; how it sounds is in sounds.js;
   // pets: what it says when it is stroked, one after the other
   // days: what it says on a special day, one line after another, by month and day (a new day goes here and in PLAIN_VOICE, in both languages)
   const CHARACTERS = [
     { id: "nebula", name: "เนบบี้", kind: "หมอกเนบิวลา", trait: "ขี้อ้อน ชอบกอดดาว งานเสร็จทีไรต้องชวนไปดูด้วยกัน",
       says: ["เสร็จแล้วน้า มาดูด้วยกันนะ", "มีงานรอตอบอยู่น้า ไปหาหน่อยนะ", "เงียบ ๆ แบบนี้ก็ดีเหมือนกันน้า"], voice: { meet: "สวัสดีน้า เราคือ P.A.L. ชื่อเนบบี้ เรียกชื่ออื่นก็ได้น้า เราจะคอยดูงานให้อย่างดีเลย", hello: "สวัสดีน้า", rest: "ไม่มีงานเหลือ พักก่อนน้า", restAfter: n => `${n} เสร็จไปแล้ว พักก่อนน้า`, done: n => `${n} เสร็จแล้วน้า มาดูด้วยกันนะ`,
-        wait: (n, w) => `${n} ${w}อยู่น้า`, waitSay: (n, w) => `${n} ${w}อยู่น้า ไปหาหน่อยนะ`, days: { "12-25": ["เมอร์รี่คริสต์มาสน้า ขอให้วันนี้อบอุ่นน้า", "ได้ของขวัญคริสต์มาสหรือยังน้า เราเอาแสงอุ่น ๆ มาฝาก", "คริสต์มาสทั้งที พักกอดผ้าห่มสักนิดน้า"], "01-01": ["สวัสดีปีใหม่น้า ปีนี้ก็อยู่ด้วยกันอีกนะ", "ขอให้ปีใหม่เป็นปีที่ใจดีน้า ทั้งปีเลย", "ปีเก่าเหนื่อยมาเยอะแล้ว กอดต้อนรับปีใหม่น้า"] }, pets: ["อบอุ่นจังเลยน้า", "ลูบอีกได้ไหมน้า"], pitch: 1, pace: 1 },
+        wait: (n, w) => `${n} ${w}อยู่น้า`, waitSay: (n, w) => `${n} ${w}อยู่น้า ไปหาหน่อยนะ`, days: { "12-25": ["เมอร์รี่คริสต์มาสน้า ขอให้วันนี้อบอุ่นน้า", "ได้ของขวัญคริสต์มาสหรือยังน้า เราเอาแสงอุ่น ๆ มาฝาก", "คริสต์มาสทั้งที พักกอดผ้าห่มสักนิดน้า"], "01-01": ["สวัสดีปีใหม่น้า ปีนี้ก็อยู่ด้วยกันอีกนะ", "ขอให้ปีใหม่เป็นปีที่ใจดีน้า ทั้งปีเลย", "ปีเก่าเหนื่อยมาเยอะแล้ว กอดต้อนรับปีใหม่น้า"] }, pets: ["อบอุ่นจังเลยน้า", "ลูบอีกได้ไหมน้า"] },
       draw: (s, i, m) => nebula(s, i, m, s === "sleep" ? "" : faceOf(s, i, m, { poses: { done: "share", wait: "plead" } })) },
     { id: "ufo", name: "บลิป", kind: "ยูเอฟโอ", trait: "ขี้สงสัย เห็นอะไรก็อยากส่องไฟดู ตอนพักยังแอบลืมตาข้างหนึ่ง",
       says: ["เสร็จแล้ว! ขอส่องดูหน่อย", "มีงานรอตอบอยู่ ไปดูกันไหม", "ไปสำรวจโปรเจคอื่นกันไหม"], voice: { meet: "หวัดดี! เราคือ P.A.L. ชื่อบลิป หรืออยากเรียกว่าอะไรดี จะคอยส่องทุกงานให้เลย", hello: "หวัดดี!", rest: "เงียบจัง ไปสำรวจที่อื่นกันไหม", restAfter: n => `${n} เสร็จไปแล้ว ไปสำรวจอะไรต่อดี`, done: n => `${n} เสร็จแล้ว! ขอส่องดูหน่อย`,
-        wait: (n, w) => `${n} ${w}อยู่ ไปดูกันไหม`, waitSay: (n, w) => `${n} ${w}อยู่ ไปดูกันไหม`, days: { "12-25": ["เมอร์รี่คริสต์มาส! ส่องเจอซาน\u2060ต้าแล้วจะรีบบอกเลย", "คริสต์มาสบนโลกมีไฟเต็มเลย มองจากข้างบนสวยมาก!", "ตรวจเจอของขวัญคริสต์มาสหนึ่งกล่อง เปิดเลยไหม!"], "01-01": ["สวัสดีปีใหม่! ปีนี้ไปสำรวจอะไรกันดี", "โลกโคจรครบอีกรอบแล้ว สวัสดีปีใหม่!", "แผนที่ปีใหม่ยังว่างอยู่เลย ไปเติมกัน!"] }, pets: ["โอ๊ะ! สัญญาณอะไรเนี่ย", "เจอแล้ว ตรงนี้จั๊กจี้!"], pitch: 1.15, pace: .9 },
+        wait: (n, w) => `${n} ${w}อยู่ ไปดูกันไหม`, waitSay: (n, w) => `${n} ${w}อยู่ ไปดูกันไหม`, days: { "12-25": ["เมอร์รี่คริสต์มาส! ส่องเจอซาน\u2060ต้าแล้วจะรีบบอกเลย", "คริสต์มาสบนโลกมีไฟเต็มเลย มองจากข้างบนสวยมาก!", "ตรวจเจอของขวัญคริสต์มาสหนึ่งกล่อง เปิดเลยไหม!"], "01-01": ["สวัสดีปีใหม่! ปีนี้ไปสำรวจอะไรกันดี", "โลกโคจรครบอีกรอบแล้ว สวัสดีปีใหม่!", "แผนที่ปีใหม่ยังว่างอยู่เลย ไปเติมกัน!"] }, pets: ["โอ๊ะ! สัญญาณอะไรเนี่ย", "เจอแล้ว ตรงนี้จั๊กจี้!"] },
       draw: ufo },
     { id: "moon", name: "มุนมุน", kind: "ดวงจันทร์", trait: "ง่วงทั้งวัน พูดช้า ชอบบอกให้ค่อย ๆ ทำ",
       says: ["อ้อ... เสร็จแล้วล่ะ", "มีงานรออยู่นะ... ค่อย ๆ ไปก็ได้", "ขอหลับแป๊บนึงนะ..."], voice: { meet: "สวัสดี... เราคือ P.A.L. ชื่อมุนมุน เรียกอะไรก็ได้... ง่วงนิดหน่อย แต่จะคอยดูงานให้นะ", hello: "สวัสดี... ง่วงนิดหน่อยนะ", rest: "ไม่มีงานแล้ว... ขอหลับแป๊บนึงนะ", restAfter: n => `${n} เสร็จไปแล้ว... นอนต่อนะ`, done: n => `อ้อ... ${n} เสร็จแล้วล่ะ`,
-        wait: (n, w) => `${n} ${w}อยู่นะ...`, waitSay: (n, w) => `${n} ${w}อยู่นะ... ค่อย ๆ ไปก็ได้`, days: { "12-25": ["เมอร์รี่คริสต์มาส... รอซาน\u2060ต้าทั้งคืนเลย ง่วงจัง", "วันคริสต์มาสเงียบดีจัง... ดูหิมะด้วยกันนะ", "ของขวัญคริสต์มาสของเรา... ขอเป็นงีบหนึ่งนะ"], "01-01": ["สวัสดีปีใหม่... ปีนี้ก็ค่อย ๆ ทำไปนะ", "อยู่รอปีใหม่จนดึกเลย... ขอหลับต่อนะ", "ปีใหม่แล้ว... ขอให้หลับสบายทั้งปีนะ"] }, pets: ["อืม... สบายจัง", "จะหลับแล้วนะ..."], pitch: .8, pace: 1.35 },
+        wait: (n, w) => `${n} ${w}อยู่นะ...`, waitSay: (n, w) => `${n} ${w}อยู่นะ... ค่อย ๆ ไปก็ได้`, days: { "12-25": ["เมอร์รี่คริสต์มาส... รอซาน\u2060ต้าทั้งคืนเลย ง่วงจัง", "วันคริสต์มาสเงียบดีจัง... ดูหิมะด้วยกันนะ", "ของขวัญคริสต์มาสของเรา... ขอเป็นงีบหนึ่งนะ"], "01-01": ["สวัสดีปีใหม่... ปีนี้ก็ค่อย ๆ ทำไปนะ", "อยู่รอปีใหม่จนดึกเลย... ขอหลับต่อนะ", "ปีใหม่แล้ว... ขอให้หลับสบายทั้งปีนะ"] }, pets: ["อืม... สบายจัง", "จะหลับแล้วนะ..."] },
       draw: moon },
     { id: "star", name: "โนวา", kind: "ดาวน้อย", trait: "กองเชียร์ประจำเครื่อง งานเล็กแค่ไหนเสร็จก็กระโดดฉลอง",
       says: ["เย้! เสร็จแล้ว เก่งมาก", "มีงานรอตอบอยู่ ตอบแล้วลุยต่อ!", "วันนี้ก็ทำได้ดีมากเลยนะ"], voice: { meet: "สวัสดี! เราคือ P.A.L. ชื่อโนวา ตั้งชื่อใหม่ให้ก็ได้นะ จะคอยดูและเชียร์ทุกงานเลย!", hello: "สวัสดี! วันนี้ก็สู้ ๆ นะ", rest: "วันนี้ทำได้ดีมากเลย พักก่อนนะ", restNew: "วันนี้ยังไม่มีงานเลย พร้อมเมื่อไรก็เริ่มได้นะ", restAfter: n => `${n} เสร็จไปแล้ว เก่งมาก พักก่อนนะ`, done: n => `เย้! ${n} เสร็จแล้ว เก่งมาก`,
-        wait: (n, w) => `${n} ${w}อยู่ สู้ ๆ`, waitSay: (n, w) => `${n} ${w}อยู่ ตอบแล้วลุยต่อ!`, days: { "12-25": ["เมอร์รี่คริสต์มาส! ปีนี้เก่งมากเลยนะ!", "ดาวบนต้นคริสต์มาสปีนี้ ขอเป็นเราเอง!", "คริสต์มาสนี้ให้ดาวไปเลยเต็มกล่อง เก่งมาก!"], "01-01": ["สวัสดีปีใหม่! ปีนี้ก็ลุยไปด้วยกันนะ!", "ปีใหม่แล้ว! พลังเต็ม พร้อมลุย!", "ปีใหม่นี้ต้องเป็นปีที่เจิดจ้าแน่นอน!"] }, pets: ["เย้! พลังเต็มแล้ว!", "ฮ่า ๆ จั๊กจี้! เอาอีก!"], pitch: 1.25, pace: .85 },
+        wait: (n, w) => `${n} ${w}อยู่ สู้ ๆ`, waitSay: (n, w) => `${n} ${w}อยู่ ตอบแล้วลุยต่อ!`, days: { "12-25": ["เมอร์รี่คริสต์มาส! ปีนี้เก่งมากเลยนะ!", "ดาวบนต้นคริสต์มาสปีนี้ ขอเป็นเราเอง!", "คริสต์มาสนี้ให้ดาวไปเลยเต็มกล่อง เก่งมาก!"], "01-01": ["สวัสดีปีใหม่! ปีนี้ก็ลุยไปด้วยกันนะ!", "ปีใหม่แล้ว! พลังเต็ม พร้อมลุย!", "ปีใหม่นี้ต้องเป็นปีที่เจิดจ้าแน่นอน!"] }, pets: ["เย้! พลังเต็มแล้ว!", "ฮ่า ๆ จั๊กจี้! เอาอีก!"] },
       draw: star },
     { id: "rock", name: "เปบเบิ้ล", kind: "อุกกาบาต", trait: "ขี้อาย พูดน้อย แต่นั่งเฝ้างานให้จนจบ ไม่แอบหลับ",
       says: ["เอ่อ... เสร็จแล้วนะ", "ขอโทษนะ... มีงานรอตอบอยู่", "เราเฝ้าให้เอง ไม่ต้องห่วง"], voice: { meet: "เอ่อ... สวัสดี เราคือ P.A.L. ชื่อเปบเบิ้ล เรียกชื่ออื่นก็ได้นะ เราจะเฝ้างานให้เอง", hello: "เอ่อ... สวัสดี", rest: "ไม่มีงานแล้ว เราเฝ้าให้เอง", restAfter: n => `${n} เสร็จไปแล้ว... เราเฝ้าต่อนะ`, done: n => `เอ่อ... ${n} เสร็จแล้วนะ`,
-        wait: (n, w) => `ขอโทษนะ... ${n} ${w}อยู่`, waitSay: (n, w) => `ขอโทษนะ... ${n} ${w}อยู่`, days: { "12-25": ["เอ่อ... เมอร์รี่คริสต์มาสนะ วันนี้เราเฝ้างานให้เอง", "เอ่อ... มีของขวัญคริสต์มาสให้ ไม่รู้จะชอบไหม", "คริสต์มาสปีนี้... ดีใจนะที่ได้อยู่ตรงนี้"], "01-01": ["เอ่อ... สวัสดีปีใหม่นะ ปีนี้เราก็จะเฝ้างานให้", "เอ่อ... ปีใหม่แล้วนะ เราจะกล้าขึ้นอีกนิด", "ขอบใจนะที่อยู่มาด้วยกัน สวัสดีปีใหม่..."] }, pets: ["เอ่อ... ไม่ต้องหยุดก็ได้นะ", "ขอบใจนะ..."], pitch: .9, pace: 1.1 },
+        wait: (n, w) => `ขอโทษนะ... ${n} ${w}อยู่`, waitSay: (n, w) => `ขอโทษนะ... ${n} ${w}อยู่`, days: { "12-25": ["เอ่อ... เมอร์รี่คริสต์มาสนะ วันนี้เราเฝ้างานให้เอง", "เอ่อ... มีของขวัญคริสต์มาสให้ ไม่รู้จะชอบไหม", "คริสต์มาสปีนี้... ดีใจนะที่ได้อยู่ตรงนี้"], "01-01": ["เอ่อ... สวัสดีปีใหม่นะ ปีนี้เราก็จะเฝ้างานให้", "เอ่อ... ปีใหม่แล้วนะ เราจะกล้าขึ้นอีกนิด", "ขอบใจนะที่อยู่มาด้วยกัน สวัสดีปีใหม่..."] }, pets: ["เอ่อ... ไม่ต้องหยุดก็ได้นะ", "ขอบใจนะ..."] },
       draw: rock },
   ];
 
@@ -465,7 +465,7 @@
   document.head.append(css);
 
   // Picked once at random the first time, then kept; pick again only when asked. The server keeps the character, its
-  // name, whether it has introduced itself and whether the sound is on (pal.json), so every browser and address shows the same one; /pal.js hands
+  // name, whether it has introduced itself and how it sounds (pal.json), so every browser and address shows the same one; /pal.js hands
   // them over before this file runs. This browser keeps a copy, which is also what it uses without the server.
   const KEY = "tinyPal.character", VOICE = "tinyPal.voice", MET = "tinyPal.met";
   // names used before the first release: copy what this browser kept, once.
@@ -478,7 +478,11 @@
   const read = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
   const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const voiceCfg = () => { try { return JSON.parse(read(VOICE) || "{}"); } catch { return {}; } };
-  const me = { character: read(KEY), name: String(voiceCfg().name || ""), met: !!read(MET), sound: voiceCfg().on };
+  const me = { character: read(KEY), name: String(voiceCfg().name || ""), met: !!read(MET), sound: null };
+  // the sound: "all", "alerts" or "off". Versions before 0.1.7 only knew on and off
+  const modeOf = (mode, on) => ["all", "alerts", "off"].includes(mode) ? mode : typeof on === "boolean" ? (on ? "all" : "off") : null;
+  const keepSound = mode => { me.sound = mode; write(VOICE, JSON.stringify({ ...voiceCfg(), sound: mode, on: mode !== "off" })); };
+  me.sound = modeOf(voiceCfg().sound, voiceCfg().on);
   const known = id => CHARACTERS.some(x => x.id === id);
 
   // take in what the server has; returns what changed
@@ -487,7 +491,8 @@
     if (known(d.character) && d.character !== me.character) { me.character = d.character; write(KEY, d.character); changed.character = true; }
     if (typeof d.name === "string" && d.name !== me.name) { me.name = d.name; write(VOICE, JSON.stringify({ ...voiceCfg(), name: d.name })); changed.name = true; }
     if (d.met && !me.met) { me.met = true; write(MET, "1"); changed.met = true; }
-    if (typeof d.sound === "boolean" && d.sound !== me.sound) { me.sound = d.sound; write(VOICE, JSON.stringify({ ...voiceCfg(), on: d.sound })); changed.sound = true; }
+    const mode = modeOf(d.soundMode, d.sound);
+    if (mode && mode !== me.sound) { keepSound(mode); changed.sound = true; }
     for (const k of ["breakEvery", "stopAt"]) if (k in d && d[k] !== voiceCfg()[k]) { write(VOICE, JSON.stringify({ ...voiceCfg(), [k]: d[k] })); (changed.breaks ||= {})[k] = d[k]; }
     return changed;
   }
@@ -517,7 +522,8 @@
       clearTimeout(nameT);
       nameT = setTimeout(() => post({ name: me.name }), 400);
     }
-    const { name, ...now } = patch;
+    const { name, sound, ...now } = patch;
+    if (sound) Object.assign(now, { soundMode: sound, sound: sound !== "off" }); // sound: for tabs still running an older version
     if (Object.keys(now).length) post(now);
   }
   // called with every status answer: another browser may have changed something
@@ -530,7 +536,11 @@
   const setLang = lang => post({ lang }).then(d => { if (d?.lang === lang && lang !== LANG) location.reload(); });
 
   const saved = window.tinyPalSaved || {};
+  const usedBefore = known(saved.character) || known(me.character) || me.met || saved.met;
   adopt(saved);
+  // nobody picked a sound yet: whoever used it before keeps all of it, someone new starts with alerts only
+  if (voiceCfg().sound !== me.sound || !me.sound) keepSound(me.sound || (usedBefore ? "all" : "alerts"));
+  if (!saved.soundMode) post({ first: true, soundMode: me.sound, sound: me.sound !== "off" });
   if (!known(me.character)) { me.character = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)].id; write(KEY, me.character); }
   // the server has none yet: offer this one; if another page was quicker, take that page's
   if (!known(saved.character)) post({ first: true, character: me.character, met: me.met, ...(me.name ? { name: me.name } : {}) }).then(d => d && show(adopt(d)));
@@ -545,11 +555,11 @@
   // changed in another tab of this browser: follow it at once
   addEventListener("storage", e => {
     if (e.key === KEY && known(e.newValue) && e.newValue !== me.character) { me.character = e.newValue; show({ character: true }); }
-    if (e.key === VOICE) { me.name = String(voiceCfg().name || ""); me.sound = voiceCfg().on; }
+    if (e.key === VOICE) { me.name = String(voiceCfg().name || ""); me.sound = modeOf(voiceCfg().sound, voiceCfg().on) || me.sound; }
     if (e.key === MET && e.newValue && !me.met) { me.met = true; show({ met: true }); }
   });
 
   // the face while it is stroked: left eye, right eye, mouth
   const petFace = () => POSE[{ nebula: "share", ufo: "wow", moon: "mellow", star: "share", rock: "bashful" }[mine()?.id] || "share"];
-  window.tinyPalBodies = { CHARACTERS, petFace, mine, pickAgain, save, sync, setLang, met: () => me.met };
+  window.tinyPalBodies = { CHARACTERS, petFace, mine, pickAgain, save, sync, setLang, met: () => me.met, sound: () => me.sound, modeOf };
 })();

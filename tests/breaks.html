@@ -20,11 +20,12 @@ document.hasFocus = () => false;
 // sound that starts at once and plays nothing
 const param = () => new Proxy({ value: 0 }, { get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => { t[k] = v; return true; } });
 const node = () => new Proxy({}, { get: (t, k) => t[k] ??= ["connect", "start", "stop"].includes(k) ? () => {} : param(), set: (t, k, v) => { t[k] = v; return true; } });
-window.AudioContext = class { state = "running"; currentTime = 0; destination = {}; resume() { return Promise.resolve(); } createGain() { return node(); } createOscillator() { return node(); } createBiquadFilter() { return node(); } };
+window.AudioContext = class { state = "running"; currentTime = 0; sampleRate = 100; destination = {}; createConvolver() { return node(); } createDynamicsCompressor() { return node(); } createBufferSource() { return node(); } createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; } resume() { return Promise.resolve(); } createGain() { return node(); } createOscillator() { return node(); } createBiquadFilter() { return node(); } };
 </script>
 <script src="../web/lang.js"></script>
 <script src="../web/bodies.js"></script>
 <script src="../web/tiny-pal.js"></script>
+<script src="../web/sounds.js"></script>
 <script src="../web/voice.js"></script>
 <script>
 { // a block: the page's own scripts use some of these names
@@ -70,14 +71,20 @@ const BREAK = (th, en) => TH ? `ต่อเนื่องมา ${th}แล้
   same("no pop-up unless turned on", shown.length, 0);
 
   const popup = document.querySelector("[data-k=popup]"); popup.checked = true; popup.dispatchEvent(new Event("input", { bubbles: true }));
+  document.querySelector(".voice-btn").click(); await new Promise(r => setTimeout(r, 30)); // alerts only
+  same("alerts only", kept("sound"), "alerts");
+  pick("breakEvery", 60); day({ sit: 61 * 60, sit_start: "e" }); await says("alerts only, a break in the bubble", BREAK("1 ชั่วโมง", "1 hour")); await says("once", "");
   document.querySelector(".voice-btn").click(); await new Promise(r => setTimeout(r, 30)); // sound off
+  same("sound off", kept("sound"), "off");
+  day({ sit: 121 * 60, sit_start: "e" }); await says("sound off, a break in the bubble", BREAK("2 ชั่วโมง", "2 hours"));
+  day({ sit: 3 * 3600, sit_start: "d" });
   at(2, "23:10"); await says("sound off, still in the bubble", LATE); same("and as a pop-up", shown.length, 1);
   same("the chat knows", tinyPalBreaks.late(), true);
 
   const now = RealDate.now; RealDate.now = () => now() + 60000; Date.now = RealDate.now;
   tinyPalBodies.sync({ breakEvery: 90, stopAt: "" });
   same("changed in another browser", el("breakEvery"), "90"); same("turned off in another browser", el("stopAt"), ""); same("kept here too", kept("breakEvery"), 90);
-  at(3, "23:10"); await says("turned off", "");
+  day({ sit: 60, sit_start: "f" }); at(3, "23:10"); await says("turned off", "");
 })().catch(e => bad.push(String(e.stack || e))).finally(() => { out.textContent = (bad.join("\n") || "BREAKS-OK") + "\nEND"; });
 }
 </script>

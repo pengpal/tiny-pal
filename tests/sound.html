@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Speaker button check</title>
-<!-- One press on the speaker button is sound off, also when it is the first press on the page and the browser has not started audio yet. Run by test_sound.py. -->
+<!-- Each press on the speaker button is the next of its three choices, also when it is the first press on the page and the browser has not started audio yet. Run by test_sound.py. -->
 </head>
 <body>
 <pre id="out">running...</pre>
@@ -19,29 +19,38 @@ window.AudioContext = class { state = "suspended"; currentTime = 0; resume() { r
 <script src="../web/lang.js"></script>
 <script src="../web/bodies.js"></script>
 <script src="../web/tiny-pal.js"></script>
+<script src="../web/sounds.js"></script>
 <script src="../web/voice.js"></script>
 <script>
 const bad = [], out = document.getElementById("out"), btn = document.querySelector(".voice-btn");
 const same = (what, got, want) => { if (got !== want) bad.push(`${what}: got "${got}", want "${want}"`); };
 const press = () => { btn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); btn.click(); };
-const kept = () => JSON.parse(localStorage.getItem("tinyPal.voice")).on;
+const kept = k => JSON.parse(localStorage.getItem("tinyPal.voice"))[k];
 const soon = () => new Promise(r => setTimeout(r, 50));
 (async () => {
-  same("at first", btn.dataset.icon, "sound");
-  press(); await soon();
-  same("first press", btn.dataset.icon, "mute"); same("kept here", kept(), false); same("told the server", sent.at(-1)?.sound, false);
+  const mode = (what, want) => { same(what, btn.dataset.icon, { all: "sound", alerts: "alerts", off: "mute" }[want]); same(`${what}, kept here`, kept("sound"), want); same(`${what}, for older tabs`, kept("on"), want !== "off"); };
+  mode("someone who used it before the three choices", "all"); same("the server is told", `${sent[0]?.first} ${sent[0]?.soundMode}`, "true all");
   const vol = document.querySelector("[data-k=volume]"), note = document.querySelector(".vol small");
+  same("nothing to say about the volume", note.hidden, true);
+  press(); await soon();
+  mode("first press", "alerts"); same("told the server", `${sent.at(-1)?.soundMode} ${sent.at(-1)?.sound}`, "alerts true");
+  same("the volume still counts", vol.disabled, false); same("and says for what", note.textContent, "Alerts only");
+  press(); await soon();
+  mode("second press", "off"); same("told the server", `${sent.at(-1)?.soundMode} ${sent.at(-1)?.sound}`, "off false");
   same("volume waits while the sound is off", vol.disabled, true); same("and says why", note.hidden, false);
   press(); await soon();
-  same("volume is back", vol.disabled, false); same("nothing left to say", note.hidden, true);
-  same("second press", btn.dataset.icon, "sound"); same("told the server again", sent.at(-1)?.sound, true);
+  mode("third press", "all"); same("volume is back", vol.disabled, false); same("nothing left to say", note.hidden, true);
   const now = Date.now; Date.now = () => now() + 6000; // past the wait for answers from before the press
-  tinyPalBodies.sync({ sound: false });
-  same("off in another browser", btn.dataset.icon, "mute"); same("kept here too", kept(), false);
-  press(); await soon(); down = true; press(); await soon(); down = false; // off, but the server did not hear it
+  tinyPalBodies.sync({ soundMode: "off", sound: false }); mode("off in another browser", "off");
+  tinyPalBodies.sync({ soundMode: "alerts", sound: true }); mode("alerts in another browser", "alerts");
+  tinyPalBodies.sync({ sound: false }); mode("off, from a server without the three", "off");
+  press(); await soon(); down = true; press(); await soon(); down = false; // alerts, but the server did not hear it
   Date.now = () => now() + 20000;
-  tinyPalBodies.sync({ sound: true }); await soon();
-  same("a press the server missed", btn.dataset.icon, "mute"); same("is sent again", sent.at(-1)?.sound, false);
+  tinyPalBodies.sync({ soundMode: "all" }); await soon();
+  mode("a press the server missed", "alerts"); same("is sent again", sent.at(-1)?.soundMode, "alerts");
+  // who starts with what
+  const M = tinyPalBodies.modeOf;
+  same("on, before", M(undefined, true), "all"); same("off, before", M(undefined, false), "off"); same("never touched", M(undefined, undefined), null); same("nonsense", M("loud", true), "all");
 })().catch(e => bad.push(String(e))).finally(() => { out.textContent = (bad.join("\n") || "SOUND-OK") + "\nEND"; });
 </script>
 </body>

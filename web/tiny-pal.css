@@ -364,11 +364,14 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
 .verb { display: inline-flex; vertical-align: -.2em; /* the icon sits in the middle of its line of text */ margin-right: 5px; color: var(--work); }
 /* hover or focus hint: data-tip on any element */
 [data-tip] { position: relative; }
-[data-tip]:hover::after, [data-tip]:focus-visible::after {
+[data-tip]:hover::after, [data-tip]:focus-visible::after, [data-tip].told::after {
   content: attr(data-tip); position: absolute; z-index: 60; top: calc(100% + 6px); right: 0; width: max-content; max-width: 240px;
   padding: 5px 9px; background: #071226; color: #DDF8FF; border: 1px solid rgba(0, 229, 255, .5); font: 400 12.5px/1.45 "Anuphan", sans-serif; white-space: normal; text-align: left; pointer-events: none;
 }
 .verb[data-tip]:hover::after { left: 0; right: auto; }
+/* buttons with cut corners are clipped to their shape: while the hint shows, the clip also takes in the area where it is */
+.ic-btn[data-tip]:is(:hover, :focus-visible, .told) { z-index: 60; opacity: 1; clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%,
+  calc(100% - 6px) calc(100% + 5px), calc(100% + 1px) calc(100% + 5px), calc(100% + 1px) calc(100% + 160px), -260px calc(100% + 160px), -260px calc(100% + 5px), calc(100% - 6px) calc(100% + 5px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
 .hint { display: inline-flex; color: var(--muted, #7FA8BF); cursor: help; font-size: 15px; }
 .hint:hover, .hint:focus-visible { color: var(--cyan); outline: none; }
 
@@ -384,7 +387,8 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
 .chat-fab:hover { background-color: rgba(0, 229, 255, .16); }
 .chat-fab.on { background: var(--cyan); color: #04101A; }
 .chat-fab:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.chat-fab[data-tip]:hover::after { top: auto; bottom: calc(100% + 6px); }
+.chat-fab[data-tip]:is(:hover, :focus-visible)::after { top: auto; bottom: calc(100% + 6px); }
+.chat-fab[data-tip]:is(:hover, :focus-visible) { clip-path: polygon(10px 0, 10px -5px, -260px -5px, -260px -160px, calc(100% + 1px) -160px, calc(100% + 1px) -5px, 10px -5px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
 .pal-chat { display: flex; flex-direction: column; min-height: 0; box-sizing: border-box; width: min(340px, calc(100vw - 32px)); padding: 12px 14px 14px;
   background: rgba(5, 12, 30, .96); color: #DDF8FF; border: 1px solid var(--cyan); box-shadow: 0 0 18px rgba(0, 229, 255, .25);
   clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }

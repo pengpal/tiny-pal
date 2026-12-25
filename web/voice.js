@@ -2,11 +2,12 @@
 // load after tiny-pal.js; built with Web Audio only, nothing leaves the machine
 (() => {
   const KEY = "tinyPal.voice";
-  const DEFAULTS = { name: "", on: true, volume: 0.3, popup: false, breakEvery: 60, stopAt: "8h", autoFloat: false }; // breakEvery: minutes, 0 is off; stopAt: "8h" of AI work (TIRED_HOURS), a time such as "23:00", or empty for off; autoFloat: used by float.js
+  const DEFAULTS = { name: "", sound: "alerts", on: true, volume: 0.3, popup: false, breakEvery: 60, stopAt: "8h", autoFloat: false }; // sound: "all", "alerts" or "off" (bodies.js picks the first one); on: the same for tabs still running an older version; breakEvery: minutes, 0 is off; stopAt: "8h" of AI work (TIRED_HOURS), a time such as "23:00", or empty for off; autoFloat: used by float.js
   let cfg = { ...DEFAULTS };
   // only the settings that still exist: values saved by older versions (quiet hours, say) are dropped
-  const load = raw => { const o = JSON.parse(raw || "{}"); return Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, o[k] ?? DEFAULTS[k]])); };
+  const load = raw => { const o = JSON.parse(raw || "{}"); return { ...Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, o[k] ?? DEFAULTS[k]])), sound: window.tinyPalBodies?.modeOf(o.sound, o.on) || DEFAULTS.sound }; };
   try { cfg = load(localStorage.getItem(KEY)); } catch {}
+  cfg.sound = window.tinyPalBodies?.sound() || cfg.sound; cfg.on = cfg.sound !== "off";
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
 
   // ---- sound ----
@@ -22,105 +23,90 @@
   addEventListener("pointerdown", unlock, { capture: true });
   addEventListener("keydown", unlock, { capture: true });
   const ready = () => ctx && ctx.state === "running";
-  // every sound goes through one master gain, so turning sound off also silences what is already queued
-  let master = null;
-  const masterOut = () => {
-    if (!master) { master = ctx.createGain(); master.gain.value = cfg.on ? 1 : 0; master.connect(ctx.destination); }
-    return master;
-  };
-  function applyOn() {
-    if (master) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(cfg.on ? 1 : 0, ctx.currentTime); }
-    if (!cfg.on) busyUntil = 0;
-  }
-
-  // how each mood sounds: base pitch (Hz), gap between syllables (s), pitch drift across the sentence
-  const MOOD = {
-    work: { base: 420, gap: .085, slope: 0, end: 0 },
-    done: { base: 540, gap: .075, slope: .25, end: .2 },   // bright, rising
-    wait: { base: 470, gap: .068, slope: 0, end: .45 },    // quick, ends like a question
-    stuck: { base: 250, gap: .11, slope: -.2, end: -.1 },  // low, sinking
-    sleep: { base: 330, gap: .12, slope: -.1, end: 0 },
-  };
-  const THAI_MARKS = /[ัิ-ฺ็-๎]/g;
-  const syllables = text => {
-    const plain = String(text).replace(THAI_MARKS, "").replace(/\s+/g, "");
-    return Math.max(3, Math.min(18, Math.round(plain.length / tr(2.6, 3.2))));
-  };
-  // a short signal before the babble, one tune per event, so it is clear without looking
-  // done: three bell notes going up · wait: a doorbell "ding-dong" twice · stuck: two low notes going down
-  const CHIME = {
-    done: [[1047, 0, .5], [1319, .11, .5], [1568, .22, .8]],
-    wait: [[1319, 0, .35], [1047, .26, .5], [1319, .7, .35], [1047, .96, .6]],
-    stuck: [[233, 0, .32], [175, .3, .55]],
-    // the first notes of Jingle Bells, over when the present opens (OPENS in tiny-pal.js)
-    bells: [[1319, 0, .3], [1319, .17, .3], [1319, .34, .5], [1319, .68, .3], [1319, .85, .3], [1568, 1.02, .6]],
-    party: [[784, 0, .4], [1047, .1, .4], [1319, .2, .4], [1568, .3, .5], [2093, .42, .9], [1568, .62, .4], [2093, .74, 1.1]],
-  };
-  function chime(kind, at, out) {
-    const notes = CHIME[kind];
-    if (!notes) return 0;
-    for (const [f, dt, len] of notes) {
-      const s = at + dt;
-      if (kind === "stuck") { // buzzy and dark
-        const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
-        o.type = "sawtooth"; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(f * .94, s + len);
-        lp.type = "lowpass"; lp.frequency.value = 900;
-        g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.55, s + .02); g.gain.exponentialRampToValueAtTime(.001, s + len);
-        o.connect(lp); lp.connect(g); g.connect(out); o.start(s); o.stop(s + len + .05);
-        continue;
-      }
-      for (const [mul, vol] of [[1, .5], [2.76, .12], [5.4, .04]]) { // bell: a tone plus two thin overtones
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = "sine"; o.frequency.value = f * mul;
-        g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol, s + .006); g.gain.exponentialRampToValueAtTime(.001, s + len / mul ** .3);
-        o.connect(g); g.connect(out); o.start(s); o.stop(s + len + .05);
-      }
+  // three ways to sound: all of it, only a short tune when something happens to a job, or nothing. The speaker goes round them
+  const NEXT = { all: "alerts", alerts: "off", off: "all" };
+  // the full sounds are richer than the short tunes, so they play a little lower: both sit at about the same loudness
+  const LOUD = { all: .6, alerts: .95, off: 0 };
+  let master = null, sounds = null;
+  function player() { // made at the first sound
+    if (!sounds) {
+      const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 8; limit.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = cfg.volume * LOUD[cfg.sound]; master.connect(limit);
+      sounds = window.PalSounds(ctx, master);
     }
-    return Math.max(...notes.map(([, dt, len]) => dt + len * .6));
+    return sounds;
+  }
+  const applyVolume = () => { if (master) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(cfg.volume * LOUD[cfg.sound], ctx.currentTime); } };
+  function setSound(mode) {
+    if (mode === cfg.sound) return;
+    cfg.sound = mode; cfg.on = mode !== "off";
+    hush(); applyVolume(); paintButton();
   }
 
-  let busyUntil = 0, outs = []; // outs: the last few things said, so that trying a sound can cut them short
-  function speak(win, text, mood = "work", { signal = false, bubble = true } = {}) {
-    if (!cfg.on || !text) return;
-    if (!ready()) { // first tap of the page: the browser is still starting audio
-      if (ctx) ctx.resume().then(() => { paintButton(); if (ready()) speak(win, text, mood, { signal, bubble }); }).catch(() => {});
+  const EVENT = { done: "done", wait: "ask", stuck: "trouble" }; // the tune of a mood (sounds.js)
+  const FEEL = { work: "calm", done: "happy", wait: "ask", stuck: "worry", sleep: "sleepy" }; // how the voice sounds in it
+  const GAP = .085, READ_MS = 3000; // without a voice: seconds for each syllable to appear, and time to read a line before the next one
+  const { syllables } = window.PalSounds;
+
+  let busyUntil = 0, talks = []; // busyUntil: when what is being said ends (performance.now). talks: lines on their way to the bubble
+  const waitMs = () => Math.max(0, busyUntil - performance.now());
+  // silence, and lines that were being typed are shown whole
+  function hush() { sounds?.stop(); busyUntil = 0; const t = talks; talks = []; t.forEach(x => x.end()); }
+
+  // Say a line. signal: the tune before it, or true for the one of its mood. touch: the answer to a press ("tap", "pet",
+  // "say"), which cuts what is being said; other lines wait their turn. must: a line found nowhere else on the page, so it
+  // shows without a voice too, after `after` ms. Gives back how long the voice takes in ms, 0 without one
+  function speak(win, text, mood = "work", opt = {}) {
+    const { signal = false, touch = "", bubble = true, must = false, after = 0 } = opt;
+    if (!text) return 0;
+    const heard = cfg.sound === "all" || (cfg.sound === "alerts" && signal);
+    if (heard && !ready() && !must) { // first tap of the page: the browser is still starting audio
+      if (ctx) ctx.resume().then(() => { paintButton(); if (ready()) speak(win, text, mood, opt); }).catch(() => {});
       else paintButton(true);
-      return;
+      return 0;
     }
-    const V = palVoice(), base = MOOD[mood] || MOOD.work, n = syllables(text);
-    const m = { ...base, base: base.base * V.pitch, gap: base.gap * V.pace }; // each character has its own pitch and pace
-    let t0 = Math.max(ctx.currentTime + .02, busyUntil);
-    const out = ctx.createGain(); out.gain.value = cfg.volume * .35; out.connect(masterOut());
-    outs = [...outs.slice(-2), out];
-    if (signal) t0 += chime(signal === true ? mood : signal, t0, out);
-    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400; lp.Q.value = .7; lp.connect(out);
-    for (let i = 0; i < n; i++) {
-      const at = t0 + i * m.gap, k = i / Math.max(1, n - 1);
-      const lift = m.slope * k + (i >= n - 2 ? m.end * (i - (n - 3)) / 2 : 0);
-      const f = m.base * Math.pow(2, (Math.random() * 4 - 2) / 12) * (1 + lift);
-      const osc = ctx.createOscillator(), g = ctx.createGain(), bp = ctx.createBiquadFilter();
-      osc.type = i % 3 === 1 ? "square" : "triangle";
-      osc.frequency.setValueAtTime(f, at);
-      osc.frequency.exponentialRampToValueAtTime(f * (1 + (Math.random() - .5) * .12), at + m.gap * .8);
-      bp.type = "bandpass"; bp.frequency.value = 800 + Math.random() * 1400; bp.Q.value = 1.2; // a different "vowel" each blip
-      g.gain.setValueAtTime(0, at);
-      g.gain.linearRampToValueAtTime(1, at + .008);
-      g.gain.exponentialRampToValueAtTime(.001, at + m.gap * .9);
-      osc.connect(bp); bp.connect(g); g.connect(lp);
-      osc.start(at); osc.stop(at + m.gap);
+    if (touch) hush();
+    const wait = waitMs();
+    let r = null;
+    if (heard && ready()) {
+      r = player().play((signal === true ? EVENT[mood] : signal) || touch || "say", { mode: cfg.sound === "all" ? "full" : "low", who: palId(), text, mood: FEEL[mood] || "calm", at: ctx.currentTime + Math.max(.03, wait / 1000), cut: !!touch });
+      busyUntil = performance.now() + wait + r.len * 1000 + 250;
     }
-    const dur = n * m.gap;
-    busyUntil = t0 + dur + .25;
-    animate(win, text, n, m.gap, (t0 - ctx.currentTime) * 1000, bubble);
+    if (r?.voice) {
+      const [from, long, n] = r.voice;
+      animate(win, text, n, long / n, wait + from * 1000, bubble);
+      return long * 1000;
+    }
+    if (must) {
+      const n = syllables(text), from = Math.max(wait, after);
+      animate(win, text, n, GAP, from, bubble);
+      busyUntil = Math.max(busyUntil, performance.now() + from + n * GAP * 1000 + READ_MS);
+    }
+    return 0;
+  }
+  // a small sound for a press, on top of what is being said (tiny-pal.js: a card, a pin)
+  window.tinyPalSound = name => {
+    if (cfg.sound !== "all" || !ctx) return;
+    const play = () => { if (ready() && cfg.sound === "all") player().play(name, { cut: false }); };
+    if (ready()) play(); else ctx.resume().then(play).catch(() => {});
+  };
+  // what the sound is like now: after the speaker or the volume was changed
+  function sample() {
+    if (cfg.sound === "off" || !ctx) return;
+    const play = () => { if (!ready() || cfg.sound === "off") return; hush(); busyUntil = performance.now() + player().play("done", { mode: cfg.sound === "all" ? "full" : "low" }).len * 1000; };
+    if (ready()) play(); else ctx.resume().then(play).catch(() => {});
   }
 
   // mouth opens on every syllable, the bubble types along with the voice (not for chat answers: those are in the chat)
   function animate(win, text, n, gap, delayMs, bubble) {
     if (!win) return;
     const setTimeout = (window.tinyPalTimerHost || window).setTimeout; // the floating window's timers keep pace when this tab is hidden
-    setTimeout(() => {
-      const mouth = win.querySelector(".mouth"), txt = bubble && win.querySelector(".bubble .txt");
-      const full = String(text), chars = [...full];
+    const full = String(text), chars = [...full];
+    let begun = false, over = false, mouth = null, txt = null;
+    const begin = () => {
+      begun = true;
+      mouth = win.querySelector(".mouth"); txt = bubble && win.querySelector(".bubble .txt");
+      if (txt && delayMs > 600 && txt.textContent === full) txt = null; // read already while the tune played: not typed again
       if (txt) txt.textContent = "";
       const aside = bubble && win.dataset.say !== undefined && full !== win.dataset.say;
       if (bubble) { win.classList.toggle("aside", aside); clearTimeout(win._asideT); } // the "go reply" button belongs to the state line, not to this one
@@ -128,14 +114,27 @@
         const t = win.querySelector(".bubble .txt");
         if (t && t.textContent === full && win.dataset.say) t.textContent = win.dataset.say;
         win.classList.remove("aside");
-      }, Math.max(0, delayMs) + Math.max(n * gap * 1000 + 9000, chars.length * 150)); // long lines stay as long as an answer does
+      }, Math.max(n * gap * 1000 + 9000, chars.length * 150)); // long lines stay as long as an answer does
+    };
+    const talk = { end() { // said, or cut short by another line
+      if (over) return;
+      if (!begun) begin();
+      over = true; talks = talks.filter(x => x !== talk);
+      if (mouth) mouth.style.transform = "";
+      if (txt) txt.textContent = full;
+    } };
+    talks.push(talk);
+    setTimeout(() => {
+      if (over) return;
+      begin();
       let i = 0;
       const step = () => {
-        if (i >= n) { if (mouth) mouth.style.transform = ""; if (txt) txt.textContent = full; return; }
+        if (over) return;
+        if (i >= n) return talk.end();
         if (mouth) mouth.style.transform = `scale(1, ${i % 2 ? 1.25 : 1.7})`;
         if (txt) { txt.textContent = chars.slice(0, Math.ceil(chars.length * (i + 1) / n)).join(""); txt.scrollTop = txt.scrollHeight; }
         i++;
-        setTimeout(() => { if (mouth) mouth.style.transform = "scale(1, 1)"; }, gap * 600);
+        setTimeout(() => { if (mouth && !over) mouth.style.transform = "scale(1, 1)"; }, gap * 600);
         setTimeout(step, gap * 1000);
       };
       step();
@@ -155,16 +154,16 @@
       morning(v, live);
       return;
     }
-    const events = [];
+    const events = []; // [line, mood, order, tune, must]: must for what the status line does not tell
     for (const s of v.sessions) {
       const was = prev.get(s.key);
       if (s.st === "waiting" && was?.st !== "waiting") { events.push([palVoice().waitSay(s.name, inLine(sayOf(s))), "wait", 0]); popup(sayOf(s), s); }
       else if (s.st === "done" && s.fresh && was?.st !== "done") { events.push([palVoice().done(s.name), "done", 1, s.pin ? "party" : true]); if (s.pin) window.tinyPalParty(); newsAt = Date.now(); }
-      if (s.full && was && !was.full) { events.push([tr(`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.atp}% สั่ง /compact ได้`, `${s.name} is nearly out of context, ${s.atp}% used. You can run /compact`), "wait", 0]); popup(tr(`ความจำใกล้เต็ม ${s.atp}%`, `Nearly out of context, ${s.atp}%`), s); }
+      if (s.full && was && !was.full) { events.push([tr(`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.atp}% สั่ง /compact ได้`, `${s.name} is nearly out of context, ${s.atp}% used. You can run /compact`), "wait", 0, true, true]); popup(tr(`ความจำใกล้เต็ม ${s.atp}%`, `Nearly out of context, ${s.atp}%`), s); }
       if (s.failed && !was?.failed) { events.push([`${s.name}${tr(" ", ": ")}${inLine(s.trouble)}`, "stuck", 0]); popup(s.trouble, s); }
       if (s.stuck && !was?.stuck) { events.push([tr(`${s.name} ติดอยู่นาน ${s.stuck}`, `${s.name} may be stuck: ${s.stuck}`), "stuck", 0]); popup(tr(`ติดอยู่นาน ${s.stuck}`, `May be stuck: ${s.stuck}`), s); }
     }
-    for (const c of v.closed || []) if (prev.has(c.key) && !now.has(c.key)) events.push([tr(`${c.name} ปิดงานแล้ว`, `${c.name} is closed`), "done", 1]);
+    for (const c of v.closed || []) if (prev.has(c.key) && !now.has(c.key)) events.push([tr(`${c.name} ปิดงานแล้ว`, `${c.name} is closed`), "done", 1, true, true]);
     for (const c of v.conflicts || []) if (!prevClash.has(c.path)) {
       events.push([tr(`${clashWho(c)} แก้ ${c.file} ชนกัน`, `${clashWho(c)} are both editing ${c.file}`.replace(/^(\d+ jobs) are both/, "$1 are")), "stuck", 0]);
       const s = now.get(c.keys[0]);
@@ -174,7 +173,7 @@
     prev = now;
     if (events.length) {
       events.sort((a, b) => a[2] - b[2]);
-      events.slice(0, 2).forEach(([t, m, , signal = true]) => speak(live, t, m, { signal }));
+      events.slice(0, 2).forEach(([t, m, , signal = true, must = false]) => speak(live, t, m, { signal, must: must && inView() }));
       return;
     }
     if (newVersion(v) || welcomeBack(v) || specialDay(v)) return;
@@ -227,14 +226,14 @@
     return true;
   }
   // a line that takes the place of the status for a while, with or without sound
-  function sayInPlace(text, mood, face, signal = false, after = 0) { // after: ms until the words come; the bubble is empty till then
+  function sayInPlace(text, mood, face, signal = false, after = 0, touch = "") { // after: ms until the words come; the bubble is empty till then
     welcomeUntil = Date.now() + WELCOME_MS;
     (window.tinyPalTimerHost || window).setTimeout(() => { // after the paint this look belongs to
       if (!window.tinyPalWelcome(text, WELCOME_MS, face)) return;
       const win = window.tinyPalLive;
       const txt = after && win.querySelector(".bubble .txt");
       if (txt) txt.textContent = "";
-      if (cfg.on && ready()) speak(win, text, mood, { signal }); else animate(win, text, syllables(text), MOOD[mood].gap, after, true);
+      speak(win, text, mood, { signal, touch, after, must: true });
     }, 0);
   }
 
@@ -242,7 +241,7 @@
   // page is seen that day, then when someone is back at the machine or a job is done, an hour apart at least, each time the
   // next line. A job that waits for a person is told first, for WAIT_FIRST_MS
   const WAIT_FIRST_MS = 12000, WISH_GAP_MS = 3600000, NEWS_MS = 120000;
-  const WISH = { "12-25": ["gift", "bells"], "01-01": ["year", "party"] }; // what is seen and heard with it
+  const WISH = { "12-25": ["gift", "christmas"], "01-01": ["year", "newyear"] }; // what is seen and heard with it
   let waitTold = 0, newsAt = 0, awaySeen = null, wished = null; // newsAt: when a job was done or someone came back
   const wishes = id => { let n = null; try { n = JSON.parse(localStorage.getItem(KEY + ".day")); } catch {} return [n, wished].find(x => x?.id === id) || null; };
   function specialDay(v, why = "") { // why: "tap" on the character: only the words, as often as you like; "midnight": now, whatever was said before
@@ -262,7 +261,7 @@
     if (!tap) waitTold = newsAt = 0;
     wished = { id, n: n + 1, at: tap && note ? note.at : now }; // a tap does not put off the next one that comes by itself
     try { localStorage.setItem(KEY + ".day", JSON.stringify(wished)); } catch {}
-    sayInPlace(lines[n % lines.length], "done", "proud", heard, seen === "gift" ? 1400 : 0); // the words come as the present opens. A happy wish, also on a quiet morning when the mood is lonely
+    sayInPlace(lines[n % lines.length], "done", "proud", heard, seen === "gift" ? 1400 : 0, why === "tap" ? "tap" : ""); // the words come as the present opens. A happy wish, also on a quiet morning when the mood is lonely
     if (seen) window.tinyPalScene(seen);
     if (seen === "year" && why !== "midnight") window.tinyPalParty(); // at midnight they are up already
     return true;
@@ -270,10 +269,10 @@
   window.onNewYear = () => specialDay(null, "midnight");
 
   // first look of the day (from 05:00): how yesterday went, from the diary, and what is open now.
-  // Like the rest nudge, it is marked as said only when the voice can speak.
+  // Like the rest nudge, it is marked as said only when it can be heard or seen.
   let morningBusy = false;
   async function morning(v, live) {
-    if (!DIARY_ON || !cfg.on || !ready() || morningBusy) return;
+    if (!DIARY_ON || !canTell(live) || morningBusy) return;
     const day = new Date().toDateString();
     try { if (localStorage.getItem(KEY + ".morning") === day) return; } catch {}
     if (new Date().getHours() < 5) return;
@@ -284,13 +283,13 @@
     try { localStorage.setItem(KEY + ".morning", day); } catch {}
     const open = v.sessions.length, waits = v.sessions.filter(s => s.st === "waiting").length;
     const now = open ? `ตอนนี้เปิดอยู่ ${open} งาน${waits ? ` รอตอบ ${waits} งาน` : ""}` : "";
-    speak(live, ["อรุณสวัสดิ์", past, now].filter(Boolean).join(" "), waits ? "wait" : "done");
+    speak(live, ["อรุณสวัสดิ์", past, now].filter(Boolean).join(" "), waits ? "wait" : "done", { must: true });
   }
 
   // once a day, in the evening after the work has stopped for a while: the diary of today is written
   let diaryBusy = false;
   async function diaryDone(live) {
-    if (!DIARY_ON || !cfg.on || !ready() || !today || diaryBusy) return false;
+    if (!DIARY_ON || !canTell(live) || !today || diaryBusy) return false;
     if (new Date().getHours() < 18 || !today.sessions?.length || (today.idle ?? 0) < 1800) return false;
     const day = new Date().toDateString();
     try { if (localStorage.getItem(KEY + ".diary") === day) return false; } catch {}
@@ -299,23 +298,23 @@
       const d = (await (await fetch("/api/diary?days=1")).json()).days[0];
       const w = window.tinyPalDiary.write(d);
       localStorage.setItem(KEY + ".diary", day);
-      speak(live, `เขียนไดอารี่ของวันนี้แล้ว วันนี้${w.moodName} ไปอ่านได้ที่หน้าไดอารี่`, "done", { signal: true });
+      speak(live, `เขียนไดอารี่ของวันนี้แล้ว วันนี้${w.moodName} ไปอ่านได้ที่หน้าไดอารี่`, "done", { signal: true, must: true });
     } catch {}
     diaryBusy = false;
     return true;
   }
 
   // once per run of work, after TIRED_HOURS by the clock since the last long rest: suggest stopping for the day.
-  // Marked as said only when the voice can speak (sound on, audio started by a tap),
-  // so it waits for that instead of being lost.
+  // Marked as said only when it can be heard or seen, so it waits for that instead of being lost.
+  const canTell = win => (cfg.sound === "all" && ready()) || (inView() && !win?.classList.contains("aside"));
   function rest(live) {
-    if (cfg.stopAt !== "8h" || !cfg.on || !ready() || !today) return false;
+    if (cfg.stopAt !== "8h" || !today) return false;
     const h = (today.since_rest || 0) / 3600;
-    if (h < TIRED_HOURS) return false;
+    if (h < TIRED_HOURS || !canTell(live)) return false;
     const run = today.rest_start; // when this run of work began: midnight does not make it a new one
     try { if (localStorage.getItem(KEY + ".rest") === run) return false; localStorage.setItem(KEY + ".rest", run); } catch {}
     speak(live, tr(`AI ทำงานมา ${Math.floor(h)} ชั่วโมงแล้ว วันนี้พอแค่นี้ก่อนไหม ไปนอนหรือไปทำอย่างอื่นก่อน แล้วค่อยกลับมาทำต่อ`,
-      `AI has worked for ${Math.floor(h)} hours. Shall we call it a day? Get some sleep or do something else, and come back to it later`), "sleep", { signal: true });
+      `AI has worked for ${Math.floor(h)} hours. Shall we call it a day? Get some sleep or do something else, and come back to it later`), "sleep", { must: true });
     markSit(); // one reminder at a time
     return true;
   }
@@ -339,8 +338,7 @@
     const clock = new Date().toTimeString().slice(0, 5);
     const text = tr(`ตอนนี้ ${clock} น. ถึงเวลาเลิกที่ตั้งไว้แล้ว จดเรื่องที่ค้างไว้ พักก่อนแล้วค่อยกลับมาทำต่อนะ`,
       `It's ${clock}, past the time you set to stop. Write down what is left, get some rest, and come back to it later`);
-    if (cfg.on && ready()) speak(live, text, "sleep", { signal: true });
-    else animate(live, text, syllables(text), MOOD.sleep.gap, 0, true);
+    speak(live, text, "sleep", { must: true });
     notify(tr("ถึงเวลาเลิกที่ตั้งไว้แล้ว", "Time to stop for the day"), tr("จดเรื่องที่ค้างไว้ แล้วค่อยกลับมาทำต่อ", "Write down what is left and come back to it later"), "tiny-pal-stop");
     return true;
   }
@@ -354,10 +352,10 @@
     return true;
   }
   function stretch(live) {
-    if (!cfg.on || !ready() || sitTurns() < 1 || !markSit()) return false;
+    if (sitTurns() < 1 || !canTell(live) || !markSit()) return false;
     const mins = sitTurns() * cfg.breakEvery, h = mins / 60;
     speak(live, tr(`คุยกับ AI ต่อเนื่องมา ${h < 1 ? `${mins} นาที` : `${Math.floor(h)} ชั่วโมง${h % 1 ? "ครึ่ง" : ""}`}แล้ว ลุกยืดเส้นยืดสาย พักสายตาสัก 10 นาทีนะ`,
-      `You have been writing to the AI for ${h < 1 ? `${mins} minutes` : nOf(h, "hour")}. Get up, stretch, and rest your eyes for 10 minutes`), "sleep", { signal: true });
+      `You have been writing to the AI for ${h < 1 ? `${mins} minutes` : nOf(h, "hour")}. Get up, stretch, and rest your eyes for 10 minutes`), "sleep", { must: true });
     return true;
   }
 
@@ -397,10 +395,10 @@
     if (win === window.tinyPalLive && specialDay(null, "tap")) return; // on a special day a tap brings the next wish; while it is up, a tap says it aloud
     const text = win.querySelector(".bubble .txt")?.textContent;
     const mood = { wait: "wait", done: "done", sleep: "sleep", work: "work", trouble: "stuck" }[win.dataset.state] || "work";
-    speak(win, text, mood);
+    speak(win, text, mood, { touch: "tap" });
   };
 
-  window.onCharacterPet = (win, text) => { if (ready()) speak(win, text, "done", { bubble: false }); }; // the bubble is written by tiny-pal.js
+  window.onCharacterPet = (win, text) => { if (ready()) speak(win, text, "done", { touch: "pet", bubble: false }); }; // the bubble is written by tiny-pal.js
 
   // ---- chat: press a question, the answer comes from the data already on this machine (qa.js) ----
   // The question shows at once, three dots move for a moment, then the answer types out along with the voice
@@ -441,19 +439,18 @@
   }
   async function ask(item) {
     const win = window.tinyPalLive || document.querySelector(".win"), from = performance.now();
-    unlock();
+    unlock(); hush(); window.tinyPalSound("send");
     finishAnswer();
     const x = { q: item.q, a: "" };
     log.push(x); if (log.length > 30) log.shift();
     if (!reduce) { answering = x; x.step = "dots"; drawLog(); }
     const [text, mood] = await window.tinyPalQA.answer(item);
     x.a = text;
-    const say = () => speak(win, text, mood, { bubble: false }); // read in the chat; the bubble keeps telling about the jobs
+    const say = () => speak(win, text, mood, { touch: "say", bubble: false }); // read in the chat; the bubble keeps telling about the jobs
     if (reduce) { drawLog(); return say(); }
     if (answering !== x) return drawLog(); // another question was pressed meanwhile: that one is spoken
     answerT = setTimeout(() => {
-      say();
-      typeAnswer(x, syllables(text) * (MOOD[mood] || MOOD.work).gap * palVoice().pace * 1000); // as long as the voice takes, also with the sound off
+      typeAnswer(x, say() || syllables(text) * GAP * 1000); // as long as the voice takes
     }, Math.max(0, THINK - (performance.now() - from)));
   }
 
@@ -469,11 +466,13 @@
   // another tab of tiny-pal changed the settings (sound off in the full screen, say): follow it here too
   addEventListener("storage", e => {
     if (e.key !== KEY) return;
+    const was = cfg.sound;
     try { cfg = load(e.newValue); } catch { return; }
-    applyOn(); syncInputs(); paintButton();
+    if (cfg.sound !== was) hush();
+    applyVolume(); syncInputs(); paintButton();
   });
-  // the sound was turned on or off in another browser (bodies.js)
-  window.onPalSound = on => { cfg.on = on; applyOn(); paintButton(); };
+  // the sound was changed in another browser (bodies.js)
+  window.onPalSound = setSound;
   // the name was changed in another browser (bodies.js)
   window.onPalName = name => { cfg.name = name; syncInputs(); window.tinyPalApplyName?.(); };
   // the break times were changed in another browser (bodies.js)
@@ -481,17 +480,17 @@
   let btn = null;
   function paintButton(needTap = false) {
     if (!btn) return;
-    const tip = !cfg.on ? tr("เสียงปิดอยู่ กดเพื่อเปิด", "Sound is off. Click to turn it on") : ready() ? tr("เสียงเปิดอยู่ กดเพื่อปิด", "Sound is on. Click to turn it off") : tr("เสียงจะมาหลังแตะหน้าเว็บหนึ่งครั้ง กดปุ่มนี้เพื่อปิดเสียง", "Sound starts after you click the page once. Click here to turn it off");
+    const tip = { all: tr("เสียงทั้งหมด กดเพื่อเหลือเฉพาะแจ้งเตือน", "All sounds. Click for alerts only"), alerts: tr("เฉพาะแจ้งเตือน กดเพื่อปิดเสียง", "Alerts only. Click to mute"), off: tr("ปิดเสียงอยู่ กดเพื่อเปิดเสียงทั้งหมด", "Muted. Click for all sounds") }[cfg.sound]
+      + (cfg.on && !ready() ? tr(" · เสียงจะมาหลังแตะหน้าเว็บหนึ่งครั้ง", ". Sound starts after you click the page once") : "");
     // swap the icon only when it changes: replacing it mid-press (unlock runs on pointerdown) cancels the click
-    const ic = cfg.on ? "sound" : "mute";
+    const ic = { all: "sound", alerts: "alerts", off: "mute" }[cfg.sound];
     if (btn.dataset.icon !== ic) { btn.innerHTML = icon(ic); btn.dataset.icon = ic; }
     btn.dataset.tip = tip; btn.setAttribute("aria-label", tip);
     btn.classList.toggle("need", cfg.on && !ready());
     btn.classList.toggle("off", !cfg.on);
-    document.querySelectorAll(".voice-panel .vol").forEach(v => { // with the sound off the volume does nothing: say so
-      v.querySelector("input").disabled = !cfg.on; v.querySelector("small").hidden = cfg.on;
+    document.querySelectorAll(".voice-panel .vol").forEach(v => { // what the volume is for now; with the sound off it does nothing
+      v.querySelector("input").disabled = !cfg.on; const s = v.querySelector("small"); s.hidden = cfg.sound === "all"; s.textContent = cfg.on ? tr("เฉพาะแจ้งเตือน", "Alerts only") : tr("ปิดเสียงอยู่", "Muted");
     });
-    btn.setAttribute("aria-pressed", String(cfg.on));
     if (needTap) btn.classList.add("nudge"), setTimeout(() => btn.classList.remove("nudge"), 1200);
   }
   window.tinyPalAutoFloat = () => cfg.autoFloat;
@@ -578,7 +577,7 @@
           <label><span>${tr("ชื่อ", "Name")}</span><input type="text" data-k="name" maxlength="16" placeholder="${tr("เช่น โมจิ", "Such as Mochi")}" aria-label="${tr("ตั้งชื่อตัวละคร", "Name the character")}"></label>
         </div>
         <div class="set" role="group" aria-label="${tr("การเตือน", "Alerts")}"><h3>${tr("การเตือน", "Alerts")}</h3>
-          <label><span>${tr("ความดัง", "Volume")}</span><span class="vol"><input type="range" min="0" max="1" step=".05" data-k="volume"><small hidden>${tr("ปิดเสียงอยู่", "Sound is off")}</small></span></label>
+          <label><span>${tr("ความดัง", "Volume")}</span><span class="vol"><input type="range" min="0" max="1" step=".05" data-k="volume"><small hidden></small></span></label>
           <label><span>${tr("ป๊อปอัป", "Pop-ups")}</span><span class="tick"><input type="checkbox" data-k="popup"> ${tr("เมื่อมีเรื่องต้องไปดู", "When you're needed")}</span></label>
           <label><span>${tr("ชวนพักทุก", "Suggest breaks")}</span><select data-k="breakEvery">${[[30, "30 นาที", "Every 30 min"], [60, "1 ชั่วโมง", "Every hour"], [90, "1 ชั่วโมงครึ่ง", "Every 1.5 hours"], [120, "2 ชั่วโมง", "Every 2 hours"], [0, "ปิด", "Off"]].map(([v, th, en]) => `<option value="${v}">${tr(th, en)}</option>`).join("")}</select></label>
           <label><span>${tr("ชวนเลิกงาน", "Suggest stopping")}</span><select data-k="stopAt"><option value="8h">${tr(`AI ทำงานครบ ${TIRED_HOURS} ชม.`, `${TIRED_HOURS} h of AI work`)}</option>${Array.from({ length: 24 }, (_, i) => `${String((i + 17) % 24).padStart(2, "0")}:00`).map(t => `<option value="${t}">${t}${tr(" น.", "")}</option>`).join("")}<option value="">${tr("ปิด", "Off")}</option></select></label>
@@ -594,12 +593,14 @@
     btn = wrap.querySelector(".voice-btn");
     // every press counts, also the first one on the page, before the browser has started audio
     btn.onclick = () => {
-      cfg.on = !cfg.on; save(); applyOn(); syncInputs(); paintButton();
-      window.tinyPalBodies?.save({ sound: cfg.on });
+      setSound(NEXT[cfg.sound]); save();
+      window.tinyPalBodies?.save({ sound: cfg.sound });
+      sample();
+      btn.classList.add("told"); clearTimeout(btn._toldT); btn._toldT = setTimeout(() => btn.classList.remove("told"), 2000); // its name shows after a press, also without a mouse
     };
     // let go of the volume: one short sound at that level, so it is not set by guessing
     let volT; // the arrow keys report every step: wait for the last one
-    wrap.querySelector("[data-k=volume]").onchange = () => { clearTimeout(volT); volT = setTimeout(() => speak(window.tinyPalLive, tr("ดังเท่านี้", "This loud"), "done"), 200); };
+    wrap.querySelector("[data-k=volume]").onchange = () => { clearTimeout(volT); volT = setTimeout(sample, 200); };
     const panel = wrap.querySelector(".voice-panel"), more = wrap.querySelector(".voice-more");
     const showPanel = on => {
       panel.hidden = !on; more.setAttribute("aria-expanded", String(on)); more.classList.toggle("on", on);
@@ -654,7 +655,7 @@
       el.oninput = () => {
         cfg[k] = el.type === "checkbox" ? el.checked : typeof DEFAULTS[k] === "number" ? +el.value : el.value; save(); paintButton();
         if (el.type === "checkbox") syncInputs();
-        if (el.type === "range") lit(el);
+        if (el.type === "range") { lit(el); applyVolume(); }
         if (k === "name") { window.tinyPalApplyName?.(); window.tinyPalBodies?.save({ name: cfg.name }); }
         if (k === "breakEvery" || k === "stopAt") window.tinyPalBodies?.save({ [k]: cfg[k] });
         if (k === "popup" && cfg.popup) askPopupPermission();
@@ -668,9 +669,8 @@
   const TRY = { done: tr("เว็บร้านกาแฟ เสร็จแล้ว", "Café site is done"), wait: tr("เว็บร้านกาแฟ รอตอบอยู่", "Café site needs a reply"), stuck: tr("เว็บร้านกาแฟ ติดอยู่นาน", "Café site may be stuck") };
   document.querySelectorAll("[data-try-sound]").forEach(b => b.onclick = () => {
     const note = b.parentElement.querySelector(".try-note");
-    if (note) note.textContent = !cfg.on ? tr("เสียงปิดอยู่ กดปุ่มลำโพงด้านบนเพื่อเปิด", "Sound is off. Turn it on with the speaker button at the top") : cfg.volume ? "" : tr("ความดังอยู่ที่ศูนย์ ปรับได้ในตั้งค่า", "The volume is at zero. Change it in the settings");
-    outs.forEach(o => o.gain.value = 0); busyUntil = 0;
-    speak(null, TRY[b.dataset.trySound], b.dataset.trySound, { signal: true });
+    if (note) note.textContent = !cfg.on ? tr("เสียงปิดอยู่ กดปุ่มลำโพงด้านบนเพื่อเปิด", "Sound is off. Turn it on with the speaker button at the top") : cfg.volume ? (cfg.sound === "alerts" ? tr("ตั้งไว้เฉพาะแจ้งเตือน จึงมีแค่ทำนองสั้น", "Set to alerts only, so just the short tune") : "") : tr("ความดังอยู่ที่ศูนย์ ปรับได้ในตั้งค่า", "The volume is at zero. Change it in the settings");
+    speak(null, TRY[b.dataset.trySound], b.dataset.trySound, { signal: true, touch: "say" });
   });
   drawFaces();
 })();

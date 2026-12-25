@@ -134,7 +134,7 @@
   <ul>
     <li>สั่งงาน Claude Code ตามปกติ งานจะขึ้นเป็นลูกแสงรอบตัวละครเอง กดลูกแสงเพื่อดูว่างานนั้นทำอะไรอยู่</li>
     <li>ตัวละครเป็นสีส้มแปลว่ามีเรื่องให้ไปดู กด "ไปตอบ" หรือ "ไปดู" เพื่อไปที่งานนั้น สีเหลืองแปลว่าเพิ่งเสร็จ</li>
-    <li>แตะหน้าเว็บหนึ่งครั้งหลังเปิด แล้วจะมีเสียงเตือนตอนงานเสร็จ รอตอบ หรือติดอยู่นาน</li>
+    <li>แตะหน้าเว็บหนึ่งครั้งหลังเปิด แล้วจะมีเสียงเตือนตอนงานเสร็จ รอตอบ หรือติดอยู่นาน อยากได้ยินตัวละครพูดด้วย กดปุ่มลำโพงจนเป็นเสียงทั้งหมด</li>
     <li>กดปุ่มคุยมุมขวาล่าง แล้วเลือกคำถาม เช่น ใครรออยู่</li>
     <li>เปลี่ยนตัวละคร ตั้งชื่อ ปรับความดัง เปลี่ยนภาษา อยู่ในปุ่มตั้งค่า</li>
   </ul>
@@ -160,7 +160,7 @@
   <ul>
     <li>Use Claude Code as usual. Each job shows up by itself as a light around the character. Click a light to see what that job is doing.</li>
     <li>An orange character means something needs you. Click "Open to reply" or "View" to go to that job. Yellow means a job just finished.</li>
-    <li>Click the page once after opening it, and you will hear a sound when a job finishes, needs a reply or may be stuck.</li>
+    <li>Click the page once after opening it, and you will hear a sound when a job finishes, needs a reply or may be stuck. To hear the character talk too, click the speaker button until it says all sounds.</li>
     <li>Click the chat button at the bottom right and pick a question, such as "Which jobs are waiting?"</li>
     <li>The character, its name, the volume and the language are in the settings button.</li>
   </ul>
@@ -256,7 +256,7 @@
     </figure>
   </div>
   <div lang="th">
-  <p>ตัวอย่างทุกช่องใช้ชื่องานสมมติ ลองกดลูกแสงได้ ชื่องานกับสถานะจะขึ้นในกล่องข้อความ กดที่ตัวละครแล้วจะได้ยินเสียงพูด เสียงไม่เป็นคำ แต่ขึ้นลงตามอารมณ์ ส่วนคำจริงขึ้นในกล่องข้อความ</p>
+  <p>ตัวอย่างทุกช่องใช้ชื่องานสมมติ ลองกดลูกแสงได้ ชื่องานกับสถานะจะขึ้นในกล่องข้อความ กดที่ตัวละครแล้วจะได้ยินเสียงพูด (เมื่อตั้งเป็นเสียงทั้งหมด) เสียงไม่เป็นคำ แต่ขึ้นลงตามอารมณ์ ส่วนคำจริงขึ้นในกล่องข้อความ</p>
 
   <h3>หน้ากับท่า</h3>
   <p>ตัวละครแสดงเรื่องที่ด่วนที่สุดเรื่องเดียว เรียงจาก รอตอบ แล้ว เพิ่งเสร็จ แล้ว กำลังทำ แล้ว ว่าง กล่องข้อความด้านบนบอกชื่องานนั้น</p>
@@ -275,9 +275,15 @@
   <h3>โหมดสแกน</h3>
   <p>ตอนที่ AI กำลังอ่านไฟล์หรือค้นข้อมูล ตัวละครจะฉายจอโฮโลแกรมออกมาข้างตัว ตามองไปที่จอ บนจอขึ้นชื่อไฟล์หรือคำที่ค้นจริง ตัวหยุดกระโดดเหมือนกำลังตั้งใจอ่าน เครื่องมือที่นับเป็นการอ่านคือ Read, Grep, Glob, WebFetch, WebSearch และ LS</p>
 
-  <h3>เสียงพูด</h3>
-  <p>ตัวละครพูดเป็นเสียงพึมพำ ไม่เป็นคำ หนึ่งเสียงต่อหนึ่งพยางค์ของประโยคในกล่องข้อความ ปากขยับและข้อความขึ้นทีละส่วนตามเสียง แต่ละอารมณ์ฟังต่างกัน: เสร็จแล้วเสียงสดใสไล่ขึ้น รอตอบเร็วและท้ายเสียงขึ้นเหมือนถาม ติดอยู่นานเสียงต่ำ เสียงสร้างในเบราว์เซอร์เอง ไม่มีอะไรส่งออกนอกเครื่อง</p>
-  <p>ตอนมีเหตุการณ์ มีเสียงสัญญาณสั้น ๆ นำก่อนเสียงพึมพำ ฟังแล้วรู้ได้โดยไม่ต้องมองจอ: เสร็จเป็นเสียงกระดิ่งสามโน้ตไล่ขึ้น รอตอบเป็นเสียงกริ่งประตู "ติ๊ง-ต่อง" สองรอบ ติดอยู่นานเป็นเสียงทุ้มสองโน้ตไล่ลง</p>
+  <h3>เสียง</h3>
+  <p>ปุ่มลำโพงกดวนได้สามแบบ</p>
+  <ul>
+    <li>เสียงทั้งหมด: ทำนองตอนมีเหตุการณ์ เสียงตัวละครพูด และเสียงเบา ๆ ตอนกดตัวละคร ลูบ ถามในแชท เปิดปิดการ์ด หรือปักหมุด</li>
+    <li>เฉพาะแจ้งเตือน: มีแค่ทำนองสั้น ๆ ตอนมีเหตุการณ์ ตัวละครไม่ออกเสียงพูด ติดตั้งครั้งแรกเริ่มที่แบบนี้</li>
+    <li>ปิดเสียง: เงียบทั้งหมด ลำโพงมีขีดฆ่า</li>
+  </ul>
+  <p>ตัวละครพูดเป็นเสียงพึมพำ ไม่เป็นคำ หนึ่งเสียงต่อหนึ่งพยางค์ของประโยคในกล่องข้อความ ปากขยับและข้อความขึ้นทีละส่วนตามเสียง แต่ละอารมณ์ฟังต่างกัน: เสร็จแล้วเสียงสดใสไล่ขึ้น รอตอบท้ายเสียงขึ้นเหมือนถาม ติดอยู่นานเสียงค่อย ๆ ต่ำลง ตัวละครห้าตัวเสียงไม่เหมือนกัน เสียงสร้างในเบราว์เซอร์เอง ไม่มีอะไรส่งออกนอกเครื่อง</p>
+  <p>ตอนมีเหตุการณ์ มีทำนองสั้น ๆ นำก่อนเสียงพึมพำ ฟังแล้วรู้ได้โดยไม่ต้องมองจอ: เสร็จเป็นเสียงแก้วสามโน้ตไล่ขึ้นแล้วจบ รอตอบเป็นเสียงแก้วไล่ขึ้นสองรอบ ค้างไว้เหมือนถาม ติดอยู่นานเป็นเสียงทุ้มไล่ลง ถ้าตั้งเฉพาะแจ้งเตือน ทำนองจะสั้นกว่านี้</p>
   <p class="try-sound"><span>ลองฟัง</span><button type="button" data-try-sound="done">เสร็จ</button><button type="button" data-try-sound="wait">รอตอบ</button><button type="button" data-try-sound="stuck">ติดอยู่นาน</button><span class="try-note" role="status"></span></p>
   <ul>
     <li>ค่าเริ่มต้น พูดเองตอนมีงานรอตอบ งานเสร็จ งานติดอยู่นาน (รอตอบเกิน 30 นาที หรือใช้เครื่องมือแล้วไม่จบเกิน 10 นาที) งานหยุดกลางทาง หรืองานชนกัน</li>
@@ -295,14 +301,14 @@
       <br>สดชื่น (ตัวโน้ตลอย): ชั่วโมงแรกหลังงานแรกของวันเริ่ม
       <br>เหงา (มองต่ำ จุดสามจุด): 8 โมงถึง 2 ทุ่ม ไม่มีงานขยับเกิน 2 ชั่วโมง
       <br>สบาย ๆ: ไม่เข้าข้อไหน
-      <br>ตัวละครไม่พูดเองตอนอารมณ์เปลี่ยน ยกเว้นตอนเริ่มเหนื่อย จะชวนเลิกงานหนึ่งครั้ง แล้วไม่ชวนซ้ำจนกว่าจะเริ่มนับใหม่ · อีกอย่างคือชวนพักสั้น ทุก 1 ชั่วโมงที่พิมพ์คุยกับ AI ต่อเนื่อง (เปลี่ยนได้ในตั้งค่า) ไม่พิมพ์ 10 นาทีนับว่าพักแล้ว (รู้แค่ตอนพิมพ์ ถ้านั่งอ่านเฉย ๆ นาน ๆ จะนับว่าพัก) (ถ้าปิดเสียงอยู่จะรอพูดตอนเปิดเสียง) ถามในแชทได้ว่า "ทำไมหน้าเป็นแบบนี้" หน้าหลักบอกอารมณ์พร้อมเหตุผลใต้ตัวเลขในแผงวันนี้</li>
-    <li>ปุ่มบนแถบเป็นไอคอน เอาเมาส์ชี้แล้วขึ้นชื่อ: เต็มจอ · ลอยบนจอ · ลำโพง (เปิดปิดเสียง) · แถบเลื่อน (ตั้งค่า: ชื่อ ความดัง เวลาชวนพัก เวลาเลิก ป๊อปอัป ภาษา อัปเดต)</li>
-    <li>กดปุ่มลำโพงเพื่อปิดหรือเปิดเสียงทันที ตอนปิดเป็นลำโพงขีดฆ่า เสียงที่กำลังเล่นอยู่เงียบตามไปด้วย และทุกหน้า tiny-pal ที่เปิดอยู่ในเครื่องนี้ปิดตามในไม่กี่วินาที รวมถึงจอลอยและหน้าที่เปิดในเบราว์เซอร์อื่น</li>
+      <br>ตัวละครไม่พูดเองตอนอารมณ์เปลี่ยน ยกเว้นตอนเริ่มเหนื่อย จะชวนเลิกงานหนึ่งครั้ง แล้วไม่ชวนซ้ำจนกว่าจะเริ่มนับใหม่ · อีกอย่างคือชวนพักสั้น ทุก 1 ชั่วโมงที่พิมพ์คุยกับ AI ต่อเนื่อง (เปลี่ยนได้ในตั้งค่า) ไม่พิมพ์ 10 นาทีนับว่าพักแล้ว (รู้แค่ตอนพิมพ์ ถ้านั่งอ่านเฉย ๆ นาน ๆ จะนับว่าพัก) (ถ้าไม่ได้ตั้งเสียงทั้งหมด จะขึ้นในกล่องข้อความอย่างเดียวตอนเห็นหน้านี้) ถามในแชทได้ว่า "ทำไมหน้าเป็นแบบนี้" หน้าหลักบอกอารมณ์พร้อมเหตุผลใต้ตัวเลขในแผงวันนี้</li>
+    <li>ปุ่มบนแถบเป็นไอคอน เอาเมาส์ชี้แล้วขึ้นชื่อ: เต็มจอ · ลอยบนจอ · ลำโพง (เสียงทั้งหมด เฉพาะแจ้งเตือน ปิดเสียง) · แถบเลื่อน (ตั้งค่า: ชื่อ ความดัง เวลาชวนพัก เวลาเลิก ป๊อปอัป ภาษา อัปเดต)</li>
+    <li>กดปุ่มลำโพงแล้วเปลี่ยนทันที เสียงที่กำลังเล่นอยู่หยุด แล้วมีเสียงตัวอย่างของแบบที่เลือกให้ฟัง ทุกหน้า tiny-pal ที่เปิดอยู่ในเครื่องนี้เปลี่ยนตามในไม่กี่วินาที รวมถึงจอลอยและหน้าที่เปิดในเบราว์เซอร์อื่น</li>
     <li>ตั้งชื่อตัวละครเองได้ที่ช่อง "ชื่อ" ในปุ่มตั้งค่า ไม่เกิน 16 ตัวอักษร ชื่อขึ้นต่อท้าย P.A.L. เสมอ เช่น P.A.L. โมจิ เว้นว่างไว้จะเป็น P.A.L. อย่างเดียว ชื่อเก็บในเครื่องนี้ (pal.json) เปลี่ยนแล้วชื่อแท็บ ป้ายบนหน้าหลัก คำทัก คำตอบเวลาถามว่าชื่ออะไร และหน้าต่างคุย เปลี่ยนตามทุกแท็บและทุกเบราว์เซอร์ ส่วนชื่อโปรแกรม (หน้านี้ README ชื่อ repo) ยังเป็น P.A.L.</li>
-    <li>นอกจากเหตุการณ์ของงาน ตัวละครยังพูดเองตอนชวนพักสั้นกับชวนเลิกงาน กดที่ตัวละครก็พูด ไม่อยากได้ยินอะไรเลยให้กดปุ่มลำโพง</li>
+    <li>นอกจากเหตุการณ์ของงาน ตัวละครยังพูดเองตอนชวนพักสั้นกับชวนเลิกงาน กดที่ตัวละครก็พูด ไม่อยากได้ยินอะไรเลยให้กดปุ่มลำโพงจนเป็นปิดเสียง ข้อความชวนพักกับชวนเลิกงานยังขึ้นในกล่องข้อความ</li>
     <li>ชวนพักทุก: เลือกในตั้งค่าได้ว่าพิมพ์ต่อเนื่องนานแค่ไหนถึงชวนพัก หรือปิด งานที่รออยู่ยังเตือนเหมือนเดิม</li>
     <li>ชวนเลิกงาน: ตอนแรกชวนเมื่อ AI ทำงานครบ 8 ชั่วโมง เปลี่ยนเป็นเวลาที่อยากเลิกได้ เช่น 23:00 น. หรือปิด ถ้าตั้งเป็นเวลา ถึงเวลาแล้วถ้ายังพิมพ์อยู่ ตัวละครจะชวนเลิก แล้วชวนอีกชั่วโมงละครั้งจนครบ 6 ชั่วโมง ไม่ได้พิมพ์ก็ไม่ชวน ปิดเสียงอยู่ก็ยังขึ้นในกล่องข้อความ และขึ้นป๊อปอัปด้วยถ้าเปิดไว้</li>
-    <li>เบราว์เซอร์ให้เล่นเสียงได้หลังแตะหน้าเว็บหนึ่งครั้ง ก่อนแตะ ปุ่มลำโพงจะจางลง ถ้าไม่อยากได้เสียง กดปุ่มลำโพงเป็นปุ่มแรกได้เลย</li>
+    <li>เบราว์เซอร์ให้เล่นเสียงได้หลังแตะหน้าเว็บหนึ่งครั้ง ก่อนแตะ ปุ่มลำโพงจะจางลง ถ้าไม่อยากได้เสียง กดปุ่มลำโพงจนมีขีดฆ่า</li>
   </ul>
 
   <h3>แจ้งเตือน</h3>
@@ -385,8 +391,14 @@
   <h3>Scan mode</h3>
   <p>While the AI reads files or searches, the character projects a hologram screen beside it and looks at it. The screen shows the real file name or search words, and the character stops hopping, as if reading closely. The tools that count as reading are Read, Grep, Glob, WebFetch, WebSearch and LS.</p>
 
-  <h3>Voice</h3>
-  <p>The character mumbles without words, about one sound per syllable of the sentence in the bubble. The mouth moves and the text appears along with it. Each mood sounds different: finished is bright and rising, needs a reply is quick and ends like a question, stuck is low. The sound is made in the browser, and nothing is sent out.</p>
+  <h3>Sound</h3>
+  <p>The speaker button goes round three choices.</p>
+  <ul>
+    <li>All sounds: a tune when something happens, the character's voice, and soft sounds when you click or stroke it, ask in the chat, open or close a card, or pin a job.</li>
+    <li>Alerts only: just a short tune when something happens, without the voice. A new install starts here.</li>
+    <li>Muted: no sound at all. The speaker has a line through it.</li>
+  </ul>
+  <p>The character mumbles without words, about one sound per syllable of the sentence in the bubble. The mouth moves and the text appears along with it. Each mood sounds different: finished is bright and rising, needs a reply ends like a question, stuck sinks lower. Each of the five characters has its own voice. The sound is made in the browser, and nothing is sent out.</p>
   <p>When something happens, a short signal comes before the mumble, so you know without looking: three rising bells for finished, a "ding-dong" doorbell twice for needs a reply, and two low falling notes for stuck.</p>
   <p class="try-sound"><span>Try them</span><button type="button" data-try-sound="done">Finished</button><button type="button" data-try-sound="wait">Needs a reply</button><button type="button" data-try-sound="stuck">Stuck</button><span class="try-note" role="status"></span></p>
   <ul>
@@ -405,14 +417,14 @@
       <br>Fresh (a floating music note): the first hour after the day's first job started
       <br>Lonely (looking down, three dots): 8 am to 8 pm, and no job has moved for over 2 hours
       <br>Calm: none of the above
-      <br>The character doesn't speak when its mood changes, with one exception: when it gets tired it suggests once that you call it a day, and not again until the count starts over. It also suggests a short break for every hour you keep writing to the AI (you can change this in the settings). Ten minutes without typing counts as a break (it only knows when you type, so a long read counts as a break too). If the sound is off, it waits until you turn it on. Ask "Why that face?" in the chat, or see the mood and its reason under the numbers in the Today panel.</li>
-    <li>The buttons at the top are icons, and pointing at one shows its name: full screen, float on top, speaker (sound on or off) and sliders (settings: name, volume, break and stop times, pop-ups, language, updates).</li>
-    <li>The speaker button turns the sound on or off right away, and has a line through it when off. A sound that is playing stops too, and every tiny-pal page open on this machine follows within a few seconds, including the floating window and pages in other browsers.</li>
+      <br>The character doesn't speak when its mood changes, with one exception: when it gets tired it suggests once that you call it a day, and not again until the count starts over. It also suggests a short break for every hour you keep writing to the AI (you can change this in the settings). Ten minutes without typing counts as a break (it only knows when you type, so a long read counts as a break too). Unless all sounds are on, it only shows in the bubble, once this page is in view. Ask "Why that face?" in the chat, or see the mood and its reason under the numbers in the Today panel.</li>
+    <li>The buttons at the top are icons, and pointing at one shows its name: full screen, float on top, speaker (all sounds, alerts only, muted) and sliders (settings: name, volume, break and stop times, pop-ups, language, updates).</li>
+    <li>The speaker button works right away: what is playing stops, and you hear a sample of the new choice. Every tiny-pal page open on this machine follows within a few seconds, including the floating window and pages in other browsers.</li>
     <li>Name the character in the "Name" box in the settings, up to 16 letters. The name always comes after P.A.L., such as P.A.L. Mochi. Leave it empty for just P.A.L. It is kept on this machine (pal.json) and shows in every tab and browser: the tab title, the main page, the greeting and the chat. The app itself (this page, the README, the repo) is still called P.A.L.</li>
-    <li>Besides job events, the character speaks when it suggests a short break or calling it a day, and when you click it. To hear nothing at all, click the speaker button.</li>
+    <li>Besides job events, the character speaks when it suggests a short break or calling it a day, and when you click it. To hear nothing at all, click the speaker until it is muted. The lines about breaks and stopping still show in the bubble.</li>
     <li>Suggest breaks: pick in the settings how long you write before it suggests a break, or turn it off. Jobs that need you still alert as before.</li>
     <li>Suggest stopping: at first it suggests this after 8 hours of AI work. You can pick a time instead, such as 23:00, or turn it off. With a time, if you are still writing after it, the character suggests stopping, then once an hour for 6 hours. It says nothing if you are not writing. With the sound off it still shows in the bubble, and as a pop-up if those are on.</li>
-    <li>The browser allows sound only after you click the page once. Until then the speaker button is dimmed. If you want no sound at all, you can click the speaker first.</li>
+    <li>The browser allows sound only after you click the page once. Until then the speaker button is dimmed. If you want no sound at all, click the speaker until it has a line through it.</li>
   </ul>
 
   <h3>Alerts</h3>
@@ -569,6 +581,7 @@
 <script src="tiny-pal.js"></script>
 <script src="qa.js"></script>
 <script src="diary.js"></script>
+<script src="sounds.js"></script>
 <script src="voice.js"></script>
   </div>
   <div lang="en">

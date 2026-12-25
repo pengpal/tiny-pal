@@ -2,6 +2,14 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- New sounds, made to go together. Each character has a voice of its own, and there is a tune of its own for a job that is done, needs a reply or needs a look, for a party, for Christmas and for the New Year
+- The speaker button goes round three choices: all sounds, alerts only, and muted. "Alerts only" is a short tune when something happens to a job, without the voice. If you had the sound on, you keep all sounds; if it was off, it stays off. New installs start with alerts only
+- With all sounds on, clicking and stroking the character, the chat, job cards and pins have soft sounds too
+- The lines that suggest a break or stopping after 8 hours show in the bubble when muted, instead of waiting for the sound
+- The names of the buttons show again when you point at them. They were cut off with the corners of the buttons
+
 ## 0.1.6 (2026-12-25)
 
 - Point at a job's name and its light gets a ring. Point at a light and the job's name lights up in the lists and on the timeline. A resting light is easier to see while you point at it

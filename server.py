@@ -221,8 +221,12 @@ def pal_save(data):
         new["met"] = True
     if data.get("lang") in ("th", "en"):  # picked in the settings; until then the page follows the browser
         new["lang"] = data["lang"]
-    if isinstance(data.get("sound"), bool):  # the speaker button: off in one browser is off in all of them
+    if data.get("soundMode") in ("all", "alerts", "off"):  # the speaker button: off in one browser is off in all of them
+        new["soundMode"] = data["soundMode"]
+        new["sound"] = data["soundMode"] != "off"  # for tabs still running a version from before 0.1.7
+    elif isinstance(data.get("sound"), bool):  # from such a tab: it only knows on and off
         new["sound"] = data["sound"]
+        new["soundMode"] = "all" if data["sound"] else "off"
     if type(data.get("breakEvery")) is int and data["breakEvery"] in (0, 30, 60, 90, 120):  # minutes of writing before a break is suggested, 0 is off
         new["breakEvery"] = data["breakEvery"]
     if isinstance(data.get("stopAt"), str) and re.fullmatch(r"(8h|([01][0-9]|2[0-3]):00)?", data["stopAt"]):  # when to stop for the day: after 8 hours of AI work, at a time, or empty for off

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What is played in each of the three choices</title>
+<!-- The sounds are replaced by a list of what was asked for. ?new: first time on this machine. ?used: an older version, sound never touched. ?muted: an older version, sound off. Run by test_sound.py. -->
+</head>
+<body>
+<pre id="out">running...</pre>
+<div class="win" id="pal"><div class="bubble"><span class="txt"></span></div><div class="mouth"></div></div>
+<span data-voice></span>
+<script>
+const WHO = location.search.slice(1);
+localStorage.clear();
+if (WHO === "muted") localStorage.setItem("tinyPal.voice", JSON.stringify({ on: false, volume: .5 }));
+window.tinyPalSaved = WHO === "new" ? { lang: "en" } : { lang: "en", character: "rock", met: true };
+const sent = [], played = [];
+// an ordinary day, and audio that has started: a page nobody touched may not start it
+const RealDate = Date, shift = new RealDate(2030, 0, 15, 12).getTime() - RealDate.now();
+window.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + shift); } static now() { return RealDate.now() + shift; } };
+window.AudioContext = function () { const c = new OfflineAudioContext(2, 44100, 44100); Object.defineProperty(c, "state", { value: "running" }); c.resume = () => Promise.resolve(); return c; };
+window.fetch = (url, o) => { if (url !== "/pal") return Promise.reject(new Error("no server")); sent.push(JSON.parse(o.body)); return Promise.resolve({ ok: true, json: async () => ({}) }); };
+</script>
+<script src="../web/lang.js"></script>
+<script src="../web/bodies.js"></script>
+<script src="../web/tiny-pal.js"></script>
+<script src="../web/sounds.js"></script>
+<script>
+{ // the real sounds are made too, so a mistake in them shows; only what was asked for is noted
+  const real = window.PalSounds;
+  window.PalSounds = Object.assign((ctx, out) => { const s = real(ctx, out); return { ...s, play: (name, o = {}) => { const r = s.play(name, o); played.push(`${name} ${o.mode || "full"}${r.voice ? " voice" : ""}`); return r; } }; }, real);
+}
+</script>
+<script src="../web/voice.js"></script>
+<script>
+window.tinyPalParty = () => {}; // the fireworks need the whole page
+{
+const bad = [], out = document.getElementById("out"), pal = document.getElementById("pal"), txt = pal.querySelector(".txt"), btn = document.querySelector(".voice-btn");
+const same = (what, got, want) => { if (got !== want) bad.push(`${what}: got "${got}", want "${want}"`); };
+const soon = (ms = 40) => new Promise(r => setTimeout(r, ms));
+const heard = async (what, want, f) => { played.length = 0; await f(); await soon(); same(what, played.join(", "), want); };
+const kept = () => JSON.parse(localStorage.getItem("tinyPal.voice")).sound;
+const job = (key, st, more = {}) => ({ key, name: key, st, task: "", fresh: st === "done", ...more });
+const look = (...sessions) => { window.tinyPalLive = pal; onLiveView({ sessions, conflicts: [], closed: [] }); };
+const to = async mode => { for (let i = 0; i < 3 && kept() !== mode; i++) { btn.click(); await soon(); } same("the speaker gets there", kept(), mode); };
+(async () => {
+  same("starts with", kept(), { new: "alerts", used: "all", muted: "off" }[WHO]);
+  same("the server hears of it, without undoing a pick", `${sent[0]?.first} ${sent[0]?.soundMode}`, `true ${kept()}`);
+  document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); await soon(300);
+  look(job("Shop", "working")); // the first look says nothing
+
+  await to("alerts");
+  await heard("alerts: a job is done", "done low", () => look(job("Shop", "done")));
+  await heard("alerts: needs a reply", "ask low", () => look(job("Shop", "waiting")));
+  await heard("alerts: stuck", "trouble low", () => look(job("Shop", "working", { stuck: "12 min" })));
+  await heard("alerts: a tap, a stroke, a card", "", () => { txt.textContent = "Hello"; onCharacterTap(pal); onCharacterPet(pal, "That is nice"); tinyPalSound("card"); });
+  await to("off");
+  await heard("off: a job is done", "", () => look(job("Shop", "done")));
+  await heard("off: nearly out of context, still told in the bubble", "", async () => { txt.textContent = ""; look(job("Shop", "working", { full: true, atp: 85 })); await soon(400); });
+  same("in the bubble", txt.textContent.startsWith("Shop"), true);
+  await heard("the speaker, back to all: a sample", "done full", () => to("all"));
+  await heard("all: a job is done", "done full voice", () => look(job("Shop", "done", { full: true })));
+  await heard("all: a card on top", "card full", () => tinyPalSound("card"));
+  await heard("all: pinned and done", "party full voice", () => { look(job("Shop", "working", { full: true })); look(job("Shop", "done", { full: true, pin: true })); });
+  await heard("all: a tap", "tap full voice", () => { txt.textContent = "Two lights are on"; onCharacterTap(pal); });
+  await soon(200);
+  await heard("all: a stroke", "pet full voice", () => onCharacterPet(pal, "That is nice"));
+  same("a line cut short is shown whole", txt.textContent, "Two lights are on");
+  await heard("muted while talking", "", async () => { txt.textContent = "A line to say"; onCharacterTap(pal); await soon(200); played.length = 0; await to("alerts"); played.length = 0; await to("off"); });
+  same("shown whole too", txt.textContent, "A line to say");
+})().catch(e => bad.push(String(e.stack || e))).finally(() => { out.textContent = (bad.join("\n") || "PLAYED-OK") + "\nEND"; });
+}
+</script>
+</body>
+</html>

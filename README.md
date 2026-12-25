@@ -176,7 +176,7 @@ You get one at random the first time. Change it or give it a name in settings.
 
 ## Settings
 
-Sound, pop-ups, the language, the character and its name are in the page's settings. So are how often P.A.L. suggests a break, and a time to stop for the day, such as 23:00. The rest is optional and goes in `config.json`. The page is in English or Thai, starting with your browser's language.
+Sound (all sounds, alerts only, or muted), pop-ups, the language, the character and its name are in the page's settings. So are how often P.A.L. suggests a break, and a time to stop for the day, such as 23:00. The rest is optional and goes in `config.json`. The page is in English or Thai, starting with your browser's language.
 
 <details>
 <summary>Settings in config.json</summary>

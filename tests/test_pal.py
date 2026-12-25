@@ -24,7 +24,13 @@ class Pal(Case):
 
         # the speaker button
         assert "sound" not in s.pal_json(), "until then every browser keeps its own"
-        assert s.pal_save({"sound": False})["sound"] is False
+        for mode in ("alerts", "off", "all"):
+            kept = s.pal_save({"soundMode": mode})
+            assert kept["soundMode"] == mode and kept["sound"] is (mode != "off")
+        s.pal_save({"soundMode": "alerts"})
+        assert s.pal_save({"first": True, "soundMode": "all", "sound": True})["soundMode"] == "alerts", "a pick stays"
+        assert s.pal_save({"sound": True})["soundMode"] == "all", "a tab running an older version only knows on and off"
+        assert s.pal_save({"sound": False})["soundMode"] == "off"
 
         # the break times
         assert s.pal_save({"breakEvery": 90, "stopAt": "23:00"})["stopAt"] == "23:00"
@@ -35,6 +41,6 @@ class Pal(Case):
         assert kept["breakEvery"] == 0 and kept["stopAt"] == "", "both can be turned off"
 
         # nothing odd gets in
-        assert s.pal_save({"character": "../x", "other": 1, "lang": "xx", "sound": "yes"}) == {"character": "rock", "name": "", "met": True, "lang": "en", "sound": False, "breakEvery": 0, "stopAt": ""}
+        assert s.pal_save({"character": "../x", "other": 1, "lang": "xx", "sound": "yes", "soundMode": "loud"}) == {"character": "rock", "name": "", "met": True, "lang": "en", "sound": False, "soundMode": "off", "breakEvery": 0, "stopAt": ""}
         s.PAL.write_text("broken")
         assert s.pal_json() == {}, "a broken file counts as nothing kept"
