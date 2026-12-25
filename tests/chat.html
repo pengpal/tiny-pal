@@ -29,6 +29,27 @@ const ONE = "ที่นี่มีน้ำอยู่ในแก้วใ�
 const log = document.querySelector(".chat-log"), li = n => log.children[n];
 const seen = e => { const c = e.cloneNode(true); c.querySelector(".to-come")?.remove(); return c.textContent; };
 (async () => {
+  // the count since the last long rest is not the day's count, so the answer and the mood say from when
+  const five = new Date(new Date().setHours(0, 5, 0, 0)), rest = tinyPalQA.LIST.find(x => x.q === "ควรพักไหม");
+  liveDetail.set("a", { key: "a", name: "A", st: "sleeping", age: 60 }); // with a job here nothing is fetched
+  const told = async o => { today = { wall: 36300, since_rest: 8 * 3600 + 23 * 60, first: "00:00", carried: true, sit: 0, ...o }; return (await tinyPalQA.answer(rest))[0]; };
+  if (!(await told({ rest_start: five.toISOString() })).startsWith("ควรพักนะ AI ทำงานมา 8 ชั่วโมง 23 นาที ตั้งแต่ 00:05 เกิน")) bad.push(`since: ${await told({ rest_start: five.toISOString() })}`);
+  same("since, for the mood", sinceRest(today), " ตั้งแต่ 00:05");
+  if (!(await told({ rest_start: new Date(five - 3600e3).toISOString() })).includes("ตั้งแต่เมื่อวาน 23:05")) bad.push("since yesterday");
+  if (!(await told({ rest_start: five.toISOString(), since_rest: 7200 })).startsWith("ยังไหว AI ทำงานมา 2 ชั่วโมง ตั้งแต่ 00:05 จาก")) bad.push("since, not tired yet");
+  for (const [hours, key] of [[8, "tired"], [10, "spent"]]) {
+    today = { wall: 3600, since_rest: hours * 3600, rest_start: five.toISOString(), carried: true, idle: 60 };
+    const RealDate = Date; window.Date = class extends RealDate { getHours() { return this.getTime() === five.getTime() ? super.getHours() : 14; } };
+    const m = moodOf([]); window.Date = RealDate;
+    same(`since, ${key}`, `${m.key} ${m.why}`, `${key} AI ทำงานมา ${hours} ชั่วโมงแล้ว ตั้งแต่ 00:05`);
+  }
+  same("no start known", sinceRest({ rest_start: null }), "");
+  today = null; liveDetail.clear();
+  const guide = () => document.querySelector(".chat-picks a");
+  const topic = name => [...document.querySelectorAll(".chat-tabs button")].find(b => b.textContent === name).click();
+  topic("วิธีใช้"); same("the guide is first in how to", guide() === document.querySelector(".chat-picks").firstChild && guide().getAttribute("href"), "/guide");
+  topic("วันนี้"); same("only there", guide(), null);
+
   const picks = [...document.querySelectorAll(".chat-tabs button")].at(-1); picks.click();
   const [a, b] = document.querySelectorAll(".chat-picks button");
   tinyPalQA.answer = async item => [item.q === a.textContent ? ONE : TWO, "done"];

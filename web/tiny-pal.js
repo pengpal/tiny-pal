@@ -140,6 +140,13 @@ const TIRED_HOURS = 8; // clock hours of AI work since the last long rest (2 hou
 const SPENT_HOURS = 10; // counted the same way: worn out
 // the day it was chosen (meet.js): too new to feel lonely
 const newHere = () => { try { return localStorage.getItem("tinyPal.metOn") === new Date().toDateString(); } catch { return false; } };
+// when the count since the last long rest began: it is not the count of the whole day, so say from when. " since 07:55"
+function sinceRest(T) {
+  const at = new Date(T?.rest_start || NaN);
+  if (isNaN(at)) return "";
+  const t = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+  return at.toDateString() === new Date().toDateString() ? tr(` ตั้งแต่ ${t}`, ` since ${t}`) : tr(` ตั้งแต่เมื่อวาน ${t}`, ` since ${t} yesterday`);
+}
 function moodOf(sessions, conflicts = []) {
   const T = today || {}, h = (T.wall || 0) / 3600, hour = new Date().getHours();
   const hrs = h >= 1 ? tr(`${Math.floor(h)} ชั่วโมง${h % 1 >= .5 ? "ครึ่ง" : ""}`, nOf(Math.floor(h * 2) / 2, "hour")) : tr(`${Math.round(h * 60)} นาที`, `${Math.round(h * 60)} min`);
@@ -153,7 +160,7 @@ function moodOf(sessions, conflicts = []) {
   if (long || waits.length >= 2)
     return m("impatient", tr("ใจร้อน", "Impatient"), tr("ใจร้อนแล้ว", "Getting impatient."), long ? tr(`${long.name} รอตอบมา ${long.age < 3600 ? `${Math.floor(long.age / 60)} นาที` : long.age < 172800 ? `${Math.floor(long.age / 3600)} ชั่วโมง` : `${Math.floor(long.age / 86400)} วัน`}`,
       `${long.name} has needed a reply for ${long.age < 3600 ? `${Math.floor(long.age / 60)} min` : long.age < 172800 ? nOf(Math.floor(long.age / 3600), "hour") : nOf(Math.floor(long.age / 86400), "day")}`) : tr(`มีงานรอตอบ ${waits.length} งาน`, `${waits.length} jobs need a reply`));
-  const run = (T.since_rest || 0) / 3600, worked = tr(`AI ทำงานมา ${Math.floor(run)} ชั่วโมงแล้ว`, `AI has worked for ${Math.floor(run)} hours`);
+  const run = (T.since_rest || 0) / 3600, worked = tr(`AI ทำงานมา ${Math.floor(run)} ชั่วโมงแล้ว${sinceRest(T)}`, `AI has worked for ${Math.floor(run)} hours${sinceRest(T)}`);
   // before sleepy: that many hours are mostly reached late at night
   if (run >= SPENT_HOURS) return m("spent", tr("หมดแรง", "Worn out"), tr("หมดแรงแล้ว", "Worn out."), worked);
   if ((hour >= 23 || hour < 5) && h > 0) return m("sleepy", tr("ง่วง", "Sleepy"), tr("ง่วงแล้ว", "Getting sleepy."), tr("ดึกแล้วยังมีงานอยู่", "It's late and there is still work"));

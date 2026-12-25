@@ -12,6 +12,8 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 - An update that doesn't work says that your version keeps working, and stays with a "Try again" button instead of going away after 8 seconds
 - When the server doesn't answer, the page keeps the last picture and says what time it is from. One missed answer says nothing. If the server stays away, there is a button that copies the command to start it, or a message for Claude Code to find out why
 - Pages on other sites can no longer load files from tiny-pal. They could read your character's name and your settings, but not your jobs
+- When the character is tired or worn out, and when you ask it about a break, it says since when AI has been working. That count starts after your last long rest, so it can differ from the hours in "Today"
+- The guide opens from the chat too: it is first under "How to"
 
 ## 0.1.8 (2026-12-25)
 

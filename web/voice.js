@@ -576,6 +576,11 @@
         b.type = "button"; b.textContent = x.q; b.onclick = () => ask(x);
         return b;
       }));
+      if (view === "howto") { // the whole guide, ahead of the short answers
+        const a = document.createElement("a");
+        a.href = "/guide"; a.target = "_blank"; a.textContent = tr("เปิดคู่มือ", "Open the guide");
+        picks.prepend(a);
+      }
     };
     tabs.replaceChildren(...[["now", tr("แนะนำ", "For now")], ...window.tinyPalQA.CATS].map(([k, t]) => {
       const b = document.createElement("button");

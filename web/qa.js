@@ -1,6 +1,6 @@
 // qa.js: every prepared question P.A.L. answers on this machine, with no AI and no tokens.
 // Used by the chat (voice.js).
-// Needs lang.js and tiny-pal.js first (tr, nOf, taskText, taskOf, stuckText, failedText, kTok, moodOf, TIRED_HOURS, liveDetail, today).
+// Needs lang.js and tiny-pal.js first (tr, nOf, sinceRest, taskText, taskOf, stuckText, failedText, kTok, moodOf, TIRED_HOURS, liveDetail, today).
 const QA = (() => {
   const mins = sec => { const m = Math.round((sec || 0) / 60); return m >= 60 ? tr(`${Math.floor(m / 60)} ชั่วโมง${m % 60 ? ` ${m % 60} นาที` : ""}`, `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`)
     : `${Math.max(1, m)} ${tr("นาที", "min")}`; };
@@ -144,9 +144,9 @@ const QA = (() => {
       a: c => {
         const h = run(c);
         return late() ? [tr("ควรพักนะ ถึงเวลาเลิกที่ตั้งไว้แล้ว จดเรื่องที่ค้างไว้ก่อน แล้วค่อยกลับมาทำต่อ", "Yes. It's past the time you set to stop. Write down what is left and come back to it later"), "sleep"]
-          : h >= tired ? [tr(`ควรพักนะ AI ทำงานมา ${mins(h * 3600)} เกิน ${tired} ชั่วโมงแล้ว ไปนอนหรือไปทำอย่างอื่นก่อน แล้วค่อยกลับมาทำต่อ`, `Yes. AI has worked for ${mins(h * 3600)}, past the ${tired}-hour mark. Get some sleep or do something else, and come back to it later`), "sleep"]
+          : h >= tired ? [tr(`ควรพักนะ AI ทำงานมา ${mins(h * 3600)}${sinceRest(c.today)} เกิน ${tired} ชั่วโมงแล้ว ไปนอนหรือไปทำอย่างอื่นก่อน แล้วค่อยกลับมาทำต่อ`, `Yes. AI has worked for ${mins(h * 3600)}${sinceRest(c.today)}, past the ${tired}-hour mark. Get some sleep or do something else, and come back to it later`), "sleep"]
           : (c.today?.sit || 0) >= sitMax() ? [tr(`ควรลุกพักสัก 10 นาที คุยกับ AI ต่อเนื่องมา ${mins(c.today.sit)}แล้ว`, `Take 10 minutes. You have been writing to the AI for ${mins(c.today.sit)}`), "sleep"]
-          : [tr(`ยังไหว AI ทำงานมา ${mins(h * 3600)} จากเกณฑ์ ${tired} ชั่วโมง แต่ถ้านั่งนานแล้วก็ลุกเดินสักหน่อยได้`, `Not yet. AI has worked for ${mins(h * 3600)} of the ${tired}-hour mark. If you have been sitting for long, a short walk is still nice`), "done"];
+          : [tr(`ยังไหว AI ทำงานมา ${mins(h * 3600)}${sinceRest(c.today)} จากเกณฑ์ ${tired} ชั่วโมง แต่ถ้านั่งนานแล้วก็ลุกเดินสักหน่อยได้`, `Not yet. AI has worked for ${mins(h * 3600)}${sinceRest(c.today)}. The mark is ${tired} hours. If you have been sitting for long, a short walk is still nice`), "done"];
       } },
     { cat: "today", q: tr("ทำไมหน้าเป็นแบบนี้", "Why that face?"),
       pri: c => c.mood && c.mood.key !== "calm" ? 5 : 0,
