@@ -321,3 +321,8 @@ extension ของ VS Code ไม่ต้องอ่านไฟล์เพ�
 ## สัญญาอนุญาต
 
 [MIT](LICENSE)
+
+<br>
+
+<a href="https://github.com/pengpal#gh-light-mode-only"><img src="https://raw.githubusercontent.com/pengpal/pengpal/main/art/headers/tiny-pal-light.svg" alt="Back to pengpal's profile"></a>
+<a href="https://github.com/pengpal#gh-dark-mode-only"><img src="https://raw.githubusercontent.com/pengpal/pengpal/main/art/headers/tiny-pal-dark.svg" alt="Back to pengpal's profile"></a>
