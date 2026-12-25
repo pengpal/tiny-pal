@@ -1,21 +1,23 @@
 <div align="center">
 
+<img src="web/favicon.svg" alt="" width="112">
+
 # tiny-pal
 
-**All your Claude Code jobs on one page. Know the moment one needs you.**
+All your Claude Code jobs on one page. Know the moment one needs you.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-00B8D4)](LICENSE) ![Python 3.9 or newer](https://img.shields.io/badge/python-3.9%2B-00B8D4) ![No packages to install](https://img.shields.io/badge/dependencies-none-00B8D4)
+`Python 3.9+` `No packages to install` `MIT`
 
 [Install](#install) · [How to use it](#how-to-use-it) · [Settings](#settings) · [Updates](#updates) · [Uninstall](#uninstall) · [Privacy](#privacy) · [ภาษาไทย](README.th.md)
 
+</div>
+
+<p>
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/main.webp">
   <img src="docs/teaser.webp" alt="A short clip: the character is blue while several jobs run, turns orange when one needs you, yellow when it is done and purple when nothing is running. Then the full page and the five characters" width="100%">
 </picture>
-
-</div>
-
-<br>
+</p>
 
 You start a few Claude Code jobs, switch to something else, and come back to find that one stopped long ago to ask you a question. tiny-pal puts all your jobs on one page and alerts you when one stops to wait. The character on the page is P.A.L., short for Personal Agent Lookout.
 
