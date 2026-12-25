@@ -517,6 +517,8 @@ if __name__ == "__main__":
     presence.start()
     updater.start(agent_log.CONFIG.get("update"), update_mode)
     try:
-        ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+        httpd = ThreadingHTTPServer((HOST, PORT), Handler)
+        threading.Thread(target=today_json, daemon=True).start()  # read today's logs now, so a page opened after a restart waits less
+        httpd.serve_forever()
     except KeyboardInterrupt:
         pass

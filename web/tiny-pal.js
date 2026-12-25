@@ -864,9 +864,12 @@ function setPace(win, p) {
   const t = win.querySelector(".pad .rate");
   if (t) t.textContent = `${p.rate} ${tr("ครั้ง/นาที", "calls/min")}`;
 }
+let askingToday = false; // with many logs the first answer after a restart takes a while: one request at a time
 async function pollPace() {
+  if (askingToday) return;
+  askingToday = true;
   try {
-    const d = await (await fetch("/api/today", { cache: "no-store" })).json();
+    const d = await (await fetch("/api/today", { cache: "no-store", signal: AbortSignal.timeout?.(180000) })).json();
     today = d;
     dispatchEvent(new CustomEvent("tinypal:today", { detail: d })); // pages that show today's numbers draw from this one fetch
     const moodLine = document.getElementById("mood"); // today's numbers just came in: give the mood line its real reason now, not on the next poll
@@ -879,7 +882,7 @@ async function pollPace() {
     const rate = Math.max(0, Math.round((d.tools - n0) / span));
     livePace = { rate, pace: Math.min(4, .4 + rate / 12) };
     setPace(live, livePace);
-  } catch {}
+  } catch {} finally { askingToday = false; }
 }
 
 let lastCity = null; // the latest answer, for turns between two polls

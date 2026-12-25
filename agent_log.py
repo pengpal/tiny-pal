@@ -14,6 +14,7 @@ import os
 import re
 import sqlite3
 import sys
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -723,6 +724,8 @@ def read_day(path, since, until=None):
         st = path.stat()
     except OSError:
         return None
+    if until and until > datetime.now(timezone.utc):
+        until = None  # a day that is not over: the diary and today's numbers share one reading
     stamp = (st.st_mtime, st.st_size, since, until)
     hit = _day_cache.get(path)
     if hit and hit[0] == stamp:
@@ -866,8 +869,17 @@ def tell_apart(rows):
                 r["place"] = f"{r['place']} ({parent})"
 
 
+_day_lock = threading.Lock()
+
+
 def today_summary(now, since=None, until=None):
-    """today since local midnight, or one past day from `since` to `until` (the diary)"""
+    """today since local midnight, or one past day from `since` to `until` (the diary). One at a time: with many logs the
+    first reading takes a while, and whoever asks meanwhile waits for it instead of reading the same logs again"""
+    with _day_lock:
+        return _today_summary(now, since, until)
+
+
+def _today_summary(now, since, until):
     since = since or now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
     found, eve, typed = [], [], []  # eve: lines of the day before, for the break counter; typed: when a person wrote
     for f in PROJECTS.glob("*/*.jsonl"):

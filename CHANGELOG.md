@@ -10,6 +10,7 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 - Fireworks after an update, once in each browser
 - On Christmas and New Year's Day the character wishes you well more than once: when you come back or a job is done, at least an hour apart, with three lines for each character. Tap it for the next one, just the words
 - The Christmas wish comes with a present that opens and a card with a tree, projected like the screen it reads from. The New Year wish comes with a card with the number of the year and fireworks, and the last ten seconds before midnight are counted down
+- After a restart with many logs, today's numbers come sooner: the logs are read once, starting when the server starts, instead of again for every request. Until they are in, the page says "Reading today's logs…" instead of showing an empty day (#11)
 - With "reduce motion" turned on in the system, the lights are in their places around the character again instead of all in the middle
 
 ## 0.1.5 (2026-12-24)
