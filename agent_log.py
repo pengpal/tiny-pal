@@ -870,18 +870,63 @@ def tell_apart(rows):
 
 
 _day_lock = threading.Lock()
+reading = None  # while today's logs are read for the first time: {"read": files done, "of": files to read or None}, for the page
 
+
+def read_whole_day(now, since, until):
+    """_today_summary, counting the logs it reads while nobody has seen today's numbers yet"""
+    global reading, _day_seen
+    today = now.astimezone().date()
+    if until or _day_seen == today:
+        return _today_summary(now, since, until)
+    reading = {"read": 0, "of": None}
+    try:
+        day = _today_summary(now, since, until)
+        _day_seen = today
+        return day
+    finally:
+        reading = None
+
+
+_day_seen = None  # the date whose numbers were read once: from then on only what is new is read
 
 def today_summary(now, since=None, until=None):
     """today since local midnight, or one past day from `since` to `until` (the diary). One at a time: with many logs the
     first reading takes a while, and whoever asks meanwhile waits for it instead of reading the same logs again"""
     with _day_lock:
-        return _today_summary(now, since, until)
+        return read_whole_day(now, since, until)
+
+
+def logs_to_read(since):
+    """how many logs today's numbers come from: today's, their helpers', and yesterday's. A log that is copied whole
+    into another is skipped later, so this can be a few too many"""
+    n = 0
+    for f in PROJECTS.glob("*/*.jsonl"):
+        if any(k in f.parent.name for k in SKIP_DIRS):
+            continue
+        try:
+            changed = f.stat().st_mtime
+        except OSError:
+            continue
+        if changed >= since.timestamp():
+            n += 1 + sum(1 for _ in (f.parent / f.stem / "subagents").glob("*.jsonl"))
+        elif changed >= since.timestamp() - 86400:
+            n += 1
+    return n
 
 
 def _today_summary(now, since, until):
     since = since or now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
     found, eve, typed = [], [], []  # eve: lines of the day before, for the break counter; typed: when a person wrote
+    if reading:
+        reading["of"] = logs_to_read(since)
+
+    def read_one(path, a, b):
+        day = read_day(path, a, b)
+        if reading:
+            reading["read"] += 1
+        return day
+
     for f in PROJECTS.glob("*/*.jsonl"):
         if any(k in f.parent.name for k in SKIP_DIRS):
             continue
@@ -890,7 +935,7 @@ def _today_summary(now, since, until):
             if st.st_mtime < since.timestamp():
                 # nothing today, but it may have worked last evening (the file no longer changes, so this is read once)
                 if not until and st.st_mtime >= since.timestamp() - 86400:
-                    old = read_day(f, since - timedelta(days=1), since)
+                    old = read_one(f, since - timedelta(days=1), since)
                     if old and not old["background"]:
                         eve += [e[1] for e in old["events"]]
                         typed += old["person"]
@@ -900,7 +945,7 @@ def _today_summary(now, since, until):
                 continue
         except OSError:
             continue
-        day = read_day(f, since, until)
+        day = read_one(f, since, until)
         if day:
             found.append((f, day))
     # a fork or resume copies the earlier log's lines into a new file: read logs oldest file first
@@ -912,7 +957,7 @@ def _today_summary(now, since, until):
         if not events:
             continue  # nothing new since the copy
         own = {e[0] for e in events}
-        subs = [read_day(sf, since, until) for sf in (f.parent / f.stem / "subagents").glob("*.jsonl")]
+        subs = [read_one(sf, since, until) for sf in (f.parent / f.stem / "subagents").glob("*.jsonl")]
         got = shape(events)
         rows.append({**day, **got, "events": events, "key": f.stem, "place": project_of(day["cwd"]),
                      "ends": [t for k, t in day["ends"] if k in own],

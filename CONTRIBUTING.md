@@ -27,7 +27,7 @@ The tests use made-up logs in a temporary folder and never read yours. GitHub ru
 | Path | What it does |
 |---|---|
 | `agent_log.py` | Reads the logs |
-| `server.py` | Serves the pages, `/api/status` (open jobs) and `/api/today` (today's summary) |
+| `server.py` | Serves the pages, `/api/status` (open jobs), `/api/today` (today's summary) and `/api/progress` (how far a wait is) |
 | `updater.py` | Checks for new releases and installs them |
 | `release-signers` | Public keys that may sign a release |
 | `web/tiny-pal.js` | Orbs, cards and moods |

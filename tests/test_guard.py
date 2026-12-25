@@ -43,6 +43,20 @@ class Server(Case):
             for method, path in (("GET", "/api/status"), ("GET", "/pal.js"), ("GET", "/"), ("HEAD", "/"), ("POST", "/open?key=x")):
                 assert self.ask(method, path, host, **OURS)[0] == 403, (host, method, path)
 
+    def test_other_sites_cannot_load_from_here(self):
+        """/pal.js is a script, which any page may load from another site: it would tell the character's name and the settings"""
+        for site in ("cross-site", "same-site"):  # same-site: another port of localhost
+            for path in ("/pal.js", "/api/status", "/tiny-pal.js"):
+                assert self.ask("GET", path, **{"Sec-Fetch-Site": site, "Sec-Fetch-Mode": "no-cors"})[0] == 403, (site, path)
+            assert self.ask("GET", "/", **{"Sec-Fetch-Site": site, "Sec-Fetch-Mode": "navigate"})[0] == 200, "a link to the page works"
+        assert self.ask("GET", "/pal.js", **{"Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "no-cors"})[0] == 200
+        assert self.ask("GET", "/pal.js")[0] == 200, "browsers that do not say"
+
+    def test_the_folder_is_not_in_a_script(self):
+        folder = str(server.Path(server.__file__).resolve().parent)
+        assert folder in server.START["command"].replace("'", "")
+        assert folder.encode() not in self.ask("GET", "/pal.js")[1]
+
     def test_actions_need_the_header(self):
         for path in ("/open?key=x", "/notify", "/pal", "/update"):
             assert self.ask("POST", path, body="{}")[0] == 403, path

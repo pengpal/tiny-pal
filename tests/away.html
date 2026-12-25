@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Waits: reading, updating, a server that does not answer</title>
+<!-- What the character and the bar say while something takes time, and that a short wait or a single miss says nothing. Run by test_away.py. -->
+<link rel="stylesheet" href="../web/tiny-pal.css">
+</head>
+<body>
+<pre id="out">running...</pre>
+<span data-update></span>
+<div class="win s-sleep" id="live" data-state="sleep" style="width:600px;height:340px"></div>
+<script>
+localStorage.clear();
+window.tinyPalSaved = { lang: "en", character: "nebula", met: true };
+const DAY = { active: 0, wall: 0, tools: 0, first: null, carried: false, sessions: [], places: [], background: [] };
+const job = (key, state) => ({ key, name: `Job ${key}`, state, task: "Edit: a.js", age: 5, subs: 0, waiting_for: state === "waiting" ? "question" : null });
+const COMMAND = "python3 '/w/my pal/server.py'";
+let up = "yes", people = [job("a", "working")], auto = false, day = "ok", progress = { reading: null, step: null }, posted = 0, install = null;
+let update = { mode: "manual", current: "v1.0.0", latest: "v1.1.0", available: true, note: null, step: null, failed: null };
+const reply = (d, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => d });
+window.fetch = async (url, o) => {
+  const u = String(url);
+  if (up === "no") throw new TypeError("Failed to fetch");
+  if (up === "slow") throw new DOMException("timed out", "TimeoutError");
+  if (u === "/update") { posted++; return reply(await new Promise(yes => { install = yes; })); }
+  if (u.startsWith("/api/progress")) return reply(progress);
+  if (u.startsWith("/api/today")) return day === "never" ? new Promise(() => {}) : day === "broken" ? reply({}, false) : reply(DAY);
+  if (u.startsWith("/api/status")) return up === "broken" ? reply({}, false) : reply({ people, closed: [], conflicts: [], start: { auto, command: COMMAND }, update });
+  return reply({});
+};
+let took = "", mayCopy = true;
+Object.defineProperty(navigator, "clipboard", { value: { writeText: async t => { if (!mayCopy) throw new Error("no"); took = t; } } });
+</script>
+<script src="../web/lang.js"></script>
+<script src="../web/bodies.js"></script>
+<script src="../web/tiny-pal.js"></script>
+<script>
+const bad = [], out = document.getElementById("out"), wait = ms => new Promise(r => setTimeout(r, ms));
+const says = () => live.querySelector(".bubble .txt")?.textContent || "", button = () => live.querySelector(".bubble button"), bar = () => document.querySelector("[data-update]").textContent.trim();
+const same = (what, got, want) => { if (want instanceof RegExp ? !want.test(got) : got !== want) bad.push(`${what}: "${got}", want ${want}`); };
+const misses = async n => { for (let i = 0; i < n; i++) { missAt = 0; await poll(); } }; // n polls without waiting for them
+const heard = async () => { up = "yes"; await poll(); };
+let heardEvents = 0;
+window.onLiveView = () => heardEvents++;
+(async () => {
+  await wait(7000); same("a job at work", says(), /Job a/);
+
+  // one miss says nothing and clears nothing
+  up = "no"; heardEvents = 0; await misses(1);
+  same("one miss", says(), /Job a/); same("the bar after one miss", bar(), /New version/); same("lights stay", orbs.filter(o => o.win === live).length, 1);
+  await misses(1); same("two misses", says(), /Reconnecting/); same("the picture is old", bar(), /^As of \d\d:\d\d$/); same("no button yet", button(), null);
+  same("silence is not news about the jobs", heardEvents, 0);
+  await misses(6); same("still away", says(), /cut off/); same("copy", button()?.textContent, "Copy command");
+  button().click(); await wait(50); same("the command", took, COMMAND); same("what to do with it", says(), /Paste it in Terminal/); same("once more", button()?.textContent, "Copy again");
+  await misses(15); same("the command did not help", says(), /Claude can take a look/); button().click(); await wait(50); same("asks before changing", took, /what you would change first/); same("names the command", took.includes(COMMAND), true);
+  await heard(); same("back", says(), /Job a/); same("the bar is back", bar(), /New version/);
+  up = "no"; mayCopy = false; await misses(8); button().click(); await wait(50); same("no clipboard: read it here", says(), `Open Terminal and run ${COMMAND}`); mayCopy = true; await heard();
+
+  // macOS starts it again: nothing to do
+  auto = true; await heard(); up = "no"; await misses(14); same("by itself", says(), /Reconnecting/); same("no button", button(), null);
+  await misses(1); same("it did not", says(), /Claude can take a look/); button().click(); await wait(50); same("the log", took, /tiny-pal\.log/); auto = false; await heard();
+
+  // slow is not gone; logs that cannot be read are neither
+  up = "slow"; await misses(20); same("slow", says(), /slow to answer/); same("no second server", button(), null);
+  up = "no"; await misses(1); same("then gone: counted anew", says(), /Reconnecting/); await heard();
+  up = "broken"; await misses(1); same("one unread", says(), /Job a/); await misses(1); same("unread", says(), /Can't read the jobs yet/); await misses(14); same("still unread", says(), /still can't read/); await heard();
+
+  // today's logs
+  today = null; day = "never"; progress = { reading: { read: 3, of: 12 }, step: null }; askingToday = false; pollPace();
+  await wait(200); same("a short wait shows nothing", says(), /Job a/);
+  await wait(1200); same("reading", says(), "Read 3 of today's 12 log files"); // no panels here, so the character counts
+  people = [job("b", "waiting")]; await poll(); same("a waiting job first", says(), /Job b/); people = [job("a", "working")]; await poll();
+  same("then the reading", says(), /^Read 3/);
+  askingToday = false; day = "broken"; await pollPace(); await pollPace(); same("not for ever", says(), /Job a/); same("said in the panel", readingDay?.failed, true);
+  day = "ok"; await pollPace(); same("read after all", readingDay, null); same("numbers", today, /object/);
+
+  // an update from another page, then one from here
+  update = { ...update, step: "check" }; progress = { reading: null, step: "check" }; await poll();
+  same("another page's update", says(), /Updating to v1\.1\.0/); same("its step", bar(), "Checking the signature 2/3"); same("one at a time", (runUpdate("v1.1.0"), posted), 0);
+  update = { ...update, step: null, failed: { why: "fetch", what: "fatal: unable to access" } }; progress = { reading: null, step: null }; await poll();
+  same("it failed", bar(), "Couldn't download it yet. v1.0.0 keeps workingTry again"); same("back to the jobs", says(), /Job a/);
+  update = { ...update, failed: { why: "signature" } }; await poll(); same("a warning, no second try", bar(), /^Not installed: can't confirm.*keeps working$/);
+  update = { ...update, failed: null }; await poll();
+  document.querySelector("[data-update] button").click(); await wait(50); same("pressed", posted, 1); same("first step", bar(), "Downloading 1/3");
+  await poll(); same("a status from before does not end it", bar(), "Downloading 1/3");
+  install({ ok: true }); await wait(20); same("restarting", bar(), "Restarting 3/3");
+  up = "no"; await misses(1); same("the restart is no failure", says(), /Restarting/); await misses(4); same("takes a while", says(), /Starting again/);
+  await misses(4); same("did not start", says(), /Start me again/); same("bar", bar(), "Installed, waiting to start"); same("command", button()?.textContent, "Copy command");
+  await heard(); same("came back with the old one", bar(), /New version/);
+})().catch(e => bad.push(String(e.stack || e))).finally(() => { out.textContent = (bad.join("\n") || "AWAY-OK") + "\nEND"; });
+</script>
+</body>
+</html>

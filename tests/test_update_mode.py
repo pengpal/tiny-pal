@@ -79,7 +79,7 @@ class UpdateMode(Case):
         def check():
             updater.state.update(latest="v9.0.0", available=True, note=None)
             asked.set()
-        updater.check, updater.apply, updater.FIRST = check, lambda tag: installed.set(), 3600
+        updater.check, updater.apply, updater.FIRST = check, lambda tag, wait=0: installed.set(), 3600
         updater._wake = threading.Event()
         updater.start("off")
         updater.set_mode("manual")

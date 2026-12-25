@@ -24,7 +24,7 @@ const QA = (() => {
       });
       conflicts = st.conflicts || [];
     }
-    let day = typeof today !== "undefined" && today ? today : await getJSON("/api/today").catch(() => null);
+    let day = typeof today !== "undefined" && today ? today : typeof readingDay !== "undefined" && readingDay ? null : await getJSON("/api/today").catch(() => null);
     if (typeof today !== "undefined" && !today) today = day; // moodOf reads it
     const mood = window.tinyPalMood || (typeof moodOf === "function" ? moodOf(jobs, conflicts || []) : null);
     return { jobs, conflicts: conflicts || [], today: day, mood, pace: typeof livePace !== "undefined" ? livePace : null };
@@ -114,7 +114,7 @@ const QA = (() => {
     // ---- today ----
     { cat: "today", q: tr("วันนี้ทำไปเท่าไร", "How much got done today?"), pri: () => 4,
       a: c => {
-        const d = c.today; if (!d) return [tr("ตอนนี้ดึงข้อมูลวันนี้ไม่ได้ อีกสักครู่ลองใหม่", "I can't get today's numbers right now. Try again in a moment"), "stuck"];
+        const d = c.today; if (!d) return typeof readingDay !== "undefined" && readingDay && !readingDay.failed ? [tr("กำลังอ่าน log ของวันนี้อยู่ อีกสักครู่ถามใหม่นะ", "I'm still reading today's logs. Ask me again in a moment"), "work"] : [tr("ตอนนี้ดึงข้อมูลวันนี้ไม่ได้ อีกสักครู่ลองใหม่", "I can't get today's numbers right now. Try again in a moment"), "stuck"];
         if (!d.sessions?.length) return NONE_TODAY;
         return [tr(`วันนี้ AI ทำงาน ${mins(d.wall ?? d.active)} ${d.carried ? "ต่อจากเมื่อคืน" : `ตั้งแต่ ${d.first}`} มี ${d.sessions.length} งาน ใช้เครื่องมือ ${d.tools} ครั้ง ชั่วโมงที่ผ่านมาเสร็จ ${d.done_hour || 0} รอบ`, `AI has worked ${mins(d.wall ?? d.active)} today, ${d.carried ? "going on from last night" : `since ${d.first}`}. ${nOf(d.sessions.length, "job")}, ${nOf(d.tools, "tool call")}, ${nOf(d.done_hour || 0, "request")} finished in the past hour`), "done"];
       } },

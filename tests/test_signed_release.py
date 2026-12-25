@@ -28,6 +28,7 @@ class SignedRelease(Case):
         self.git("checkout", "-q", "v1.0.0", cwd=self.here)
         self.new = self.commit("two")
         updater.ROOT, updater.SIGNERS = self.here, self.here / "release-signers"
+        updater.state = dict(updater.state, step=None, failed=None)
         self.restarts = []
         updater.restart = lambda: None
         real = updater.threading
@@ -92,7 +93,39 @@ class SignedRelease(Case):
         self.sign("v1.1.0")
         self.assertIsNone(updater.apply("v1.1.0"))
         self.restarts.clear()
+        updater.state["step"] = None  # as after the restart
         self.refused("v1.0.0", "none")
+
+    def test_one_at_a_time(self):
+        self.sign("v1.1.0")
+        steps, real = [], updater._git
+
+        def git(*a):
+            steps.append(updater.state["step"])
+            if len(steps) == 1:
+                self.assertEqual(updater.apply("v1.1.0")["why"], "busy", "another page pressed it too")
+                self.assertEqual(updater.state["step"], "download", "and the first goes on")
+            return real(*a)
+        updater._git = git
+        self.assertIsNone(updater.apply("v1.1.0"))
+        self.assertEqual(list(dict.fromkeys(steps)), ["download", "check"])
+        self.assertEqual((updater.state["step"], self.restarts), ("restart", [1]))
+        self.assertEqual(updater.apply("v1.1.0")["why"], "busy", "the restart is on its way")
+
+    def test_failure_is_kept_for_the_page(self):
+        self.refused("v1.3.0")
+        self.assertEqual((updater.public()["failed"]["why"], updater.public()["step"]), ("signature", None))
+        self.sign("v1.1.0")
+        self.assertIsNone(updater.apply("v1.1.0"), "a new try is allowed")
+        self.assertIsNone(updater.public()["failed"])
+
+    def test_restart_that_fails(self):
+        def broken():
+            raise OSError("no python3")
+        updater.restart = broken
+        updater.state["step"] = "restart"
+        updater._restart()
+        self.assertEqual((updater.state["step"], updater.state["failed"]["why"]), (None, "restart"))
 
     def test_no_key_file(self):
         self.sign("v1.1.0")

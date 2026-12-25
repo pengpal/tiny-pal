@@ -13,6 +13,7 @@ import io
 import json
 import os
 import re
+import shlex
 import sqlite3
 import subprocess
 import sys
@@ -80,6 +81,7 @@ def status_json():
                        "keys": c["keys"], "names": c["names"]} for c in clashes],
         "config_problems": agent_log.CONFIG_PROBLEMS,  # settings in config.json that could not be used
         "away": presence.summary(),  # what the jobs did while nobody was at the machine, just after someone is back
+        "start": START,  # how this server comes back when it stops
         "update": update_now(),  # newer GitHub release, if any (updater.py)
     }
 
@@ -107,6 +109,22 @@ def today_json():
                       "spans": [[hm(a), hm(b)] for a, b in r["spans"]]}  # stretches of work, gaps over 5 min split them
                      for r in t["sessions"]],
     }
+
+
+def start_again():
+    """for the page to say when the server is gone: macOS starts it again by itself, or the command a person runs. The command
+    names the folder, and with it often the person: only in answers another site cannot read, never in /pal.js"""
+    me = str(Path(__file__).resolve())
+    return {"auto": os.environ.get("TINY_PAL_LAUNCHD") == "1",
+            "command": f'python "{me}"' if os.name == "nt" else f"python3 {shlex.quote(me)}"}
+
+
+START = start_again()
+
+
+def progress_json():
+    """how far a wait is, answered at once: today's logs being read for the first time, and an update being installed"""
+    return {"reading": agent_log.reading, "step": updater.state["step"]}
 
 
 # ---------- diary: one short entry per day, written by the page from these numbers ----------
@@ -282,7 +300,7 @@ def may_tell(event, page):
 
 # the diary, the morning brief and the evening note come back in a later release: off, its page and data do not exist
 DIARY_ON = False
-API = {"/api/status": status_json, "/api/today": today_json}
+API = {"/api/status": status_json, "/api/today": today_json, "/api/progress": progress_json}
 PAGES = {"/": "index.html", "/guide": "guide.html", "/characters": "characters.html", **({"/diary": "diary.html"} if DIARY_ON else {})}
 # file names, and addresses from before the first release that may still be bookmarked
 MOVED = {**{f"/{name}": path for path, name in PAGES.items()}, "/full.html": "/", "/hologram.html": "/"}
@@ -409,6 +427,11 @@ class Handler(SimpleHTTPRequestHandler):
             return False
         self.sent = self.rfile.read(min(length, 4096))
         if (self.headers.get("Host") or HOST).rsplit(":", 1)[0].lower() not in HOSTS:
+            self.send_error(403)
+            return False
+        # a page on another site may load a script or a picture from here, and /pal.js says which character and settings are
+        # in use. Browsers name such a request; following a link here is fine
+        if self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site") and self.headers.get("Sec-Fetch-Mode") != "navigate":
             self.send_error(403)
             return False
         return True

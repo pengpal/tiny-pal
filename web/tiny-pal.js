@@ -722,7 +722,7 @@ function pickLead(list, now = Date.now(), held = false) {
 let back = null;
 const backNow = () => back && Date.now() < back.until ? back : null;
 window.tinyPalGreets = () => !!backNow();
-window.tinyPalCanWelcome = () => !!lastCity && !window.tinyPalMeeting && !backNow() && !live.classList.contains("aside")
+window.tinyPalCanWelcome = () => !!lastCity && !missed && !live._busy && !window.tinyPalMeeting && !backNow() && !live.classList.contains("aside")
   && !(+(live.dataset.hold || 0) > Date.now()) && !live.querySelector(".card.pop, .bubble .txt[data-orig]");
 window.tinyPalWelcome = (say, ms, face = "", glad = false) => { // face: the mood to show with it, whatever the mood of the day is; glad: also while jobs are worked on
   if (!window.tinyPalCanWelcome()) return false;
@@ -810,7 +810,10 @@ function liveView(people, conflicts = []) {
 function paintLive(v) {
   if (window.tinyPalMeeting) return; // the jobs wait until a character is chosen (meet.js)
   liveDetail = new Map(v.sessions.map(o => [o.key, o]));
-  window.onLiveView?.(v); // voice.js listens for events (waiting, done, stuck)
+  if (!missed) window.onLiveView?.(v); // voice.js listens for events (waiting, done, stuck); what is drawn while the server is away is no news
+  const busy = busyNow(v);
+  if (busy) { paintBusy(busy, v); return; }
+  if (live._busy) { live._busy = null; live._scan = undefined; lastSig = ""; } // the wait is over: back to the jobs
   const lead = v.sessions.find(o => o.key === v.leadKey);
   v.scanning = v.state === "work" && lead && lead.st === "working" && READING.test(lead.task || "") && !backNow();
   if (v.scanning !== live._scan) lastSig = ""; // scan started or stopped: repaint so the bubble and HUD reset
@@ -847,6 +850,122 @@ function paintLive(v) {
   if (openKey && liveDetail.has(openKey)) openCard(live, liveDetail.get(openKey), true);
 }
 
+// ---- a wait takes the place of the jobs: today's logs being read, an update, a server that does not answer ----
+// It says how far it is and never guesses. One wait: { key, say, look: the state it is drawn in, parts and at: the arc on the
+// pedestal, screen and tool: words on the projected screen, button and copy: a text to take along }
+let readingDay = null; // today's first numbers are on their way: { read, of } logs, or { failed: true }
+let updating = null;   // an install under way, from any page or by itself: { tag, step, mine: pressed here, asking: no answer yet }
+let missed = 0, missWhy = "", missAt = 0; // polls in a row without an answer, and why: "off", "slow" or "unread"
+let heardAt = null, startInfo = null; // the last answer, and how the server comes back when it stops (server.py start_again)
+let copied = null; // the text a person took along: { key, ok, at: missed at that moment }
+// counted in polls (4 seconds each), not by the clock: a laptop that wakes up has not waited
+const SAY_AFTER = 2, BY_HAND_AFTER = 8, BY_ITSELF_AFTER = 15;
+const STEPS = ["download", "check", "restart"];
+const stepName = i => [tr("ดาวน์โหลด", "Downloading"), tr("ตรวจลายเซ็น", "Checking the signature"), tr("เปิดใหม่", "Restarting")][i];
+const stepNow = () => Math.max(0, STEPS.indexOf(updating?.step));
+
+function busyNow(v) {
+  if (missed && (updating || missed >= SAY_AFTER)) return awayNow();
+  if (updating) return { key: "update", look: "work", parts: 3, at: (stepNow() + .5) / 3, screen: updating.tag, tool: "NEW",
+    say: stepNow() === 2 ? tr("กำลังเปิดตัวเองใหม่ เดี๋ยวกลับมา", "Restarting, back in a moment") : tr(`กำลังอัปเดตเป็น ${updating.tag} รอแป๊บนะ`, `Updating to ${updating.tag}, one moment`) };
+  // a job that needs a person comes before the reading: the panel shows how far that is
+  if (!readingDay || readingDay.failed || v.state === "wait" || v.state === "trouble" || backNow()) return null;
+  const { read, of } = readingDay, alone = of && (document.documentElement.classList.contains("calm") || window.tinyPalFloating || !document.getElementById("ring"));
+  return { key: "logs", look: "work", parts: 1, at: of ? Math.min(1, read / of) : 0, tool: "LOG",
+    say: alone ? tr(`อ่าน log ของวันนี้แล้ว ${read} จาก ${of} ไฟล์`, `Read ${read} of today's ${of} log files`) : tr("กำลังอ่าน log ของวันนี้", "Reading today's logs") };
+}
+function awayNow() {
+  const wait = say => ({ key: "away", look: "sleep", parts: 1, at: 0, say });
+  if (missWhy === "slow") return wait(tr("server ตอบช้า รอแป๊บนะ", "The server is slow to answer, one moment")); // still running: a second one could not start beside it
+  if (missWhy === "unread") return missed < BY_ITSELF_AFTER ? wait(tr("ยังอ่านข้อมูลงานไม่ได้ กำลังลองใหม่", "Can't read the jobs yet, trying again")) : askClaude();
+  if (updating && missed < SAY_AFTER + 1) return { key: "update", look: "work", parts: 3, at: 2.5 / 3, screen: updating.tag, tool: "NEW", say: tr("กำลังเปิดตัวเองใหม่ เดี๋ยวกลับมา", "Restarting, back in a moment") };
+  if (missed < (startInfo?.auto ? BY_ITSELF_AFTER : BY_HAND_AFTER)) return wait(updating ? tr("กำลังเปิดใหม่ให้ รอแป๊บนะ", "Starting again, one moment") : tr("กำลังต่อกับ server ใหม่ รอแป๊บนะ", "Reconnecting to the server, one moment"));
+  if (startInfo?.auto || (copied?.key === "command" && missed - copied.at >= BY_ITSELF_AFTER) || copied?.key === "claude") return askClaude();
+  const copy = startInfo?.command || "python3 server.py", took = copied?.key === "command" && copied;
+  return { key: "command", look: "wait", parts: 1, at: 0, copy, button: took ? took.ok ? tr("คัดลอกอีกครั้ง", "Copy again") : "" : tr("คัดลอกคำสั่ง", "Copy command"),
+    say: took ? took.ok ? tr("คัดลอกแล้ว วางใน Terminal แล้วกด Enter", "Copied. Paste it in Terminal and press Enter") : tr(`เปิด Terminal แล้วรัน ${copy}`, `Open Terminal and run ${copy}`)
+      : updating ? tr("ลงรุ่นใหม่แล้ว เปิดเราอีกครั้งก็ใช้ได้เลย", "The new version is in. Start me again to use it")
+      : tr("ตอนนี้เราหลุดอยู่ เตือนให้ไม่ได้ แต่ไม่กระทบงาน Claude", "I'm cut off and can't alert you. Claude's jobs are not affected") };
+}
+// it did not come back: a message for Claude Code, which everyone here has. Asked to say what it would change first, because
+// files edited here make the next update skip
+function askClaude() {
+  const first = tr("แล้วบอกก่อนว่าจะแก้อะไร", "and tell me what you would change first"), log = "~/Library/Logs/tiny-pal.log", cmd = startInfo?.command || "python3 server.py";
+  const copy = missWhy === "unread" ? tr(`tiny-pal อ่านข้อมูลงานไม่ได้ ช่วยดูสาเหตุ${startInfo?.auto ? `ใน ${log}` : `จาก error ของ ${cmd}`} ${first}`, `tiny-pal can't read my jobs. Please find out why ${startInfo?.auto ? `in ${log}` : `from the errors of ${cmd}`}, ${first}`)
+    : startInfo?.auto ? tr(`tiny-pal เปิดไม่ขึ้น ช่วยดูสาเหตุใน ${log} ${first}`, `tiny-pal does not start. Please find out why in ${log}, ${first}`)
+    : tr(`tiny-pal เปิดไม่ขึ้น ช่วยรัน ${cmd} ดูว่าติดอะไร ${first}`, `tiny-pal does not start. Please run ${cmd} to find out why, ${first}`);
+  const took = copied?.key === "claude" && copied;
+  return { key: "claude", look: "trouble", parts: 1, at: 0, copy, button: took ? took.ok ? tr("คัดลอกอีกครั้ง", "Copy again") : "" : tr("คัดลอกข้อความ", "Copy message"),
+    say: took ? took.ok ? tr("คัดลอกแล้ว วางในแชทของ Claude Code ได้เลย", "Copied. Paste it into a Claude Code chat") : copy
+      : missWhy === "unread" ? tr("ยังอ่านข้อมูลงานไม่ได้ ให้ Claude ช่วยดูได้", "I still can't read the jobs. Claude can take a look")
+      : tr("เรายังเปิดไม่ขึ้น ให้ Claude ช่วยดูได้", "I still can't start. Claude can take a look") };
+}
+async function takeCopy() {
+  const b = live._busy;
+  if (!b?.copy) return;
+  let ok = true;
+  try { await live.ownerDocument.defaultView.navigator.clipboard.writeText(b.copy); } catch { ok = false; }
+  copied = { key: b.key, ok, at: copied?.key === b.key ? copied.at : missed };
+  repaint();
+}
+function paintBusy(b, v) {
+  const was = live._busy, same = was && was.key === b.key && was.look === b.look && was.button === b.button && was.parts === b.parts;
+  if (!same) {
+    if (b.key === "logs" && +(live.dataset.hold || 0) > Date.now()) return; // the greeting first
+    const openKey = live.querySelector(".card.pop")?.dataset.key;
+    for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].win === live) orbs.splice(i, 1);
+    delete live.dataset.hold;
+    live.className = `win s-${b.look} no-rate`; // the calls a minute are not known now
+    Object.assign(live.dataset, { state: b.look, mood: "", sessions: "[]", lead: "", say: b.say });
+    live.innerHTML = `<div class="bubble"><span class="txt">${esc(b.say)}</span>${b.button ? `<button type="button" data-copy>${esc(b.button)}</button>` : ""}</div>
+      <div class="stage"><div class="body"></div></div><div class="hud"></div><div class="edge"></div>`;
+    setup(live, 90);
+    paintSide(live, v.sessions);
+    if (b.look === "work") setScan(live, true, "Read: ", "");
+    const pad = live.querySelector(".pad"), sweep = pad.querySelector(".sweep");
+    for (let i = 0; i < b.parts; i++) {
+      const e = document.createElementNS(NS, "ellipse");
+      for (const [k, x] of Object.entries({ class: "arc", cx: 0, cy: 70, rx: 59, ry: 11.4, fill: "none", stroke: "#00E5FF", "stroke-width": 5, pathLength: 100, filter: "url(#pglow90)" })) e.setAttribute(k, x);
+      pad.insertBefore(e, sweep);
+    }
+    sweep.remove(); // a light running round the same ring would read as progress
+    if (openKey && liveDetail.has(openKey)) openCard(live, liveDetail.get(openKey), true);
+  }
+  live._busy = b; lastSig = "";
+  const txt = live.querySelector(".bubble .txt");
+  live.dataset.say = b.say;
+  if (txt && txt.textContent !== b.say && !txt.dataset.orig && !live.classList.contains("aside")) txt.textContent = b.say;
+  live.querySelectorAll(".scantext").forEach(t => t.textContent = b.screen || "");
+  live.querySelectorAll(".scantool").forEach(t => t.textContent = b.tool || "");
+  const each = 100 / b.parts;
+  live.querySelectorAll(".pad .arc").forEach((e, i) => {
+    const full = Math.max(0, Math.min(1, b.at * b.parts - i)), len = b.parts > 1 ? full > 0 ? each - 3 : 0 : each * full;
+    e.setAttribute("stroke-dasharray", `${len} ${100 - len}`); e.setAttribute("stroke-dashoffset", -i * each);
+    e.style.visibility = len ? "" : "hidden";
+    e.classList.toggle("at", b.parts > 1 && full > 0 && full < 1);
+  });
+}
+const repaint = () => { if (live) paintLive(lastCity ? viewOf(lastCity) : liveView([])); };
+
+// how far it is, asked twice a second and only while something is under way
+let watching = false;
+async function watchProgress() {
+  if (watching) return;
+  watching = true;
+  while (updating || (readingDay && !readingDay.failed)) {
+    await new Promise(r => setTimeout(r, 500));
+    try {
+      const p = await (await fetch("/api/progress", { cache: "no-store", signal: AbortSignal.timeout?.(5000) })).json();
+      if (p.step && updating) updating.step = p.step;
+      else if (updating && !updating.asking) poll(); // done or stopped: the status says which
+      if (p.reading && readingDay && !readingDay.failed) { readingDay = { read: p.reading.read, of: p.reading.of }; }
+      paintBar(); repaint(); tellReading();
+    } catch { if (updating && !updating.asking) poll(); }
+  }
+  watching = false;
+}
+const tellReading = () => dispatchEvent(new CustomEvent("tinypal:reading", { detail: readingDay })); // index.html draws it in the panels
+
 const READING = /^(Read|Grep|Glob|WebFetch|WebSearch|LS)\b/;
 // "Read: menu.html" -> tool READ, target menu.html; shown on the projected screen and in the bubble
 function setScan(win, on, task, name) {
@@ -873,13 +992,24 @@ function setPace(win, p) {
   const t = win.querySelector(".pad .rate");
   if (t) t.textContent = `${p.rate} ${tr("ครั้ง/นาที", "calls/min")}`;
 }
+let dayFails = 0;
 let askingToday = false; // with many logs the first answer after a restart takes a while: one request at a time
 async function pollPace() {
   if (askingToday) return;
   askingToday = true;
+  // a short wait shows nothing, so nothing flickers
+  const slow = today || readingDay ? 0 : setTimeout(() => { readingDay = { read: 0, of: null }; repaint(); tellReading(); watchProgress(); }, 400);
   try {
-    const d = await (await fetch("/api/today", { cache: "no-store", signal: AbortSignal.timeout?.(180000) })).json();
-    today = d;
+    const r = await fetch("/api/today", { cache: "no-store", signal: AbortSignal.timeout?.(180000) });
+    if (r.ok === false) { // the logs could not be read: say so instead of "reading" for ever. It asks again on the next round
+      clearTimeout(slow);
+      if (!today && ++dayFails >= 2) { readingDay = { failed: true }; repaint(); tellReading(); }
+      return;
+    }
+    const d = await r.json();
+    today = d; dayFails = 0;
+    clearTimeout(slow);
+    if (readingDay) { readingDay = null; repaint(); tellReading(); }
     dispatchEvent(new CustomEvent("tinypal:today", { detail: d })); // pages that show today's numbers draw from this one fetch
     const moodLine = document.getElementById("mood"); // today's numbers just came in: give the mood line its real reason now, not on the next poll
     if (moodLine && liveDetail.size) { const m = moodOf([...liveDetail.values()], window.tinyPalConflicts || []); window.tinyPalMood = m; moodLine.innerHTML = `<b>${tr("อารมณ์ตอนนี้", "Mood right now")}: ${esc(m.name)}</b> ${esc(m.why)}`; }
@@ -891,13 +1021,16 @@ async function pollPace() {
     const rate = Math.max(0, Math.round((d.tools - n0) / span));
     livePace = { rate, pace: Math.min(4, .4 + rate / 12) };
     setPace(live, livePace);
-  } catch {} finally { askingToday = false; }
+  } catch { // no answer at all: poll() says what is wrong with the server
+    clearTimeout(slow);
+    if (readingDay && !readingDay.failed) { readingDay = null; repaint(); tellReading(); }
+  } finally { askingToday = false; }
 }
 
 let lastCity = null; // the latest answer, for turns between two polls
 const viewOf = city => ({ ...liveView(city.people || [], city.conflicts || []), closed: city.closed || [], conflicts: city.conflicts || [], away: city.away || null, update: city.update || null });
 function takeTurns() {
-  if (lastCity && turn.key && Date.now() >= turn.until) paintLive(viewOf(lastCity));
+  if (lastCity && !live._busy && turn.key && Date.now() >= turn.until) paintLive(viewOf(lastCity));
 }
 
 // tiny-pal was updated while this page was open: load the new files, so an old page never runs beside the new ones.
@@ -909,19 +1042,25 @@ function reloadIfStale(city) {
 }
 
 window.tinyPalPage = Math.random().toString(36).slice(2); // tells open pages apart, for pop-ups (voice.js)
-async function poll() {
-  let city, failed = false;
+let polling = null; // one at a time: a server that hangs must not collect requests
+function poll() { return polling ??= askStatus().finally(() => { polling = null; }); }
+function miss(why) {
+  if (missed && Date.now() - missAt < 3500) return; // asked again early: counts once
+  missed = why === missWhy ? missed + 1 : Math.min(missed, 1) + 1;
+  missWhy = why; missAt = Date.now();
+  if (why === "off" && updating && !updating.asking && updating.step !== "restart") updating = null; // it stopped before the restart: not part of the update
+  paintBar(); repaint(); // the last picture stays; a single miss says nothing
+}
+async function askStatus() {
+  let city, why = "off";
   try {
-    const r = await fetch(`/api/status?web=${window.tinyPalWeb || ""}${!document.hidden && document.hasFocus() ? `&looking=${window.tinyPalPage}` : ""}`, { cache: "no-store" }); // "web" tells the server this page knows how to stay up to date; "looking": a person sees this one, so no other page needs a pop-up
-    failed = !r.ok; // the server is there but could not read the logs
+    const r = await fetch(`/api/status?web=${window.tinyPalWeb || ""}${!document.hidden && document.hasFocus() ? `&looking=${window.tinyPalPage}` : ""}`, { cache: "no-store", signal: AbortSignal.timeout?.(12000) }); // "web" tells the server this page knows how to stay up to date; "looking": a person sees this one, so no other page needs a pop-up
+    why = "unread"; // the server is there but could not read the logs
+    if (r.ok === false) throw new Error(`status ${r.status}`);
     city = await r.json();
-  } catch {
-    lastCity = null;
-    const v = liveView([]);
-    paintLive({ ...v, sig: failed ? "unread" : "offline", html: v.html.replace(esc(restLine(palVoice())), failed ? tr("อ่านข้อมูลงานไม่ได้ เปิด server ใหม่ ถ้ายังเป็นอยู่แจ้งที่ Issues", "Can't read the jobs. Restart the server. If it keeps happening, tell us in Issues")
-      : tr("ต่อ server ไม่ได้ รัน python3 server.py ก่อน", "Can't reach the server. Run python3 server.py first")) });
-    return;
-  }
+  } catch (e) { miss(e?.name === "TimeoutError" ? "slow" : why); return; }
+  missed = 0; missWhy = ""; copied = null;
+  heardAt = new Date(); startInfo = city.start || startInfo;
   // the server answered: anything that fails from here is a drawing bug, not a lost server
   try {
     // waiting and what for come from Claude Code's own session files, the same for every app
@@ -930,6 +1069,7 @@ async function poll() {
     // conflicts: open jobs that edited the same file within 30 minutes (server.py finds them)
     window.tinyPalConflicts = city.conflicts || [];
     window.tinyPalConfig = city.config_problems || []; // settings the server could not use; index.html lists them
+    if (followUpdate(city.update)) return;
     showUpdate(city.update);
     if (reloadIfStale(city)) return;
     window.tinyPalBodies?.sync(city.pal); // the character, name or "met" may have changed in another browser
@@ -939,7 +1079,7 @@ async function poll() {
   } catch (e) {
     console.error("tiny-pal: drawing failed", e);
     const txt = live?.querySelector(".bubble .txt");
-    if (txt) txt.textContent = `${tr("แสดงผลไม่ได้", "Can't show this")} (${e?.name || "Error"}: ${String(e?.message || e).slice(0, 80)}) ${tr("ลองรีเฟรชหน้า", "Reload the page")}`;
+    if (txt) { txt.textContent = tr("หน้านี้แสดงผลสะดุด ลองรีเฟรชหน้า", "This page got stuck. Try reloading it"); txt.title = `${e?.name || "Error"}: ${String(e?.message || e).slice(0, 200)}`; }
   }
 }
 // ---- newer release on GitHub (server.py checks once an hour; config "update") ----
@@ -947,25 +1087,46 @@ async function poll() {
 const BY_HAND = () => tr(" ดูวิธีอัปเดตเองใน README", ". See \"update by hand\" in the README");
 const UPDATE_WHY = {
   "no-clone": () => tr("ติดตั้งแบบไม่ได้ใช้ git clone อัปเดตเองไม่ได้", "Not installed with git clone, so it can't update itself"),
-  "no-git": w => tr("เรียก git ไม่ได้", "Can't run git") + (w ? ` (${w})` : "") + BY_HAND(),
+  "no-git": () => tr("เรียก git ไม่ได้", "Can't run git") + BY_HAND(),
   branch: w => tr(`เครื่องนี้อยู่บน branch ${w} ข้ามการอัปเดต`, `Skipped: this copy is on branch ${w}`),
   edits: () => tr("มีไฟล์ที่แก้ค้างในเครื่อง ข้ามการอัปเดตเพื่อไม่ทับงาน", "Skipped, so files edited here are not overwritten"),
   check: w => tr(`เช็กรุ่นใหม่ไม่ได้ (${w}) จะลองใหม่เองใน 1 ชั่วโมง`, `Can't check for a new version (${w}). It tries again in an hour`),
   tag: () => tr("รุ่นไม่ถูกต้อง", "Not a valid version"),
-  fetch: w => tr("ดึงรุ่นใหม่ไม่ได้", "Can't download the new version") + (w ? ` (${w})` : "") + BY_HAND(),
-  checkout: w => tr("เปลี่ยนรุ่นไม่ได้", "Can't switch to the new version") + (w ? ` (${w})` : "") + BY_HAND(),
+  fetch: () => tr("ยังดาวน์โหลดไม่ได้", "Couldn't download it yet"),
+  checkout: () => tr("เปลี่ยนรุ่นไม่ได้", "Can't switch to the new version") + BY_HAND(),
+  restart: () => tr("ลงรุ่นใหม่แล้ว แต่เปิดใหม่เองไม่ได้ ปิดแล้วเปิด server อีกครั้ง", "The new version is in, but it couldn't restart by itself. Stop the server and start it again"),
   signature: () => tr("ไม่ได้ติดตั้ง เพราะยืนยันไม่ได้ว่ารุ่นนี้มาจากผู้ทำ tiny-pal จริง", "Not installed: can't confirm this version comes from the makers of tiny-pal"),
   "old-git": w => tr(`ตรวจลายเซ็นของรุ่นใหม่ไม่ได้ อัปเดต git เป็น 2.34 ขึ้นไปก่อน${w ? ` (ตอนนี้ ${w})` : ""}`, `Can't check the new version's signature. Update git to 2.34 or newer first${w ? ` (now ${w})` : ""}`),
   "no-ssh": () => tr("ตรวจลายเซ็นของรุ่นใหม่ไม่ได้ ต้องติดตั้ง OpenSSH (ssh-keygen) ก่อน", "Can't check the new version's signature. Install OpenSSH (ssh-keygen) first"),
   none: () => tr("ไม่มีรุ่นใหม่ให้อัปเดต", "There is no new version"),
 };
 const updateWhy = n => UPDATE_WHY[n?.why]?.(n.what || "") || tr("อัปเดตไม่สำเร็จ", "The update failed") + BY_HAND();
-let updateBox = null, updating = false;
+const TRY_AGAIN = ["fetch", "checkout", "no-git"]; // a new try can help. Not with a signature that does not fit: that is a warning
+let updateBox = null, lastUpdate = null;
 function showUpdate(u) {
   window.onPalUpdate?.(u); // the settings (voice.js)
-  if (updating) return;
-  const on = u && u.available && u.latest;
-  if (!on) { updateBox?.remove(); updateBox = null; return; }
+  lastUpdate = u;
+  paintBar();
+}
+function paintBar() { // the bar at the top: an old picture, an install under way, or a new version
+  const u = lastUpdate, cut = missed >= SAY_AFTER && heardAt, failed = !u?.note && u?.failed;
+  let html = "", noted = false;
+  if (updating) {
+    const at = stepNow(), left = cut && missed >= BY_HAND_AFTER;
+    html = left ? `<span>${tr("ลงรุ่นใหม่แล้ว รอเปิดใหม่", "Installed, waiting to start")}</span>`
+      : `<span class="steps" aria-hidden="true">${STEPS.map((_, i) => `<i class="${i < at ? "ok" : i === at ? "at" : ""}"></i>`).join("")}</span><span>${stepName(at)} ${at + 1}/3</span>`;
+  } else if (cut) {
+    const at = heardAt.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false });
+    html = `<span>${tr(`ข้อมูลเมื่อ ${at}`, `As of ${at}`)}</span>`;
+  } else if (u && u.available && u.latest) {
+    noted = !!failed;
+    const keeps = failed && failed.why !== "restart" && u.current ? tr(` ${u.current} ยังใช้ได้ตามปกติ`, `. ${u.current} keeps working`) : "";
+    html = failed ? `<span title="${esc(failed.what || "")}">${esc(updateWhy(failed) + keeps)}</span>${TRY_AGAIN.includes(failed.why) ? `<button type="button">${tr("ลองใหม่", "Try again")}</button>` : ""}`
+      : `<span>${tr("มีรุ่นใหม่", "New version")} <b>${esc(u.latest)}</b>${u.current ? ` <small>${tr("ตอนนี้", "now")} ${esc(u.current)}</small>` : ""}</span>`
+        + (u.note ? `<small class="why" title="${esc(u.note.what || "")}">${esc(updateWhy(u.note))}</small>` : `<button type="button">${tr("อัปเดต", "Update")}</button>`)
+        + (u.url ? `<a href="${esc(u.url)}" target="_blank" rel="noopener">${tr("มีอะไรใหม่", "What's new")}</a>` : "");
+  }
+  if (!html) { updateBox?.remove(); updateBox = null; return; }
   if (!updateBox) {
     // a page can mark a slot with data-update (index.html: the top bar); otherwise a chip in the corner
     const slot = document.querySelector("[data-update]");
@@ -974,28 +1135,35 @@ function showUpdate(u) {
     updateBox.setAttribute("role", "status");
     (slot || document.body).append(updateBox);
   }
-  const sig = JSON.stringify([u.latest, u.note]);
-  if (updateBox.dataset.sig === sig) return;
-  updateBox.dataset.sig = sig;
-  updateBox.innerHTML = `<span>${tr("มีรุ่นใหม่", "New version")} <b>${esc(u.latest)}</b>${u.current ? ` <small>${tr("ตอนนี้", "now")} ${esc(u.current)}</small>` : ""}</span>`
-    + (u.note ? `<small class="why">${esc(updateWhy(u.note))}</small>` : `<button type="button">${tr("อัปเดต", "Update")}</button>`)
-    + (u.url ? `<a href="${esc(u.url)}" target="_blank" rel="noopener">${tr("มีอะไรใหม่", "What's new")}</a>` : "");
-  updateBox.querySelector("button")?.addEventListener("click", () => runUpdate(u.latest));
+  if (updateBox._html === html) return;
+  updateBox._html = html;
+  updateBox.innerHTML = html;
+  updateBox.classList.toggle("noted", noted);
+  updateBox.querySelector("button")?.addEventListener("click", () => runUpdate(lastUpdate.latest));
+}
+// what the server says about an install, also one that another page or the server itself began. True when this page loads again
+function followUpdate(u) {
+  if (!u) return false;
+  if (u.step) { updating ??= { tag: u.latest }; updating.step = u.step; watchProgress(); return false; }
+  if (!updating || updating.asking) return false;
+  const { tag, mine } = updating;
+  updating = null;
+  if (u.current !== tag || (window.tinyPalFloating && !mine)) return false; // floating: reloadIfStale waits until it is back
+  location.reload();
+  return true;
 }
 async function runUpdate(tag) {
-  const msg = t => { updateBox.innerHTML = `<span>${esc(t)}</span>`; };
-  updating = true;
-  msg(tr(`กำลังอัปเดตเป็น ${tag}…`, `Updating to ${tag}…`));
+  if (updating) return;
+  updating = { tag, step: "download", mine: true, asking: true };
+  const mine = updating;
+  paintBar(); repaint(); watchProgress();
   try {
     const r = await (await fetch("/update", { method: "POST", headers: { "Content-Type": "application/json", "X-Tiny-Pal": "1" }, body: JSON.stringify({ tag }) })).json();
-    if (!r.ok) { msg(updateWhy(r.error)); setTimeout(() => { updating = false; updateBox.dataset.sig = ""; }, 8000); return; }
-  } catch { msg(tr("ต่อ server ไม่ได้ รัน python3 server.py ก่อน", "Can't reach the server. Run python3 server.py first")); updating = false; return; }
-  // the server restarts on the new code: wait for it, then load the new pages
-  for (let i = 0; i < 30; i++) {
-    await new Promise(r => setTimeout(r, 1000));
-    try { const s = await (await fetch("/api/status", { cache: "no-store" })).json(); if (s.update?.current === tag) return location.reload(); } catch {}
-  }
-  msg(tr("เปิด server ใหม่ไม่ขึ้น ลองรัน python3 server.py เอง", "The server didn't start again. Try running python3 server.py"));
+    mine.asking = false;
+    if (r.ok) mine.step = "restart";
+    else if (r.error?.why !== "busy") { updating = null; lastUpdate = { ...lastUpdate, failed: r.error || {} }; } // busy: another page began it, so follow that one
+  } catch { updating = null; poll(); }
+  paintBar(); repaint();
 }
 
 // first paint after the page opens: the character introduces itself for 6 seconds
@@ -1036,7 +1204,7 @@ async function goTo(key, note) {
     if (!r.resume) { note(why); return; }
     try { await navigator.clipboard.writeText(r.resume); note(`${why} ${tr("คัดลอกคำสั่ง resume ให้แทนแล้ว", "The resume command is copied instead")}`); }
     catch { note(`${why} ${tr("ใช้คำสั่ง", "Run")} ${r.resume}`); }
-  } catch { note(tr("เปิดไม่ได้ ต้องเปิดหน้านี้ผ่าน server.py", "Can't open it. This page has to come from server.py")); }
+  } catch { note(tr("ตอนนี้ยังเปิดให้ไม่ได้ ลองใหม่อีกครั้ง", "Can't open it right now. Please try again")); }
 }
 
 function sayFor(win, text) {
@@ -1289,7 +1457,8 @@ function pet(win) {
 function wire(doc) {
 doc.addEventListener("click", e => {
   const btn = e.target.closest(".win .bubble button");
-  if (btn) goTo(btn.dataset.key, t => sayFor(btn.closest(".win"), t));
+  if (btn?.dataset.copy !== undefined) takeCopy();
+  else if (btn) goTo(btn.dataset.key, t => sayFor(btn.closest(".win"), t));
 });
 // Esc closes the job cards; an open chat or settings panel with the focus takes the key first (voice.js)
 doc.addEventListener("keydown", e => { if (e.key === "Escape") shutCards(doc); });

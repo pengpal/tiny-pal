@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Before today's numbers are in</title>
-<!-- A slow first answer: one request at a time, and the main page says it is reading instead of showing an empty day. Run by test_first_read.py. -->
+<!-- A slow first answer: one request at a time, and the main page keeps its words and hours without numbers instead of showing an empty day. Run by test_first_read.py. -->
 <link rel="stylesheet" href="../web/tiny-pal.css">
 </head>
 <body>
@@ -34,12 +34,17 @@ const same = (what, got, want) => { if (got !== want) bad.push(`${what}: ${got},
   const frame = document.createElement("iframe");
   frame.width = 1400; frame.height = 900; frame.src = "../web/index.html";
   document.body.append(frame); await new Promise(r => frame.onload = r); await wait(300);
-  const says = id => frame.contentDocument.getElementById(id).textContent.trim(), reading = /^(Reading today's logs…|กำลังอ่าน log ของวันนี้)$/;
-  for (const id of ["stats", "feed", "timeline"]) if (!reading.test(says(id))) bad.push(`${id} while reading: "${says(id)}"`);
+  const says = id => frame.contentDocument.getElementById(id).textContent.replace(/\s+/g, " ").trim(), tell = detail => frame.contentWindow.dispatchEvent(new CustomEvent("tinypal:reading", { detail }));
+  const is = (id, want) => { if (!want.test(says(id))) bad.push(`${id}: "${says(id)}", want ${want}`); };
+  is("stats", /^–(jobs|งาน)–(tool calls|ครั้งที่ใช้เครื่องมือ)–(projects|โปรเจค)$/); is("timeline", /^(All|รวม).*00:00.*24:00$/);
+  tell({ read: 12, of: 40 }); is("ring", /^12\/40 (files|ไฟล์)$/); is("readLine", /^(Reading today's logs|กำลังอ่าน log ของวันนี้)$/);
+  tell({ read: 0, of: 0 }); is("ring", /^–$/);
+  tell({ failed: true }); is("readLine", /^(Can't read today's logs yet|ยังอ่าน log ของวันนี้ไม่ได้)/); is("ring", /^–$/);
   frame.contentWindow.dispatchEvent(new CustomEvent("tinypal:today", { detail: DAY }));
   if (!/^(Nothing has happened yet today|วันนี้ยังไม่มีอะไรเกิดขึ้น)$/.test(says("feed"))) bad.push(`an empty day: "${says("feed")}"`);
   if (!/^(No jobs yet today|วันนี้ยังไม่มีงาน)$/.test(says("timeline"))) bad.push(`an empty timeline: "${says("timeline")}"`);
-  if (reading.test(says("stats"))) bad.push("the numbers still say reading");
+  is("stats", /^0/); if (/now-reading|reading-on/.test(frame.contentDocument.documentElement.className)) bad.push("still marked as reading");
+  tell({ read: 1, of: 2 }); is("ring", /^0\.0/); // a late word about the reading does not cover the numbers
 })().catch(e => bad.push(String(e.stack || e))).finally(() => { out.textContent = (bad.join("\n") || "READ-OK") + "\nEND"; });
 </script>
 </body>

@@ -452,7 +452,8 @@
       </dl>
       <p>เลือกได้ในปุ่มตั้งค่า ใต้ช่องนั้นบอกว่าใช้รุ่นไหนอยู่</p>
       <p>server ถาม GitHub ชั่วโมงละครั้ง ไม่มีข้อมูลจาก log ติดไป ก่อนติดตั้งจะตรวจลายเซ็นว่ามาจากผู้ทำ tiny-pal จริง ต้องมี git 2.34 ขึ้นไป</p>
-      <p>ถ้ามีไฟล์ที่แก้ค้างไว้ หรือโฟลเดอร์ไม่ได้อยู่บน branch main จะข้ามการอัปเดตและบอกเหตุผลบนป้าย</p></div>
+      <p>ถ้ามีไฟล์ที่แก้ค้างไว้ หรือโฟลเดอร์ไม่ได้อยู่บน branch main จะข้ามการอัปเดตและบอกเหตุผลบนป้าย</p>
+      <p>ระหว่างอัปเดต ป้ายบอกสามขั้น: ดาวน์โหลด ตรวจลายเซ็น เปิดใหม่ ถ้าดาวน์โหลดไม่ได้ รุ่นเดิมยังใช้ได้ตามปกติ และมีปุ่มให้ลองใหม่</p></div>
       <div lang="en"><dl class="t">
         <dt>When you click</dt><dd>The default</dd>
         <dt>Automatic</dt><dd>New versions are installed by themselves</dd>
@@ -460,7 +461,8 @@
       </dl>
       <p>Pick one in the settings. The version you are using is shown right below it.</p>
       <p>The server asks GitHub once an hour, with nothing from the logs. Before installing, it checks the signature to confirm the version comes from the makers of tiny-pal. This needs git 2.34 or newer.</p>
-      <p>If files were edited on this machine, or the folder is on a branch other than main, it skips the update and says why on the bar.</p></div>
+      <p>If files were edited on this machine, or the folder is on a branch other than main, it skips the update and says why on the bar.</p>
+      <p>During an update, the bar shows three steps: downloading, checking the signature, restarting. If the download doesn't work, your version keeps working and there is a button to try again.</p></div>
       </div>
     </details>
     <details id="config">
@@ -618,7 +620,7 @@
       <summary><b data-en="Limits">ข้อจำกัด</b><span data-en="Best on a computer, with the server running">ใช้บนคอมพิวเตอร์ดีที่สุด และต้องเปิด server ไว้</span></summary>
       <div class="in">
       <div lang="th"><dl class="t">
-        <dt>server</dt><dd>ต้องรัน <code>python3 server.py</code> ไว้ ปิดเครื่องแล้วต้องเปิดใหม่เอง ยกเว้น macOS ที่ติดตั้งด้วย <code>sh launchd/install.sh</code></dd>
+        <dt>server</dt><dd>ต้องรัน <code>python3 server.py</code> ไว้ ปิดเครื่องแล้วต้องเปิดใหม่เอง ยกเว้น macOS ที่ติดตั้งด้วย <code>sh launchd/install.sh</code> ถ้า server หยุดระหว่างเปิดหน้านี้ไว้ ตัวละครจะบอก และมีปุ่มคัดลอกคำสั่งเปิดให้</dd>
         <dt>macOS ถามสิทธิ์</dt><dd>ถ้าโฟลเดอร์ tiny-pal อยู่ใน Documents, Desktop หรือ Downloads ครั้งแรกให้กด Allow ไม่อย่างนั้น server จะค้าง</dd>
         <dt>ทุก 4 วินาที</dt><dd>ถ้า AI ใช้เครื่องมือหลายอย่างในช่วงนั้น จะเห็นแค่อันสุดท้าย</dd>
         <dt>รอกดอนุญาต</dt><dd>ยังไม่ได้ลองกับคำขอจริง</dd>
@@ -629,7 +631,7 @@
       <h3>ที่คิดไว้ทำต่อ</h3>
       <p>เลี้ยงให้โต ยิ่งใช้นานยิ่งปลดล็อกของแต่ง อยากได้อะไรเพิ่มหรือเจอปัญหา แจ้งได้ที่ <a href="https://github.com/pengpal/tiny-pal/issues">Issues</a></p></div>
       <div lang="en"><dl class="t">
-        <dt>Server</dt><dd><code>python3 server.py</code> has to be running. After a restart you start it yourself, except on macOS when installed with <code>sh launchd/install.sh</code></dd>
+        <dt>Server</dt><dd><code>python3 server.py</code> has to be running. After a restart you start it yourself, except on macOS when installed with <code>sh launchd/install.sh</code>. If it stops while the page is open, the character says so and has a button that copies the command to start it</dd>
         <dt>macOS permission</dt><dd>If the tiny-pal folder is in Documents, Desktop or Downloads, click Allow the first time. Until then, the server hangs</dd>
         <dt>Every 4 seconds</dt><dd>If the AI uses several tools in that time, only the last one shows</dd>
         <dt>Needs permission</dt><dd>Not tried with a real request yet</dd>

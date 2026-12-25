@@ -356,6 +356,19 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
   .pal-update.inline { position: static; margin-left: 18px; padding: 3px 10px; font-size: 13px; box-shadow: none; }
   .pal-update.inline small:not(.why) { display: none; }
   .pal-update.inline .why { flex-basis: auto; }
+  .steps { display: inline-flex; gap: 3px; }
+  .steps i { width: 18px; height: 6px; background: rgba(0, 229, 255, .18); transform: skewX(-20deg); }
+  .steps .ok { background: var(--cyan); }
+  .steps .at { background: #fff; }
+  /* the arc of a wait on the pedestal (tiny-pal.js paintBusy) */
+  .no-rate .pad .rate { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pad .arc { transition: stroke-dasharray .4s linear; }
+    .steps .at, .pad .arc.at { animation: stepAt 1s ease-in-out infinite alternate; }
+    @keyframes stepAt { to { opacity: .35; } }
+  }
+  /* a longer note would cover the clock on a phone: it goes to the bottom of the screen */
+  @media (max-width: 600px) { .pal-update.inline.noted { position: fixed; inset: auto 16px 16px; margin: 0; padding: 10px 14px; font-size: 14px; } }
 
 /* line icons (tiny-pal.js icon()) */
 .ic { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: square; stroke-linejoin: miter; }

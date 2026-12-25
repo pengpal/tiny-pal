@@ -28,12 +28,15 @@ LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
 ROOT = Path(__file__).resolve().parent
 EVERY = 3600       # seconds between checks
 FIRST = 15         # first check this long after start
+AUTO_WAIT = 6      # an automatic update waits this long before the restart: open pages ask every 4 seconds and can say it is coming
 TAG = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 SIGNERS = ROOT / "release-signers"  # git's allowed signers format, public keys only
 SSH_GIT = (2, 34)  # the first git that can check SSH signatures
 
 state = {"mode": "manual", "current": None, "latest": None, "available": False,
-         "url": None, "note": None, "checked": None}
+         "url": None, "note": None, "checked": None,
+         "step": None,     # an install under way: "download", "check" (who signed it) or "restart"
+         "failed": None}   # why the last install did not work, until the next try or a newer release
 _lock = threading.Lock()
 _wake = threading.Event()  # set when the mode changes: look again now, not in an hour
 # why an update was skipped or failed, in "note" and in the answer to POST /update: {"why": one of these words, "what": detail}.
@@ -96,6 +99,8 @@ def check():
     cur = current_tag()
     newer = _version(latest) is not None and (cur is None or _version(latest) > _version(cur))
     with _lock:
+        if latest != state["latest"]:
+            state["failed"] = None
         state.update(current=cur, latest=latest, available=newer, url=rel.get("html_url"),
                      note=blocker() if newer else None, checked=time.time())
 
@@ -123,8 +128,29 @@ def unsigned(tag):
     return head["object"], None
 
 
-def apply(tag):
-    """check who signed the release tag, check it out, then restart. Returns why not (_why), or None when the restart is on its way."""
+def _step(step):
+    with _lock:
+        state["step"] = step
+
+
+def apply(tag, wait=1.0):
+    """check who signed the release tag, check it out, then restart. Returns why not (_why), or None when the restart is on
+    its way. One at a time: two open pages, or a page and the automatic update, must not run git over each other."""
+    with _lock:
+        if state["step"]:
+            return _why("busy")
+        state.update(step="download", failed=None)
+    why = _why("no-git")
+    try:
+        why = _apply(tag, wait)
+    finally:
+        if why:
+            with _lock:
+                state.update(step=None, failed=why)
+    return why
+
+
+def _apply(tag, wait):
     if _version(tag) is None:
         return _why("tag")
     why = blocker()
@@ -134,6 +160,7 @@ def apply(tag):
         code, _, err = _git("fetch", "--quiet", "--force", "--tags", "origin")
         if code:
             return _why("fetch", err)
+        _step("check")
         commit, why = unsigned(tag)
         if why:
             return why
@@ -142,8 +169,17 @@ def apply(tag):
             return _why("checkout", err)
     except (OSError, subprocess.TimeoutExpired) as e:
         return _why("no-git", e)
-    threading.Timer(1.0, restart).start()  # let the reply reach the page first
+    _step("restart")
+    threading.Timer(wait, _restart).start()  # let the reply reach the page first
     return None
+
+
+def _restart():
+    try:
+        restart()
+    except OSError as e:  # python3 moved or was replaced meanwhile: this process goes on with the old code
+        with _lock:
+            state.update(step=None, failed=_why("restart", e))
 
 
 def restart():
@@ -154,7 +190,7 @@ def restart():
 
 def public():
     with _lock:
-        return {k: state[k] for k in ("mode", "current", "latest", "available", "url", "note")}
+        return {k: state[k] for k in ("mode", "current", "latest", "available", "url", "note", "step", "failed")}
 
 
 def set_mode(mode):
@@ -164,7 +200,7 @@ def set_mode(mode):
             return
         state["mode"] = mode
         if mode == "off":
-            state.update(latest=None, available=False, url=None, note=None)
+            state.update(latest=None, available=False, url=None, note=None, failed=None)
     _wake.set()
 
 
@@ -184,10 +220,7 @@ def start(mode, before=lambda: None):
                 go = state["mode"] == "auto" and state["available"] and not state["note"]
                 tag = state["latest"]
             if go:
-                err = apply(tag)
-                if err:
-                    with _lock:
-                        state["note"] = err
+                apply(tag, AUTO_WAIT)  # what went wrong is in state["failed"]
             _wake.wait(EVERY)
 
     threading.Thread(target=loop, daemon=True, name="updater").start()

@@ -40,6 +40,31 @@ class FirstRead(Case):
         server.diary_json(1)  # today's page of the diary comes from the same reading
         self.assertEqual(cache.reads, 5)
 
+    def test_says_how_far(self):
+        """the page counts along while the first reading runs, and hears nothing once today was read"""
+        folder = agent_log.PROJECTS / "-w-app"
+        (folder / "0" / "subagents").mkdir(parents=True)
+        now = datetime.now(timezone.utc).isoformat()
+        for name in ("0", "1", "2", "0/subagents/a"):
+            (folder / f"{name}.jsonl").write_text(json.dumps({"type": "user", "timestamp": now, "cwd": "/w/app", "message": {"content": name}}) + "\n")
+        seen, real = [], agent_log.read_day
+        agent_log._day_seen, agent_log.reading = None, None
+
+        def read_day(*a):
+            seen.append(server.progress_json()["reading"] and dict(server.progress_json()["reading"]))
+            return real(*a)
+        agent_log.read_day = read_day
+        server.today_json()
+        self.assertEqual(seen, [{"read": n, "of": 4} for n in range(4)])
+        self.assertIsNone(server.progress_json()["reading"])
+        seen.clear()
+        server.today_json()
+        self.assertEqual(set(map(str, seen)), {"None"})
+        agent_log._day_seen, agent_log.read_day = None, lambda *a: 1 / 0
+        with self.assertRaises(ZeroDivisionError):
+            server.today_json()
+        self.assertIsNone(server.progress_json()["reading"], "not stuck at reading after an error")
+
     def test_page(self):
         said = read_page(self, "first-read.html").split("END")[0].strip()
         self.assertEqual(said, "READ-OK", "\n" + said)

@@ -2,6 +2,14 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- While today's logs are being read, the ring in "Today" counts the files, and the character reads along. A job that needs you still comes first. If the logs can't be read, the page says so instead of "reading" for ever
+- An update shows its three steps: downloading, checking the signature, restarting. The other open pages show them too, and pressing Update on two pages no longer starts it twice
+- An update that doesn't work says that your version keeps working, and stays with a "Try again" button instead of going away after 8 seconds
+- When the server doesn't answer, the page keeps the last picture and says what time it is from. One missed answer says nothing. If the server stays away, there is a button that copies the command to start it, or a message for Claude Code to find out why
+- Pages on other sites can no longer load files from tiny-pal. They could read your character's name and your settings, but not your jobs
+
 ## 0.1.8 (2026-12-25)
 
 - "Latest" shows the jobs that started again. In 0.1.7 those rows were blank

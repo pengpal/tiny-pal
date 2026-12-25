@@ -151,6 +151,16 @@
   .stats b { color: #fff; font-size: 17px; font-family: "Chakra Petch", sans-serif; }
   .mood-line { margin: 10px 0 0; font-size: 13px; color: var(--dim); } .mood-line:empty { display: none; }
   .mood-line { text-wrap: pretty; }
+  /* today's logs are still being read: the panels keep their own words and hours, without numbers */
+  .read-line { margin: 10px 0 0; min-height: 36px; font-size: 13px; color: var(--dim); }
+  html:not(.now-reading) .read-line, .now-reading :is(#mood, #tlMore) { display: none; }
+  .now-reading #stats b { color: var(--dim); }
+  .now-reading .tl-track { overflow-x: clip; }
+  .tl-scan { display: none; position: absolute; inset: -3px 0; border-left: 2px solid var(--cyan); opacity: .8; }
+  @media (prefers-reduced-motion: no-preference) {
+    .reading-on .tl-scan { display: block; animation: tlScan 2.4s ease-in-out infinite alternate; }
+    @keyframes tlScan { to { transform: translateX(100%); } }
+  }
   .mood-line b { display: block; color: #fff; font-weight: 600; }
 
   /* bottom: when each project was worked on today, one row per project */
@@ -293,7 +303,7 @@
   <aside class="col right">
     <section class="panel"><h2 data-en="Today">วันนี้<span class="hint" tabindex="0" data-en-tip="How long AI has worked today, by the clock: jobs running at the same time count once. The ring is full at 8 hours, and the white line outside it counts on from there" data-tip="เวลาที่ AI ทำงานวันนี้ นับตามนาฬิกา งานที่ทำพร้อมกันนับครั้งเดียว วงเต็มเมื่อครบ 8 ชั่วโมง เส้นขาวรอบนอกคือส่วนที่เกิน" data-en-label="About today" aria-label="เกี่ยวกับวันนี้"></span></h2>
       <div class="today"><svg viewBox="0 0 120 120" id="ring"></svg><div class="stats" id="stats"></div></div>
-      <p class="mood-line" id="mood"></p>
+      <p class="mood-line" id="mood"></p><p class="read-line" id="readLine" role="status"></p>
     </section>
     <section class="panel grow"><h2 data-en="Latest">ล่าสุด<span class="hint" tabindex="0" data-en-tip="What happened today, newest on top: jobs that started, stopped, finished or needed a reply. Click an open job to see its card" data-tip="เรื่องที่เกิดขึ้นวันนี้ ใหม่อยู่บน: งานที่เริ่ม หยุด เสร็จ หรือรอตอบ กดงานที่ยังเปิดอยู่เพื่อดูการ์ด" data-en-label="About the latest" aria-label="เกี่ยวกับล่าสุด"></span></h2><ul class="feed" id="feed"><li class="none"><p class="empty" data-en="Reading today's logs…">กำลังอ่าน log ของวันนี้</p></li></ul></section>
   </aside>
@@ -328,9 +338,33 @@ tickClock(); setInterval(tickClock, 10000);
 
 // Latest: only what happened (started, stopped, finished, needs a reply); what each job is doing now is in Open jobs
 const feed = [], states = new Map();
-let lastDay = null; // the latest answer from /api/today; until the first one, the page says it is still reading instead of showing an empty day
-const READING_DAY = tr("กำลังอ่าน log ของวันนี้", "Reading today's logs…");
-for (const id of ["stats", "timeline"]) $(id).innerHTML = `<p class="empty">${READING_DAY}</p>`;
+let lastDay = null; // the latest answer from /api/today; until the first one, the panels say it is still being read instead of showing an empty day
+const COMES_LATER = tr("จะขึ้นเมื่ออ่านเสร็จ", "Shows up when the logs are read");
+const STATS = [tr("งาน", "jobs"), tr("ครั้งที่ใช้<i>เครื่องมือ</i>", "tool calls"), tr("โปรเจค", "projects")];
+function drawWaiting() {
+  document.documentElement.classList.add("now-reading");
+  $("stats").innerHTML = STATS.map(w => `<div><b>–</b><span>${w}</span></div>`).join("");
+  const row = (name, cls = "") => `<span class="tl-name ${cls}"><b>${name}</b></span><div class="tl-track ${cls}"><span class="tl-scan"></span></div>`;
+  const step = innerWidth > 900 ? 3 : 12;
+  $("timeline").style.setProperty("--tl-hours", 24); $("timeline").style.setProperty("--tl-off", "0%");
+  $("timeline").innerHTML = row(tr("รวม", "All"), "all") + row("&nbsp;").repeat(3) + `<span></span><div class="tl-axis">${Array.from({ length: 24 / step + 1 }, (_, i) => i * step)
+    .map(h => `<span style="left:clamp(16px, ${h / 24 * 100}%, calc(100% - 16px))">${String(h).padStart(2, "0")}:00</span>`).join("")}</div>`;
+  drawReading(null);
+}
+// how far the reading is: { read, of } files, { failed: true }, or null while there is nothing to say yet
+function drawReading(r) {
+  if (lastDay) return;
+  const share = r?.of ? Math.min(1, r.read / r.of) : 0, C = 2 * Math.PI * 48;
+  document.documentElement.classList.toggle("reading-on", !!r && !r.failed);
+  $("ring").innerHTML = `<circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="3" opacity=".18"/>`
+    + (share ? `<circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="3" stroke-dasharray="${C * share} ${C}" transform="rotate(-90 60 60)"/>` : "")
+    + (r?.of ? `<text x="60" y="60" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="${r.of > 99 ? 17 : 22}" fill="#fff">${Math.min(r.read, r.of)}/${r.of}</text>
+      <text x="60" y="80" text-anchor="middle" font-family="Anuphan" font-size="15" fill="#7FA8BF">${tr("ไฟล์", "files")}</text>` : `<text x="60" y="67" text-anchor="middle" font-size="22" fill="#7FA8BF">–</text>`);
+  const line = r?.failed ? tr("ยังอ่าน log ของวันนี้ไม่ได้ เดี๋ยวลองใหม่ให้เอง", "Can't read today's logs yet. It tries again by itself") : r && window.tinyPalLive?._busy?.key !== "logs" ? tr("กำลังอ่าน log ของวันนี้", "Reading today's logs") : ""; // the character says it, unless a job needs a person
+  if ($("readLine").textContent !== line) $("readLine").textContent = line;
+}
+addEventListener("tinypal:reading", e => drawReading(e.detail));
+drawWaiting();
 let history = []; // from /api/today: when each job started and stopped today
 let drawn = null; // lines already on the page, so only a new one slides in
 const hmOf = ms => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -354,7 +388,7 @@ function drawFeed() {
   const rows = [...live, ...past].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 30);
   const id = f => `${f.key}|${f.t}|${f.word}`;
   const html = rows.map(f => `<li class="${f.cls}${drawn && !drawn.has(id(f)) ? " new" : ""}"${liveDetail.has(f.key) ? ` data-key="${esc(f.key)}"` : ""}><time>${f.t}</time>${f.mk}<b title="${esc(f.who)}">${esc(f.who)}</b><small>${f.word}</small></li>`).join("")
-    || `<li class="none"><p class="empty">${lastDay ? tr("วันนี้ยังไม่มีอะไรเกิดขึ้น", "Nothing has happened yet today") : READING_DAY}</p></li>`;
+    || `<li class="none"><p class="empty">${lastDay ? tr("วันนี้ยังไม่มีอะไรเกิดขึ้น", "Nothing has happened yet today") : COMES_LATER}</p></li>`;
   if (rows.length) drawn = new Set(rows.map(id));
   if (html !== drawFeed.last) { $("feed").innerHTML = drawFeed.last = html; lookLists(); }
 }
@@ -453,6 +487,7 @@ document.querySelectorAll(".col > .grow").forEach(box => { box.addEventListener(
 function drawToday(d) {
   if (!d) return;
   lastDay = d;
+  document.documentElement.classList.remove("now-reading", "reading-on");
   const hours = (d.wall ?? d.active) / 3600, frac = Math.min(1, hours / 8), over = Math.min(1, Math.max(0, hours - 8) / 8);
   const C = 2 * Math.PI * 48, O = 2 * Math.PI * 56;
   $("ring").innerHTML = `
