@@ -33,13 +33,22 @@ try {
   same("the same in a list", taskHTML("AskUserQuestion").replace(/<[^>]*>/g, ""), tr("ถามคำถาม", "Asking a question"));
   same("an unknown tool", taskText("some_tool"), tr("ใช้เครื่องมือ some_tool", "Using some_tool"));
   same("an update that was skipped", updateWhy({ why: "branch", what: "try" }), tr("เครื่องนี้อยู่บน branch try ข้ามการอัปเดต", "Skipped: this copy is on branch try"));
+  // tired at 8 hours, worn out at 10; late at night sleepy comes before tired, but not before worn out
+  const Real = Date, mood = (hour, hours, jobs = []) => {
+    window.Date = class extends Real { getHours() { return hour; } };
+    today = { wall: 3600, since_rest: hours * 3600, idle: 60, carried: true };
+    const m = moodOf(jobs); window.Date = Real; return m.key;
+  };
+  same("7.9 hours", mood(14, 7.9), "calm"); same("8 hours", mood(14, 8), "tired"); same("9.9 hours", mood(14, 9.9), "tired"); same("10 hours", mood(14, 10), "spent");
+  same("8 hours, late", mood(23, 8), "sleepy"); same("9.9 hours, late", mood(23, 9.9), "sleepy"); same("10 hours, late", mood(23, 10), "spent"); same("10 hours, a job stuck", mood(14, 10, [{ st: "working", stuck: "x" }]), "worried");
+  same("worn out, done", moodShown("done", "spent"), ""); same("worn out, asleep", moodShown("sleep", "spent"), "");
   // no Thai is left in an English page: every answer in the chat, with every kind of job, and every line of the characters
   const jobs = [{ st: "waiting", wf: "approval" }, { st: "waiting" }, { st: "working", stuck: stuckText({ tool: "Bash", sec: 900 }), subs: 2 }, { st: "done", failed: failedText("other") }, { st: "sleeping", full: true }]
     .map((j, i) => ({ key: `${i}`, name: `Job ${i}`, age: 4000, task: "Read: a.txt", stuck: null, failed: "", atp: 85, tok: 85000, at: 100000, subs: 0, model: "claude-opus-5-5", ...j }));
   const day = { sessions: [1, 2], places: [{ place: "shop", active: 5000 }, { place: "blog", active: 900 }], wall: 5900, tools: 40, first: "09:10", idle: 300, done_hour: 1, since_rest: 5900, sit: 4000, tokens: { "claude-opus-5-5": { output: 1, input: 2, cache: 3 } } };
   const clash = [{ file: "a.js", names: ["Shop", "Blog"], keys: ["0", "1"] }];
   const said = [];
-  for (const c of [{ jobs, today: day, conflicts: clash }, { jobs: jobs.slice(4), today: day, conflicts: [] }, { jobs: [], today: { ...day, sessions: [], places: [], first: "", tokens: {} }, conflicts: [] }]) {
+  for (const c of [{ jobs, today: day, conflicts: clash }, { jobs: jobs.slice(4), today: day, conflicts: [] }, { jobs: jobs.slice(4).map(j => ({ ...j, full: false })), today: { ...day, since_rest: 13 * 3600 }, conflicts: [] }, { jobs: [], today: { ...day, sessions: [], places: [], first: "", tokens: {} }, conflicts: [] }]) {
     today = c.today;
     c.mood = moodOf(c.jobs, c.conflicts);
     c.pace = { rate: 12 };

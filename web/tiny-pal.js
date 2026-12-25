@@ -63,7 +63,16 @@ addEventListener("storage", e => { if (e.key === "tinyPal.voice") applyName(); }
 
 // celebrating or asleep, a glare or a sigh would contradict the pose: those moods wait until the next state
 const moodShown = (state, mood) => (state === "done" && !["proud", "excited", "fresh"].includes(mood))
-  || (state === "sleep" && ["impatient", "tired", "sleepy", "excited"].includes(mood)) ? "" : mood;
+  || (state === "sleep" && ["impatient", "tired", "spent", "sleepy", "excited"].includes(mood)) ? "" : mood;
+
+// tired: one eye shut, the other half open but still round and bright, panting. Worn out (spent) looks more tired still:
+// both eyes droop. No bags, heavy lids or downturned mouth on either: those look old, not tired
+const PANT = {
+  eyes: `<path d="M60.5,101.5 Q67,107.5 73.5,101.5" stroke="#06202E" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M86,101 Q93,98.4 100,102 Q100,109.5 93,109.5 Q86,109.5 86,101 Z" fill="#06202E"/><path d="M85.4,100.8 Q93,97.6 100.6,102" stroke="#06202E" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <circle cx="95.4" cy="103.2" r="2.2" fill="#fff"/><circle cx="90.4" cy="106.6" r="1.2" fill="#7FF3FF"/>`,
+  mouth: `<path d="M75.8,111.5 Q80,110.2 84.2,111.5 Q84.4,117.6 80,117.6 Q75.6,117.6 75.8,111.5 Z" fill="#06202E"/><path d="M77.6,114.6 Q80,113.2 82.4,114.6 L82.4,117.6 Q82.2,120.4 80,120.4 Q77.8,120.4 77.6,117.6 Z" fill="#FF7FB8"/>`,
+};
 
 function face(state, id, mood = "") {
   mood = moodShown(state, mood);
@@ -72,11 +81,10 @@ function face(state, id, mood = "") {
     const y = 100;
     if (state === "done") return `<path d="M${x - 6},${y + 2} Q${x},${y - 7} ${x + 6},${y + 2}" stroke="${INKF}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
     if (state === "sleep") return `<path d="M${x - 5},${y} Q${x},${y + 5} ${x + 5},${y}" stroke="${INKF}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
-    if (mood === "tired" || mood === "sleepy") { // half-shut, the lid hanging down at the outer corner: a flat lid looks cross
+    if (mood === "spent" || mood === "sleepy") { // half-shut, the lid hanging down at the outer corner: a flat lid looks cross
       const d = x < 80 ? -1 : 1; // which way is out
-      const bag = mood === "tired" ? `<path d="M${x - 4},${y + 10.5} Q${x},${y + 12.5} ${x + 4},${y + 10.5}" stroke="${INKF}" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".5"/>` : "";
       return `<path d="M${x - d * 6.5},${y - .5} Q${x},${y - 3.5} ${x + d * 6.5},${y + 1} Q${x + d * 6},${y + 8} ${x},${y + 8} Q${x - d * 6},${y + 8} ${x - d * 6.5},${y - .5} Z" fill="${INKF}"/><circle cx="${x + 1.8}" cy="${y + 1.8}" r="2" fill="#fff"/><circle cx="${x - 2.4}" cy="${y + 5}" r="1.1" fill="#7FF3FF"/>
-        ${mood === "tired" ? "" : `<path d="M${x - 5},${y - 6.5} Q${x},${y - 9} ${x + 5},${y - 6}" stroke="${INKF}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".6"/>`}${bag}`;
+        ${mood === "spent" ? "" : `<path d="M${x - 5},${y - 6.5} Q${x},${y - 9} ${x + 5},${y - 6}" stroke="${INKF}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".6"/>`}`;
     }
     const big = state === "wait";
     const rx = big ? 7.5 : 6, ry = big ? 9 : 7.5;
@@ -90,7 +98,7 @@ function face(state, id, mood = "") {
       ${shine}
       <circle cx="${x - rx * .35}" cy="${y + ry * .35}" r="${rx * .22}" fill="#7FF3FF"/>`;
   };
-  const mouth = mood === "tired" && state === "work" ? `<ellipse cx="80" cy="114" rx="3.6" ry="2.6" fill="${INKF}"/>` : { // tired: a sigh
+  const mouth = mood === "tired" ? PANT.mouth : mood === "spent" && state === "work" ? `<ellipse cx="80" cy="114" rx="4" ry="3.2" fill="${INKF}"/>` : { // worn out: a sigh
     work: `<path d="M76.5,111 Q80,114 83.5,111" stroke="${INKF}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
     done: `<path d="M73,109 Q80,120 87,109 Z" fill="${INKF}"/><ellipse cx="80" cy="114.5" rx="3.2" ry="1.8" fill="#FF7FB8"/>`,
     wait: `<ellipse cx="80" cy="115" rx="3.5" ry="4.2" fill="${INKF}"/>`,
@@ -106,14 +114,18 @@ function face(state, id, mood = "") {
       <g class="vein" stroke="#FF7A3D" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M109,66 q3,2 0,5"/><path d="M118,66 q-3,2 0,5"/><path d="M110.5,64.5 q3,3 6,0"/><path d="M110.5,72.5 q3,-3 6,0"/></g>`,
     sleepy: `<text class="zz" x="112" y="70" font-family="Chakra Petch" font-weight="700" font-size="10" fill="#DDE3FF">z</text>`,
     tired: `<path d="M60,91 L71,87.5" stroke="${INKF}" stroke-width="2.2" stroke-linecap="round"/><path d="M89,87.5 L100,91" stroke="${INKF}" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M109,84 Q104.4,91.5 109,94.4 Q113.6,91.5 109,84 Z" fill="#AFF6FF" stroke="#fff" stroke-width=".8"/>
       <g class="puff" fill="#fff" opacity=".75"><circle cx="88" cy="121" r="1.8"/><circle cx="93" cy="122" r="2.6"/><circle cx="99" cy="121" r="3.2"/></g>`,
+    spent: `<path d="M60,91 L71,87.5" stroke="${INKF}" stroke-width="2.2" stroke-linecap="round"/><path d="M89,87.5 L100,91" stroke="${INKF}" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M109,84 Q104.4,91.5 109,94.4 Q113.6,91.5 109,84 Z" fill="#AFF6FF" stroke="#fff" stroke-width=".8"/>
+      <g class="puff" fill="#fff" opacity=".75"><circle cx="91" cy="122" r="2.2"/><circle cx="98" cy="123" r="3.4"/><circle cx="107" cy="121" r="4.6"/></g>`,
     proud: star(48, 66, 5, 0) + star(114, 62, 4, .5) + star(121, 92, 3.5, 1),
     excited: `<g stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"><path d="M36,88 h-6"/><path d="M35,96 h-8"/><path d="M124,88 h6"/><path d="M125,96 h8"/></g>`,
     fresh: `<text class="note" x="110" y="70" font-size="12" fill="#FFF6B0">&#9834;</text>`,
     lonely: dots,
   }[mood] || "";
   const blush = mood === "proud" || mood === "excited" ? 1 : .75;
-  return `<g class="eyes">${eye(67)}${eye(93)}</g><g class="mouth">${mouth}</g>
+  return `<g class="eyes">${mood === "tired" ? PANT.eyes : eye(67) + eye(93)}</g><g class="mouth">${mouth}</g>
     <ellipse cx="55" cy="110" rx="6.5" ry="4" fill="#FF6FC8" opacity="${blush}" filter="url(#blush${id})"/>
     <ellipse cx="105" cy="110" rx="6.5" ry="4" fill="#FF6FC8" opacity="${blush}" filter="url(#blush${id})"/>
     <g class="mood">${extra}</g>`;
@@ -121,7 +133,8 @@ function face(state, id, mood = "") {
 
 // mood of the day, from /api/today (polled with the pace) and what the jobs are doing now; the first match wins
 let today = null;
-const TIRED_HOURS = 8; // clock hours of AI work since the last long rest (3 hours, agent_log.py REST_SEC): tired face, and the voice suggests a break once
+const TIRED_HOURS = 8; // clock hours of AI work since the last long rest (2 hours, agent_log.py REST_SEC): tired face, and the voice suggests a break once
+const SPENT_HOURS = 10; // counted the same way: worn out
 // the day it was chosen (meet.js): too new to feel lonely
 const newHere = () => { try { return localStorage.getItem("tinyPal.metOn") === new Date().toDateString(); } catch { return false; } };
 function moodOf(sessions, conflicts = []) {
@@ -137,9 +150,11 @@ function moodOf(sessions, conflicts = []) {
   if (long || waits.length >= 2)
     return m("impatient", tr("ใจร้อน", "Impatient"), tr("ใจร้อนแล้ว", "Getting impatient."), long ? tr(`${long.name} รอตอบมา ${long.age < 3600 ? `${Math.floor(long.age / 60)} นาที` : long.age < 172800 ? `${Math.floor(long.age / 3600)} ชั่วโมง` : `${Math.floor(long.age / 86400)} วัน`}`,
       `${long.name} has needed a reply for ${long.age < 3600 ? `${Math.floor(long.age / 60)} min` : long.age < 172800 ? nOf(Math.floor(long.age / 3600), "hour") : nOf(Math.floor(long.age / 86400), "day")}`) : tr(`มีงานรอตอบ ${waits.length} งาน`, `${waits.length} jobs need a reply`));
+  const run = (T.since_rest || 0) / 3600, worked = tr(`AI ทำงานมา ${Math.floor(run)} ชั่วโมงแล้ว`, `AI has worked for ${Math.floor(run)} hours`);
+  // before sleepy: that many hours are mostly reached late at night
+  if (run >= SPENT_HOURS) return m("spent", tr("หมดแรง", "Worn out"), tr("หมดแรงแล้ว", "Worn out."), worked);
   if ((hour >= 23 || hour < 5) && h > 0) return m("sleepy", tr("ง่วง", "Sleepy"), tr("ง่วงแล้ว", "Getting sleepy."), tr("ดึกแล้วยังมีงานอยู่", "It's late and there is still work"));
-  const run = (T.since_rest || 0) / 3600;
-  if (run >= TIRED_HOURS) return m("tired", tr("เหนื่อย", "Tired"), tr("เหนื่อยแล้ว", "Tired now."), tr(`AI ทำงานมา ${Math.floor(run)} ชั่วโมงแล้ว`, `AI has worked for ${Math.floor(run)} hours`));
+  if (run >= TIRED_HOURS) return m("tired", tr("เหนื่อย", "Tired"), tr("เหนื่อยแล้ว", "Tired now."), worked);
   if (T.done_hour >= 3) return m("proud", tr("ภูมิใจ", "Proud"), tr("ภูมิใจ", "Proud."), tr(`ชั่วโมงที่ผ่านมาทำเสร็จไป ${T.done_hour} รอบ`, `${T.done_hour} requests finished in the past hour`));
   if (working >= 3 || rate >= 30) return m("excited", tr("ตื่นเต้น", "Excited"), tr("ตื่นเต้น", "Excited."), working >= 3 ? tr(`ทำพร้อมกัน ${working} งาน`, `${working} jobs at once`) : tr(`ใช้เครื่องมือ ${rate} ครั้งต่อนาที`, `${rate} tool calls a minute`));
   if (T.first && !T.carried) {  // carried on past midnight: not a fresh start
@@ -179,7 +194,7 @@ function nebula(state, id, mood = "", ownFace = "") {
     const a = rnd() * Math.PI * 2, r = 18 + Math.sqrt(rnd()) * 16;
     return `<circle cx="${80 + Math.cos(a) * r * 1.3}" cy="${100 + Math.sin(a) * r}" r="${.8 + rnd() * 1.1}" fill="${rnd() > .5 ? "#7FF3FF" : "#FF8BDD"}"/>`;
   }).join("");
-  const rim = BEAM[state];
+  const rim = BEAM[state], limp = state === "work" && mood === "spent"; // worn out: the antenna folds, the star slides down
   const furf = `class="fur" fill="url(#furfill${id})" filter="url(#fur${id})"`;
   const STAR = "M80,113 L83.5,120 L91,121 L85.5,126.5 L87,134 L80,130.5 L73,134 L74.5,126.5 L69,121 L76.5,120 Z";
   const arm = (x, y, rx, ry, turn) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${turn} ${x} ${y})" ${furf}/>`;
@@ -191,7 +206,7 @@ function nebula(state, id, mood = "", ownFace = "") {
     : "";
   const rest = state === "sleep"; // asleep it hugs a small star
   const limbs = `<ellipse cx="70" cy="132" rx="9" ry="6" ${furf}/><ellipse cx="90" cy="132" rx="9" ry="6" ${furf}/>${rest ? "" : arms}`;
-  const pats = state === "work" ? `<g class="a-make"><path transform="translate(80 126) scale(.95) translate(-80 -124)" d="${STAR}" fill="#FFF6B0" stroke="#FFF6B0" stroke-width="3" stroke-linejoin="round" filter="url(#neon${id})"/></g>
+  const pats = state === "work" ? `<g class="a-make"><path transform="translate(80 ${limp ? 130 : 126}) scale(.95) translate(-80 -124)" d="${STAR}" fill="#FFF6B0" stroke="#FFF6B0" stroke-width="3" stroke-linejoin="round" filter="url(#neon${id})"/></g>
     <g class="a-patL">${arm(62, 126, 8, 6.5, 12)}</g><g class="a-patR">${arm(98, 126, 8, 6.5, -12)}</g>` : "";
   const hug = rest ? `<path d="${STAR}" fill="#FFF6B0" stroke="#FFF6B0" stroke-width="3" stroke-linejoin="round" filter="url(#neon${id})"/>
     <ellipse cx="66" cy="125" rx="9" ry="6" transform="rotate(12 66 125)" ${furf}/><ellipse cx="94" cy="125" rx="9" ry="6" transform="rotate(-12 94 125)" ${furf}/>` : "";
@@ -216,8 +231,8 @@ function nebula(state, id, mood = "", ownFace = "") {
     </defs>
     <g class="fig">
     <g fill="${rim}" opacity=".5" filter="url(#halo${id})" transform="translate(80 100) scale(1.08) translate(-80 -100)">${circles}</g>
-    <path d="M80,62 Q78,52 84,44" stroke="#C9B6FF" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-    <g class="${state === "wait" ? "" : ""}"><circle cx="84" cy="42" r="9" fill="${LAMP[state]}" opacity=".3"/><circle cx="84" cy="42" r="4.5" fill="${LAMP[state]}" filter="url(#neon${id})"/></g>
+    <path d="${limp ? "M80,62 Q86,44 101,57" : "M80,62 Q78,52 84,44"}" stroke="#C9B6FF" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <g${limp ? ' transform="translate(18 17)"' : ""}><circle cx="84" cy="42" r="9" fill="${LAMP[state]}" opacity=".3"/><circle cx="84" cy="42" r="4.5" fill="${LAMP[state]}" filter="url(#neon${id})"/></g>
     ${limbs}
     <g ${furf}>${circles}</g>
     <g class="skin" clip-path="url(#clip${id})">

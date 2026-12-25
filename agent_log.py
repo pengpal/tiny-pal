@@ -38,7 +38,7 @@ TOOL_STUCK_SEC = 10 * 60  # a tool call with no result for over 10 minutes = stu
 LONG_TOOLS = {"Agent", "Task", "Workflow"}  # tools that wait on helpers and may take long
 SKIP_DIRS = ("t3code-claude-title-",)  # throwaway sessions T3 Code starts to name a thread
 GAP_SEC = 5 * 60  # today summary: gaps up to 5 minutes count as continuous work
-REST_SEC = 3 * 3600  # no job at work for 3 hours counts as a long rest: the break counter starts over
+REST_SEC = 2 * 3600  # no job at work for 2 hours counts as a long rest: the break counter starts over
 SHORT_REST_SEC = 10 * 60  # nothing typed for 10 minutes counts as a short break (common advice: 5 to 10 minutes every hour)
 BACKGROUND_SEC = 30 * 60  # a background command may run this long when the call sets no timeout (Claude Code default)
 CONFLICT_SEC = 30 * 60  # two open jobs editing the same file within 30 minutes

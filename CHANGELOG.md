@@ -4,6 +4,8 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 
 ## Unreleased
 
+- The character gets more tired the longer AI works. At 8 hours it has a new face: one eye shut, panting. At 10 hours it is worn out: both eyes droop, and each of the five slumps in its own way
+- A break of 2 hours is enough for the character to recover, instead of 3. The count for the suggestion to stop after 8 hours starts again then too
 - While today's logs are being read, the ring in "Today" counts the files, and the character reads along. A job that needs you still comes first. If the logs can't be read, the page says so instead of "reading" for ever
 - An update shows its three steps: downloading, checking the signature, restarting. The other open pages show them too, and pressing Update on two pages no longer starts it twice
 - An update that doesn't work says that your version keeps working, and stays with a "Try again" button instead of going away after 8 seconds

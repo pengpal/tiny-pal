@@ -100,7 +100,7 @@ class Today(Case):
         assert w["wait_max"] == 2400 and w["clashes"] == 1 and w["clash_file"] == "main.py", w
 
     def test_since_last_rest(self):
-        # break counter: work since the last rest of 3 hours, across midnight, sessions that ended last evening included
+        # break counter: work since the last rest of 2 hours, across midnight, sessions that ended last evening included
         def stretch(name, begin, minutes, n):
             write(name, [line(begin + timedelta(minutes=m), "user" if m % 2 == 0 else "assistant", 0, n + m) for m in range(minutes + 1)])
         stretch("99999999-0000-0000-0000-000000000001", midnight - timedelta(hours=9), 60, 1000)   # before a long rest: not counted
@@ -111,7 +111,8 @@ class Today(Case):
         s = a.today_summary(midnight + timedelta(hours=1))
         assert round(s["since_rest"]["active"] / 60) == 120 and s["since_rest"]["start"] == midnight - timedelta(hours=2), s["since_rest"]
         assert round(s["wall"] / 60) == 30, s["wall"]                                 # today itself still starts at midnight
-        assert a.today_summary(midnight + timedelta(hours=4))["since_rest"]["active"] == 0   # resting 3 hours: starts over
+        at = lambda minutes: round(a.today_summary(midnight + timedelta(minutes=30 + minutes))["since_rest"]["active"] / 60)
+        assert (at(119), at(121)) == (120, 0), (at(119), at(121))   # resting 2 hours: starts over
 
     def test_short_breaks(self):
         # short breaks: how long a person keeps typing; the AI working alone and automatic messages do not count
