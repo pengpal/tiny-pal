@@ -302,7 +302,7 @@
       <br>เหงา (มองต่ำ จุดสามจุด): 8 โมงถึง 2 ทุ่ม ไม่มีงานขยับเกิน 2 ชั่วโมง
       <br>สบาย ๆ: ไม่เข้าข้อไหน
       <br>ตัวละครไม่พูดเองตอนอารมณ์เปลี่ยน ยกเว้นตอนเริ่มเหนื่อย จะชวนเลิกงานหนึ่งครั้ง แล้วไม่ชวนซ้ำจนกว่าจะเริ่มนับใหม่ · อีกอย่างคือชวนพักสั้น ทุก 1 ชั่วโมงที่พิมพ์คุยกับ AI ต่อเนื่อง (เปลี่ยนได้ในตั้งค่า) ไม่พิมพ์ 10 นาทีนับว่าพักแล้ว (รู้แค่ตอนพิมพ์ ถ้านั่งอ่านเฉย ๆ นาน ๆ จะนับว่าพัก) (ถ้าไม่ได้ตั้งเสียงทั้งหมด จะขึ้นในกล่องข้อความอย่างเดียวตอนเห็นหน้านี้) ถามในแชทได้ว่า "ทำไมหน้าเป็นแบบนี้" หน้าหลักบอกอารมณ์พร้อมเหตุผลใต้ตัวเลขในแผงวันนี้</li>
-    <li>ปุ่มบนแถบเป็นไอคอน เอาเมาส์ชี้แล้วขึ้นชื่อ: เต็มจอ · ลอยบนจอ · ลำโพง (เสียงทั้งหมด เฉพาะแจ้งเตือน ปิดเสียง) · แถบเลื่อน (ตั้งค่า: ชื่อ ความดัง เวลาชวนพัก เวลาเลิก ป๊อปอัป ภาษา อัปเดต) ตั้งครั้งเดียวใช้เหมือนกันทุกแท็บและทุกเบราว์เซอร์ในเครื่องนี้</li>
+    <li>ปุ่มบนแถบเป็นไอคอน เอาเมาส์ชี้แล้วขึ้นชื่อ: ซ่อนแผง (มีเฉพาะหน้าหลัก) · เต็มจอ · ลอยบนจอ · ลำโพง (เสียงทั้งหมด เฉพาะแจ้งเตือน ปิดเสียง) · แถบเลื่อน (ตั้งค่า: ชื่อ ความดัง เวลาชวนพัก เวลาเลิก ป๊อปอัป ภาษา อัปเดต) ตั้งครั้งเดียวใช้เหมือนกันทุกแท็บและทุกเบราว์เซอร์ในเครื่องนี้</li>
     <li>กดปุ่มลำโพงแล้วเปลี่ยนทันที เสียงที่กำลังเล่นอยู่หยุด แล้วมีเสียงตัวอย่างของแบบที่เลือกให้ฟัง ทุกหน้า tiny-pal ที่เปิดอยู่ในเครื่องนี้เปลี่ยนตามในไม่กี่วินาที รวมถึงจอลอยและหน้าที่เปิดในเบราว์เซอร์อื่น</li>
     <li>ตั้งชื่อตัวละครเองได้ที่ช่อง "ชื่อ" ในปุ่มตั้งค่า ไม่เกิน 16 ตัวอักษร ชื่อขึ้นต่อท้าย P.A.L. เสมอ เช่น P.A.L. โมจิ เว้นว่างไว้จะเป็น P.A.L. อย่างเดียว ชื่อเก็บในเครื่องนี้ (pal.json) เปลี่ยนแล้วชื่อแท็บ ป้ายบนหน้าหลัก คำทัก คำตอบเวลาถามว่าชื่ออะไร และหน้าต่างคุย เปลี่ยนตามทุกแท็บและทุกเบราว์เซอร์ ส่วนชื่อโปรแกรม (หน้านี้ README ชื่อ repo) ยังเป็น P.A.L.</li>
     <li>นอกจากเหตุการณ์ของงาน ตัวละครยังพูดเองตอนชวนพักสั้นกับชวนเลิกงาน กดที่ตัวละครก็พูด ไม่อยากได้ยินอะไรเลยให้กดปุ่มลำโพงจนเป็นปิดเสียง ข้อความชวนพักกับชวนเลิกงานยังขึ้นในกล่องข้อความ</li>
@@ -354,7 +354,8 @@
 
   <h2>หน้าหลัก</h2>
   <ul>
-    <li>แถบบน: ชื่อ P.A.L. จำนวนงานแต่ละสถานะ นาฬิกา ปุ่มเต็มจอ ปุ่มลอยบนจอ ปุ่มเสียง และปุ่มตั้งค่า</li>
+    <li>แถบบน: ชื่อ P.A.L. จำนวนงานแต่ละสถานะ นาฬิกา ปุ่มซ่อนแผง ปุ่มเต็มจอ ปุ่มลอยบนจอ ปุ่มเสียง และปุ่มตั้งค่า</li>
+    <li>ปุ่มซ่อนแผง (รูปแผงสามช่อง) ที่แถบบน: เหลือแถบบน ตัวละคร และงานที่เปิดอยู่แถวเดียว งานที่ต้องไปดูขึ้นก่อน ถ้างานเยอะเกินหนึ่งแถว ท้ายแถวบอกว่าเหลืออีกกี่งาน ค่าใน config.json ที่ใช้ไม่ได้ยังขึ้นเตือน กดปุ่มเดิมเพื่อเอาแผงกลับมา จำไว้และเหมือนกันทุกเบราว์เซอร์</li>
     <li>ปุ่มเต็มจอ (รูปมุมสี่มุม) ที่แถบบน: ซ่อนแถบเบราว์เซอร์กับ Dock ให้หน้านี้เต็มจอ กดปุ่มเดิมหรือกด Esc เพื่อออก</li>
     <li>แถบบนบอกจำนวนงานตามสถานะ แต่ละสถานะต่างกันทั้งสีและรูปทรง คนที่แยกสีส้ม เขียว เหลืองไม่ออกก็ดูได้: ข้าวหลามตัดเขียวกำลังทำ · สามเหลี่ยมส้มรอคน · กากบาทส้มน่าไปดู (ขึ้นเฉพาะตอนมี) · วงกลมเหลืองเพิ่งเสร็จ · ขีดม่วงเทาพัก (รายการงานกับแผงล่าสุดใช้แบบเดียวกัน) · เส้นขาวในไทม์ไลน์คือตอนนี้ ส้มจึงหมายถึงมีเรื่องให้ไปดูอย่างเดียว · หัวแผงที่มีไอคอน i มีคำอธิบาย ชี้แล้วอ่านได้</li>
     <li>จอเตี้ย (สูงไม่เกิน 820px เช่น MacBook Air ที่ยังเปิดแถบเบราว์เซอร์อยู่): ระยะห่างแคบลง วงเล็กลง ซ่อนหมายเหตุใต้วง ไทม์ไลน์เหลือ 3 โปรเจค · รายการในคอลัมน์ซ้ายขวาเห็นอย่างน้อยไม่กี่บรรทัดเสมอ ถ้าไม่พอทั้งคอลัมน์เลื่อนขึ้นลงได้ · จอแคบกว่า 900px เรียงทุกแผงลงมาแล้วเลื่อนทั้งหน้า</li>
@@ -418,7 +419,7 @@
       <br>Lonely (looking down, three dots): 8 am to 8 pm, and no job has moved for over 2 hours
       <br>Calm: none of the above
       <br>The character doesn't speak when its mood changes, with one exception: when it gets tired it suggests once that you call it a day, and not again until the count starts over. It also suggests a short break for every hour you keep writing to the AI (you can change this in the settings). Ten minutes without typing counts as a break (it only knows when you type, so a long read counts as a break too). Unless all sounds are on, it only shows in the bubble, once this page is in view. Ask "Why that face?" in the chat, or see the mood and its reason under the numbers in the Today panel.</li>
-    <li>The buttons at the top are icons, and pointing at one shows its name: full screen, float on top, speaker (all sounds, alerts only, muted) and sliders (settings: name, volume, break and stop times, pop-ups, language, updates). Set something once and it is the same in every tab and browser on this machine.</li>
+    <li>The buttons at the top are icons, and pointing at one shows its name: hide panels (main page only), full screen, float on top, speaker (all sounds, alerts only, muted) and sliders (settings: name, volume, break and stop times, pop-ups, language, updates). Set something once and it is the same in every tab and browser on this machine.</li>
     <li>The speaker button works right away: what is playing stops, and you hear a sample of the new choice. Every tiny-pal page open on this machine follows within a few seconds, including the floating window and pages in other browsers.</li>
     <li>Name the character in the "Name" box in the settings, up to 16 letters. The name always comes after P.A.L., such as P.A.L. Mochi. Leave it empty for just P.A.L. It is kept on this machine (pal.json) and shows in every tab and browser: the tab title, the main page, the greeting and the chat. The app itself (this page, the README, the repo) is still called P.A.L.</li>
     <li>Besides job events, the character speaks when it suggests a short break or calling it a day, and when you click it. To hear nothing at all, click the speaker until it is muted. The lines about breaks and stopping still show in the bubble.</li>
@@ -470,7 +471,8 @@
 
   <h2>Main page</h2>
   <ul>
-    <li>Top bar: the P.A.L. name, the number of jobs in each status, the clock, and the buttons for full screen, floating, sound and settings.</li>
+    <li>Top bar: the P.A.L. name, the number of jobs in each status, the clock, and the buttons for hiding the panels, full screen, floating, sound and settings.</li>
+    <li>The hide panels button (three columns) leaves the top bar, the character and one line with your open jobs. Jobs that need you come first, and if they don't all fit, the end of the line says how many more there are. Settings in config.json that don't work still show up. Click it again to bring the panels back. The page remembers it, the same in every browser.</li>
     <li>The full screen button (four corners) hides the browser bar and the Dock. Click it again or press Esc to leave.</li>
     <li>Each status differs in both color and shape, so you can read them without telling orange, green and yellow apart: green diamond working, orange triangle waiting, orange cross needs a look (only when there is one), yellow circle just finished, gray-purple dash resting. The job list and the Latest panel use the same ones. The white line in the timeline is now, so orange always means something needs you. A panel title with an i icon has an explanation: point at it to read it.</li>
     <li>On a short screen (up to 820px tall, such as a MacBook Air with the browser bar showing) the gaps and the ring get smaller, the note under the ring is hidden, and the timeline shows 3 projects. The lists at the sides always show at least a few lines, and the column scrolls if that is not enough. Under 900px wide, all panels stack and the whole page scrolls.</li>

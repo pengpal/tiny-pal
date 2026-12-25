@@ -6,6 +6,7 @@
 <title>P.A.L.</title>
 <script src="/pal.js"></script>
 <script src="lang.js"></script>
+<script>if (window.tinyPalSaved?.calm) document.documentElement.classList.add("calm"); // before anything is drawn, so the panels do not blink</script>
 <meta name="description" data-en-content="See what every Claude Code job on this machine is doing: which are done and which need a reply" content="ดูว่า Claude Code ทุกงานในเครื่องนี้ทำอะไรอยู่ งานไหนเสร็จ งานไหนรอตอบ">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
@@ -198,11 +199,16 @@
   @media (min-width: 901px) and (max-height: 640px) {
     .top .clock .s { display: none; }
   }
-  @media (max-width: 560px) { .top .clock .dd { display: none; } } /* no room for the date beside the buttons */
+  @media (max-width: 560px) { /* no room for the date beside the buttons */
+    .top .clock .dd { display: none; }
+    .top .day { gap: 8px; } .top .clock { padding-left: 8px; } .top .clock .t { font-size: 24px; }
+    .top .brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .top .controls, .top .controls .voice { gap: 0; } .top .controls .voice { margin-left: 2px; padding-left: 3px; }
+  }
   @media (max-width: 900px) {
     body { overflow: auto; }
     .hud-page { height: auto; grid-template-columns: 1fr; grid-template-rows: auto; grid-template-areas: "top" "mid" "left" "right" "time"; }
-    .top { grid-template-columns: 1fr auto; padding-bottom: 8px; } .top .status { grid-column: 1 / -1; grid-row: 2; justify-content: space-around; }
+    .top { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 8px; } .top .status { grid-column: 1 / -1; grid-row: 2; justify-content: space-around; }
     .stage-wrap { height: 420px; flex: none; }
     .col { overflow: visible; } .col > .grow { flex: none; min-height: 0; max-height: 460px; }
     .tl { grid-template-columns: 120px minmax(0, 1fr); }
@@ -210,6 +216,35 @@
     .tl-tab { top: auto; bottom: 0; padding: 1px 24px 0; } .tl-tab::before { inset: 1px 1.5px 0; }
     .tl-tab, .tl-tab::before { clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 100%, 0 100%); }
     .tl-tab .ic { transform: rotate(180deg); }
+  }
+  /* panels put away: the top bar, the character and one line of jobs under it. A setting that
+     does not work belongs to no job, so it still comes up, above that line */
+  .jobs .why, .jobs .more { display: none; }
+  .calm .hud-page { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "mid" "left"; }
+  .calm :is(.right, .time, .alert:not(.other), .alert .ask.job, .left h2) { display: none; }
+  .calm .left .panel::before, .calm .left .grow::after { display: none; }
+  .calm .top { border-bottom-color: transparent; }
+  .calm .left { overflow: visible; gap: 0; }
+  .calm .left .panel { flex: none; min-height: 0; overflow: visible; padding: 0; background: none; border: 0; clip-path: none; --cut-line: transparent; }
+  .calm .left .grow { min-height: 58px; padding: 4px 0; } /* the character stays where it is when the last job goes to rest */
+  .calm #alertBody { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 32px; padding-bottom: 12px; }
+  .calm .alert .ask { font-size: 15px; } .calm .alert .ask small { font-size: 14px; } .calm .alert .ask.cfg { max-width: 70ch; }
+  .calm .jobs { flex-direction: row; justify-content: center; gap: 40px; }
+  .calm .jobs li { flex: none; max-width: 300px; align-content: start; }
+  .calm .jobs li b { font-size: 18px; line-height: 1.4; } .calm .jobs li small { font-size: 14px; } .calm .jobs li .task { font-size: 15px; }
+  .calm .jobs li.on { box-shadow: none; margin-left: 0; padding-left: 0; } .calm .jobs li.on b { color: var(--cyan); }
+  .calm .jobs :is(.rest-head, .rest-head ~ .rest, .off, .has-why .task:not(.why)) { display: none; }
+  .calm .jobs .why { display: block; color: var(--wait); }
+  .calm .jobs .empty { font-size: 15px; }
+  .calm .jobs .more.need { display: block; }
+  .jobs .more button { font: inherit; font-size: 15px; line-height: 1.7; padding: 0; border: 0; background: none; color: var(--dim); cursor: pointer; } .jobs .more button:hover { color: var(--cyan); }
+  .calm .mid .win .bubble { font-size: 16px; }
+  @media (max-width: 900px) {
+    .calm .hud-page { min-height: 100vh; grid-template-rows: auto minmax(420px, 1fr) auto; }
+    .calm .stage-wrap { height: auto; flex: 1; }
+    .calm .left .grow { max-height: none; }
+    .calm .jobs { flex-direction: column; gap: 14px; width: fit-content; max-width: 100%; margin: 0 auto; } .calm .jobs li { max-width: 100%; }
+    .calm .left { padding-right: 60px; padding-left: 60px; }
   }
 </style>
 </head>
@@ -223,7 +258,7 @@
     <div class="status" id="status"></div>
     <div class="tools">
       <span data-update></span>
-      <span class="controls"><button type="button" class="ic-btn" id="fsBtn" hidden></button><span data-voice></span></span>
+      <span class="controls"><button type="button" class="ic-btn" id="calmBtn"></button><button type="button" class="ic-btn" id="fsBtn" hidden></button><span data-voice></span></span>
     </div>
   </header>
 
@@ -325,33 +360,52 @@ window.onLive = (_people, detail) => {
     `<span class="st" aria-label="${label} ${tr(`${count(st)} งาน`, nOf(count(st), "job"))}"><b>${mark(st)}${count(st)}</b><small>${label}</small></span>`).join("");
   $("jobsN").textContent = tr(`${list.length} งาน`, nOf(list.length, "job"));
   const up = p => p.pin || seenAs(p) !== "sleeping"; // a pinned job stays on top while it rests
-  const busy = list.filter(up).sort(pinnedFirst), rest = list.filter(p => !up(p));
-  const row = p => { return `<li data-key="${esc(p.key)}">
+  const urgent = p => isCalm() && (p.st === "waiting" || seenAs(p) === "trouble"); // one line of jobs: what needs you comes first
+  const busy = list.filter(up).sort((a, b) => urgent(b) - urgent(a) || pinnedFirst(a, b)), rest = list.filter(p => !up(p));
+  const row = p => { const why = seenAs(p) === "trouble"; return `<li data-key="${esc(p.key)}"${why ? ' class="has-why"' : ""}>
       ${mark(seenAs(p))}<b title="${esc(p.name)}">${pinMark(p)}${esc(p.name)}</b>
       <small>${p.subs ? `<span class="sub" data-tip="${tr(`ตัวช่วย ${p.subs} ตัว`, nOf(p.subs, "helper"))}">${icon("agent")}${p.subs}</span>` : ""}${p.full ? `<span class="sub" data-tip="${tr("ความจำใช้ไป", "Context used:")} ${p.atp}%">${p.atp}%</span>` : ""}${p.st === "waiting" ? `<span class="ask-t">${sayOf(p)}</span>` : ""}</small>
-      ${p.st === "waiting" ? "" : `<span class="task">${p.task ? taskHTML(p.task) : "-"}</span>`}</li>`; };
+      ${p.st === "waiting" ? "" : `<span class="task">${p.task ? taskHTML(p.task) : "-"}</span>`}${why ? `<span class="task why" title="${esc(p.trouble)}">${esc(p.trouble)}</span>` : ""}</li>`; };
   const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${pinMark(p)}${esc(p.name)}</b><small class="ago">${since(p.age)}</small></li>`;
   $("jobs").innerHTML = !list.length ? `<p class="empty">${tr("ไม่มีงานเปิดอยู่ เปิด Claude Code แล้วงานจะขึ้นที่นี่", "No open jobs. Start Claude Code and your jobs show up here")}</p>`
-    : busy.map(p => seenAs(p) === "sleeping" ? restRow(p) : row(p)).join("") + (rest.length ? `<li class="rest-head">${SAY.sleeping} ${rest.length}</li>` + rest.map(restRow).join("") : "");
+    : busy.map(p => seenAs(p) === "sleeping" ? restRow(p) : row(p)).join("") + (rest.length ? `<li class="rest-head">${SAY.sleeping} ${rest.length}</li>` + rest.map(restRow).join("") : "") + '<li class="more"><button type="button"></button></li>';
+  fitCalm();
   const waits = list.filter(p => p.st === "waiting").sort((a, b) => pinnedFirst(a, b) || b.age - a.age), clash = window.tinyPalConflicts || [], stuck = list.filter(p => (p.stuck || p.failed) && p.st !== "waiting"), full = list.filter(p => p.full);
   const config = window.tinyPalConfig || [];
   const n = waits.length + stuck.length + clash.length + full.length + config.length;
   $("alert").classList.toggle("on", n > 0);
+  $("alert").classList.toggle("other", config.length > 0);
   $("alertN").textContent = n ? tr(`${n} เรื่อง`, nOf(n, "thing")) : tr("ไม่มี", "None");
   // a conflict: two or more open jobs edited the same file lately; the button opens the one that edited it last
-  const clashRow = c => `<div class="ask"><span title="${esc(c.path)}">${tr(`แก้ ${esc(c.file)} ชนกัน`, `Clash on ${esc(c.file)}`)}<small>${esc(c.names.join(tr(" กับ ", " and ")))}</small></span><button type="button" data-key="${esc(c.keys[0])}">${tr("ไปดู", "View")}</button></div>`;
-  const stuckRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${esc(p.trouble)}</small></span><button type="button" data-key="${esc(p.key)}">${tr("ไปดู", "View")}</button></div>`;
-  const fullRow = p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${tr(`ความจำใกล้เต็ม ใช้ไป ${p.atp}% สั่ง /compact ได้`, `Context ${p.atp}% used. Run /compact`)}</small></span><button type="button" data-key="${esc(p.key)}">${tr("ไปดู", "View")}</button></div>`;
+  const clashRow = c => `<div class="ask job"><span title="${esc(c.path)}">${tr(`แก้ ${esc(c.file)} ชนกัน`, `Clash on ${esc(c.file)}`)}<small>${esc(c.names.join(tr(" กับ ", " and ")))}</small></span><button type="button" data-key="${esc(c.keys[0])}">${tr("ไปดู", "View")}</button></div>`;
+  const stuckRow = p => `<div class="ask job"><span title="${esc(p.name)}">${esc(p.name)}<small>${esc(p.trouble)}</small></span><button type="button" data-key="${esc(p.key)}">${tr("ไปดู", "View")}</button></div>`;
+  const fullRow = p => `<div class="ask job"><span title="${esc(p.name)}">${esc(p.name)}<small>${tr(`ความจำใกล้เต็ม ใช้ไป ${p.atp}% สั่ง /compact ได้`, `Context ${p.atp}% used. Run /compact`)}</small></span><button type="button" data-key="${esc(p.key)}">${tr("ไปดู", "View")}</button></div>`;
   // a setting in config.json the server could not use: nothing to open, so no button, and the text wraps
   const configRow = (c, i, all) => `<div class="ask cfg"><span>${c.kind === "unreadable" ? tr("อ่าน config.json ไม่ได้", "Can't read config.json") : `config.json: ${esc(c.key)}`}<small>${
     c.kind === "unreadable" ? tr(`${c.line ? `ดูแถวบรรทัด ${c.line} ` : ""}มักเป็นเครื่องหมาย , หรือ " ที่ขาดหรือเกิน ตอนนี้ใช้ค่าตั้งต้น และหยุดเช็กรุ่นใหม่ไว้ก่อน`, `${c.line ? `Look near line ${c.line}. ` : ""}It is often a missing or extra , or ". The defaults are used for now, and the check for new versions is paused`)
     : c.kind === "unknown" ? (c.near ? tr(`ไม่มีค่านี้ หมายถึง ${esc(c.near)} หรือเปล่า`, `There is no such setting. Did you mean ${esc(c.near)}?`) : tr("ไม่มีค่านี้ ลบออกได้", "There is no such setting. You can delete it"))
     : tr(`ใส่ค่าไม่ถูก ${c.key === "update" ? "ใช้ได้แค่" : "ตัวอย่างที่ถูก"} ${esc(c.example)}${c.key === "update" ? " ตอนนี้หยุดเช็กรุ่นใหม่ไว้ก่อน" : ""}`,
         `This value doesn't work. ${c.key === "update" ? "It can only be" : "A working example:"} ${esc(c.example)}${c.key === "update" ? ". The check for new versions is paused for now" : ""}`)}${i === all.length - 1 ? `<br>${tr("แก้แล้วเปิด server ใหม่", "Fix it and restart the server")}` : ""}</small></span></div>`;
-  $("alertBody").innerHTML = n ? waits.map(p => `<div class="ask"><span title="${esc(p.name)}">${esc(p.name)}<small>${sayOf(p)}${since(p.age) ? tr(`มา ${since(p.age)}`, ` for ${since(p.age)}`) : ""}</small></span><button type="button" data-key="${esc(p.key)}">${goLabel(p)}</button></div>`).join("") + stuck.map(stuckRow).join("") + clash.map(clashRow).join("") + full.map(fullRow).join("") + config.map(configRow).join("") + '<div class="msg" id="alertMsg"></div>' : "";
+  $("alertBody").innerHTML = n ? waits.map(p => `<div class="ask job"><span title="${esc(p.name)}">${esc(p.name)}<small>${sayOf(p)}${since(p.age) ? tr(`มา ${since(p.age)}`, ` for ${since(p.age)}`) : ""}</small></span><button type="button" data-key="${esc(p.key)}">${goLabel(p)}</button></div>`).join("") + stuck.map(stuckRow).join("") + clash.map(clashRow).join("") + full.map(fullRow).join("") + config.map(configRow).join("") + '<div class="msg" id="alertMsg"></div>' : "";
   showNote();
   markJobRow();
 };
+// panels put away: as many jobs as fit on one line, then "2 more jobs", which brings the panels back
+const isCalm = () => document.documentElement.classList.contains("calm");
+function fitCalm() {
+  const ul = $("jobs"), more = ul.querySelector(".more");
+  if (!more) return;
+  const rows = [...ul.querySelectorAll("li[data-key]")];
+  rows.forEach(li => li.classList.remove("off")); more.classList.remove("need");
+  if (!isCalm() || innerWidth <= 900) return; // a narrow page lists them all
+  const shown = rows.filter(li => li.offsetWidth), GAP = 40, say = n => { more.firstChild.textContent = tr(`อีก ${n} งาน`, `${nOf(n, "more job")}`); };
+  const need = list => list.reduce((w, li) => w + li.offsetWidth + GAP, -GAP);
+  if (need(shown) <= ul.clientWidth) return;
+  say(shown.length); more.classList.add("need");
+  const kept = [...shown];
+  while (kept.length > 1 && need([...kept, more]) > ul.clientWidth) kept.pop().classList.add("off");
+  say(shown.length - kept.length);
+}
 // the row of the job whose card is open stays lit, so the card, its orb and its row read as one
 function markJobRow() {
   const key = live.querySelector(":scope > .card.pop")?.dataset.key || "";
@@ -366,6 +420,7 @@ function showNote() { const m = $("alertMsg"); if (m) m.textContent = Date.now()
 
 // tapping a row in either list opens the same card as tapping its orb
 for (const id of ["jobs", "feed"]) $(id).addEventListener("click", e => {
+  if (e.target.closest(".more button")) return setCalm(false);
   const li = e.target.closest("li[data-key]");
   if (li && liveDetail.has(li.dataset.key)) openCard(window.tinyPalLive, liveDetail.get(li.dataset.key));
 });
@@ -415,8 +470,8 @@ function readTimeline() { // both are shared by every browser (bodies.js)
   } catch {}
 }
 readTimeline();
-window.onPalTimeline = () => { readTimeline(); drawTimeline(); };
-addEventListener("storage", e => { if (/^tinyPal\.timeline/.test(e.key || "")) window.onPalTimeline(); });
+window.onPalPage = () => { readTimeline(); drawTimeline(); paintCalm(); };
+addEventListener("storage", e => { if (/^tinyPal\.(timeline|calm)/.test(e.key || "")) window.onPalPage(); });
 // minutes between the times below, closest first; the first that has room is used
 const TICK_STEPS = { 2: [15, 30, 60], 6: [30, 60, 120], 12: [60, 120, 180, 360], 24: [180, 360, 720] };
 function drawTimeline() {
@@ -496,7 +551,30 @@ $("timeline").addEventListener("click", e => {
 });
 addEventListener("tinypal:today", e => { if (!lastDay) drawToday(e.detail); });
 drawToday(today); setInterval(() => drawToday(today), 30000);
-let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => drawToday(today), 300); }); // timeline rows follow the window height
+let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => drawToday(today), 300); fitCalm(); }); // timeline rows follow the window height
+
+// the panels around the character, shown or put away; the same in every browser (bodies.js)
+const calmBtn = $("calmBtn");
+calmBtn.innerHTML = icon("panels");
+function paintCalm() {
+  let calm = isCalm();
+  try { calm = localStorage.getItem("tinyPal.calm") === "1"; } catch {}
+  const was = isCalm(), tip = calm ? tr("แสดงแผง", "Show panels") : tr("ซ่อนแผง", "Hide panels");
+  document.documentElement.classList.toggle("calm", calm);
+  calmBtn.classList.toggle("on", !calm);
+  calmBtn.dataset.tip = tip; calmBtn.setAttribute("aria-label", tip);
+  if (calm === was) return;
+  if (liveDetail.size) window.onLive(null, liveDetail); // the order of the jobs differs
+  if (!calm) drawTimeline(); // the hours are placed by the width, and a hidden timeline has none
+}
+function setCalm(calm) {
+  try { localStorage.setItem("tinyPal.calm", calm ? "1" : "0"); } catch {}
+  window.tinyPalBodies?.save({ calm });
+  paintCalm();
+}
+calmBtn.onclick = () => setCalm(!isCalm());
+paintCalm();
+document.fonts?.ready.then(fitCalm);
 
 // full screen: hides the browser bar and the dock; Esc or the same button leaves
 const fsBtn = $("fsBtn");

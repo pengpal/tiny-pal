@@ -95,6 +95,8 @@ The timeline shows which projects Claude worked on today, and when. If there are
   <img src="docs/timeline.webp" alt="Today's timeline slides open to show every project, and a click on a bar opens the card of that job" width="100%">
 </picture>
 
+Want less on the page? The first button at the top right hides the panels, and leaves the character and one line with your open jobs.
+
 ### Alerts when a job stops to wait
 
 You hear a sound and the character turns orange. One click takes you to the job.

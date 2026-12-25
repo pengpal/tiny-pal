@@ -233,7 +233,7 @@ def pal_save(data):
         new["stopAt"] = data["stopAt"]
     if type(data.get("volume")) in (int, float) and 0 <= data["volume"] <= 1:
         new["volume"] = data["volume"]
-    for key in ("popups", "autoFloat", "timelineAll"):  # pop-ups, floating on the first click, every project in the timeline
+    for key in ("popups", "autoFloat", "timelineAll", "calm"):  # pop-ups, floating on the first click, every project in the timeline, panels put away
         if isinstance(data.get(key), bool):
             new[key] = data[key]
     if type(data.get("timelineRange")) is int and data["timelineRange"] in (2, 6, 12, 24):  # hours shown

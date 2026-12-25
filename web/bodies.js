@@ -488,7 +488,7 @@
   // settings every browser shares; this one keeps a copy, in the settings of voice.js (its name there, its name on the
   // server) or beside them (index.html)
   const IN_VOICE = [["breakEvery", "breakEvery"], ["stopAt", "stopAt"], ["volume", "volume"], ["popup", "popups"], ["autoFloat", "autoFloat"]];
-  const IN_TIMELINE = ["timelineRange", "timelineAll"], PINS = "tinyPal.pins", PINS_SENT = "tinyPal.pinsShared";
+  const IN_PAGE = ["timelineRange", "timelineAll", "calm"], PINS = "tinyPal.pins", PINS_SENT = "tinyPal.pinsShared";
   // versions before 0.1.7 kept pins in each browser: they are sent once and put together with the others, and until
   // that has worked the server's list does not replace them
   const pinList = () => { try { const p = JSON.parse(read(PINS) || "[]"); return Array.isArray(p) ? p.filter(k => typeof k === "string") : []; } catch { return []; } };
@@ -503,7 +503,7 @@
     const mode = modeOf(d.soundMode, d.sound);
     if (mode && mode !== me.sound) { keepSound(mode); changed.sound = true; }
     for (const [k, at] of IN_VOICE) if (at in d && d[at] !== voiceCfg()[k]) { write(VOICE, JSON.stringify({ ...voiceCfg(), [k]: d[at] })); (changed.settings ||= {})[k] = d[at]; }
-    for (const k of IN_TIMELINE) if (k in d && String(+d[k]) !== read(`tinyPal.${k}`)) { write(`tinyPal.${k}`, String(+d[k])); changed.timeline = true; }
+    for (const k of IN_PAGE) if (k in d && String(+d[k]) !== read(`tinyPal.${k}`)) { write(`tinyPal.${k}`, String(+d[k])); changed.page = true; }
     if (Array.isArray(d.pins) && !ownPins && JSON.stringify(d.pins) !== read(PINS)) { write(PINS, JSON.stringify(d.pins)); changed.pins = true; }
     return changed;
   }
@@ -513,7 +513,7 @@
     if (changed.met) window.onPalMet?.();
     if (changed.sound) window.onPalSound?.(me.sound);
     if (changed.settings) window.onPalSettings?.(changed.settings);
-    if (changed.timeline) window.onPalTimeline?.();
+    if (changed.page) window.onPalPage?.();
     if (changed.pins) window.onPalPins?.();
   }
   let busyUntil = 0; // just changed here: an answer from before the change must not undo it

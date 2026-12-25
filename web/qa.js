@@ -219,6 +219,8 @@ const QA = (() => {
       a: () => [tr("ตัวเลขบนบอกว่ากำลังทำกี่งานจากทั้งหมดกี่งาน บรรทัดล่างคือ AI ใช้เครื่องมือกี่ครั้งในนาทีล่าสุด จอเล็กไม่แสดงตัวเลขนี้", "The top number is how many jobs are working, out of all of them. The line below is the number of tool calls in the last minute. Small windows leave it out"), "done"] },
     { cat: "pal", q: tr("เปิดจอลอยยังไง", "How do I float the window?"), pri: () => 0,
       a: () => [tr("กดไอคอนรูปหน้าต่างซ้อนที่มุมขวาบน ตัวละครจะย้ายไปหน้าต่างเล็กที่อยู่บนสุดเสมอ ลากไปไว้มุมไหนก็ได้ ใช้ได้ใน Chrome กับ Edge และต้องเปิดแท็บนี้ค้างไว้", "Click the icon with two overlapping windows at the top right. The character moves to a small window that stays on top, and you can drag it to any corner. It works in Chrome and Edge, and this tab has to stay open"), "done"] },
+    { cat: "pal", q: tr("ซ่อนแผงรอบ ๆ ยังไง", "Can I hide the panels?"), pri: () => 0,
+      a: () => [tr("กดปุ่มรูปแผงสามช่อง ปุ่มแรกในกรอบมุมขวาบนของหน้าหลัก จะเหลือแถบบน ตัวเรา และงานที่เปิดอยู่แถวเดียว กดปุ่มเดิมเพื่อเอาแผงกลับมา", "Yes. On the main page, click the button with three columns, the first one at the top right. The top bar, me and one line with your open jobs stay. The same button brings the panels back"), "done"] },
     { cat: "pal", q: tr("ปิดเสียงยังไง", "How do I mute the sound?"), pri: () => 0,
       a: () => [tr("ปุ่มลำโพงกดวนได้สามแบบ: เสียงทั้งหมด เฉพาะแจ้งเตือน แล้วก็ปิดเสียง ปรับความดังได้ที่ปุ่มตั้งค่าข้าง ๆ", "The speaker button goes round three choices: all sounds, alerts only, and muted. The volume is in the settings button next to it"), "done"] },
     { cat: "pal", q: tr("ทำไมไม่มีเสียง", "Why is there no sound?"), pri: () => 0,

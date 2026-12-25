@@ -267,6 +267,7 @@ const taskParts = task => {
 const ICON_PATHS = {
   expand: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
   shrink: "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5",
+  panels: "M3 5h18v14H3zM8 5v14M16 5v14",
   float: "M3 5h18v14H3zM12 12h6v4h-6z",
   sound: "M4 9h4l5-4v14l-5-4H4zM16.5 9.5q1.5 1.2 1.5 2.5t-1.5 2.5M18.5 6.5q3 2.3 3 5.5t-3 5.5",
   alerts: "M4 9h4l5-4v14l-5-4H4zM16.5 9.5q1.5 1.2 1.5 2.5t-1.5 2.5",

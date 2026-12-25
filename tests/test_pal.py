@@ -42,9 +42,9 @@ class Pal(Case):
         assert kept["breakEvery"] == 0 and kept["stopAt"] == "", "both can be turned off"
 
         # the rest of the settings
-        kept = s.pal_save({"volume": .5, "popups": True, "autoFloat": True, "timelineAll": True, "timelineRange": 6})
-        assert [kept[k] for k in ("volume", "popups", "autoFloat", "timelineAll", "timelineRange")] == [.5, True, True, True, 6]
-        assert s.pal_save({"volume": 2, "popups": 1, "autoFloat": "yes", "timelineAll": 0, "timelineRange": 5}) == kept
+        kept = s.pal_save({"volume": .5, "popups": True, "autoFloat": True, "timelineAll": True, "timelineRange": 6, "calm": True})
+        assert [kept[k] for k in ("volume", "popups", "autoFloat", "timelineAll", "timelineRange", "calm")] == [.5, True, True, True, 6, True]
+        assert s.pal_save({"volume": 2, "popups": 1, "autoFloat": "yes", "timelineAll": 0, "timelineRange": 5, "calm": 1}) == kept
         assert s.pal_save({"volume": True}) == kept
         assert s.pal_save({"first": True, "volume": .1, "timelineRange": 24}) == kept, "a pick stays"
 
@@ -54,7 +54,7 @@ class Pal(Case):
         assert s.pal_save({"pins": {"a": False, "c": True, "x" * 81: True, "d": "yes"}})["pins"] == ["b", "c"]
         assert s.pal_save({"pins": ["z"]})["pins"] == ["b", "c"]
         assert len(s.pal_save({"pins": {str(n): True for n in range(60)}})["pins"]) == 50
-        s.PAL.write_text(json.dumps({k: v for k, v in s.pal_json().items() if k not in ("volume", "popups", "autoFloat", "timelineAll", "timelineRange", "pins")}))
+        s.PAL.write_text(json.dumps({k: v for k, v in s.pal_json().items() if k not in ("volume", "popups", "autoFloat", "timelineAll", "timelineRange", "calm", "pins")}))
 
         # nothing odd gets in
         assert s.pal_save({"character": "../x", "other": 1, "lang": "xx", "sound": "yes", "soundMode": "loud"}) == {"character": "rock", "name": "", "met": True, "lang": "en", "sound": False, "soundMode": "off", "breakEvery": 0, "stopAt": ""}
