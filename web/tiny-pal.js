@@ -237,6 +237,7 @@ document.head.append(style);
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const orbs = [];
+let pointed = ""; // the job under the pointer, by its light or by its name
 const DOT = { working: "#39FF9E", waiting: "#FF7A3D", done: "#FFE45C", sleeping: "#7C86C4", trouble: "#FF7A3D" };
 // a state mark that differs by shape as well as colour, so people who cannot tell orange from green or yellow still can:
 // working diamond · waiting triangle · done circle · resting short bar · worth a look cross
@@ -286,6 +287,7 @@ const ICON_PATHS = {
   agent: "M9 2h6v5H9zM3 17h6v5H3zM15 17h6v5h-6zM12 7v5M6 17v-3h12v3",
   todo: "M4 6l2 2 3-3M11 7h9M4 15l2 2 3-3M11 16h9",
   skill: "M12 3v5M12 16v5M3 12h5M16 12h5M7 7l2.5 2.5M14.5 14.5L17 17M17 7l-2.5 2.5M9.5 14.5L7 17",
+  pin: "M8 3h8M9.5 3v6L7 13h10l-2.5-4V3M12 13v8",
   start: "M7 5l12 7-12 7z", stop: "M6 6h12v12H6z",
 };
 const icon = (name, label = "") =>
@@ -306,6 +308,25 @@ const appName = a => ({ cli: "terminal", "t3-code": "T3 Code", "claude-desktop":
 const goLabel = s => seenAs(s) === "trouble" ? tr("ไปดู", "View") : s.st !== "waiting" ? tr("เปิดงาน", "Open") : s.wf === "approval" ? tr("ไปอนุญาต", "Open to allow") : tr("ไปตอบ", "Open to reply");
 const kTok = n => n < 1e3 ? `${n}` : n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}K`; // 88K, 400K, 1M
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// ---- pinned jobs: first in every list, and a bigger party when one is done. Kept in this browser ----
+const PIN_KEY = "tinyPal.pins";
+const readPins = () => { try { const p = JSON.parse(localStorage.getItem(PIN_KEY) || "[]"); return new Set(Array.isArray(p) ? p : []); } catch { return new Set(); } };
+let pins = readPins();
+const pinMark = o => o.pin ? icon("pin", tr("ปักหมุดไว้", "Pinned")) : "";
+const pinnedFirst = (a, b) => !!b.pin - !!a.pin;
+function repaintLive() {
+  if (!lastCity) return;
+  lastSig = ""; paintLive(viewOf(lastCity));
+  window.onLive?.(lastCity.people || [], liveDetail);
+}
+function togglePin(key) {
+  pins = readPins(); // another tab may have changed them
+  if (!pins.delete(key)) pins.add(key);
+  try { localStorage.setItem(PIN_KEY, JSON.stringify([...pins].slice(-50))); } catch {} // closed jobs drop off the old end
+  repaintLive();
+}
+addEventListener("storage", e => { if (e.key === PIN_KEY) { pins = readPins(); repaintLive(); } });
 
 // bottom strip: what the character is busy with in words, then a count per state with its shape mark
 // (the small window keeps only the counts, and names the most urgent one)
@@ -339,8 +360,9 @@ function paintSide(win, sessions) {
     // the row of the job whose card is open stays lit, so the card, its orb and its row read as one
     new MutationObserver(() => markOpenRow(win)).observe(win, { childList: true });
   }
-  const busy = sessions.filter(o => seenAs(o) !== "sleeping").sort((a, b) => rankOf(a) - rankOf(b)), resting = sessions.filter(o => seenAs(o) === "sleeping"), MAX = 5;
-  const row = o => `<li class="${o.st === "waiting" || seenAs(o) === "trouble" ? "w" : o.st === "sleeping" ? "r" : ""}" data-key="${esc(o.key)}" title="${esc(o.name)}">${mark(seenAs(o))}<b>${esc(o.name)}</b><span class="t">${seenAs(o) === "trouble" ? esc(o.trouble) : o.st === "waiting" ? sayOf(o) : o.st === "sleeping" ? SAY.sleeping : o.task ? taskHTML(o.task) : SAY[o.st]}</span></li>`;
+  const up = o => o.pin || seenAs(o) !== "sleeping"; // a pinned job stays in the list while it rests
+  const busy = sessions.filter(up).sort((a, b) => pinnedFirst(a, b) || rankOf(a) - rankOf(b)), resting = sessions.filter(o => !up(o)), MAX = 5;
+  const row = o => `<li class="${o.st === "waiting" || seenAs(o) === "trouble" ? "w" : o.st === "sleeping" ? "r" : ""}" data-key="${esc(o.key)}" title="${esc(o.name)}">${mark(seenAs(o))}<b>${pinMark(o)}${esc(o.name)}</b><span class="t">${seenAs(o) === "trouble" ? esc(o.trouble) : o.st === "waiting" ? sayOf(o) : o.st === "sleeping" ? SAY.sleeping : o.task ? taskHTML(o.task) : SAY[o.st]}</span></li>`;
   // nothing busy: list the resting jobs instead of leaving the panel empty
   const shown = busy.length ? busy : resting;
   side.innerHTML = `<h3>${busy.length ? tr("งานที่เปิดอยู่", "Open jobs") : tr("พักอยู่ทั้งหมด", "All resting")}<span>${tr(`${sessions.length} งาน`, nOf(sessions.length, "job"))}</span></h3>`
@@ -367,11 +389,11 @@ const PLAIN_VOICE = {
   ...tr({
     hello: "สวัสดี", rest: "ไม่มีงานเหลือ พักก่อนนะ", restAfter: n => `${n} เสร็จไปแล้ว พักก่อนนะ`,
     done: n => `${n} เสร็จแล้ว!`, wait: (n, what) => `${n} ${what}อยู่`, waitSay: (n, what) => `${n} ${what}อยู่นะ`,
-    days: { "12-25": "เมอร์รี่คริสต์มาส", "01-01": "สวัสดีปีใหม่" },
+    days: { "12-25": ["เมอร์รี่คริสต์มาส", "ขอให้เป็นคริสต์มาสที่ดีนะ", "สุขสันต์วันคริสต์มาส"], "01-01": ["สวัสดีปีใหม่", "ขอให้เป็นปีใหม่ที่ดีนะ", "สุขสันต์วันปีใหม่"] }, pets: ["สบายจัง", "ขอบคุณนะ"],
   }, {
     hello: "Hi!", rest: "No jobs left. Time for a rest", restAfter: n => `${n} is done. Time for a rest`,
     done: n => `${n} is done!`, wait: (n, what) => `${n} ${what}`, waitSay: (n, what) => `${n} ${what}`,
-    days: { "12-25": "Merry Christmas!", "01-01": "Happy New Year!" },
+    days: { "12-25": ["Merry Christmas!", "Have a lovely Christmas", "Enjoy your Christmas Day"], "01-01": ["Happy New Year!", "Have a great New Year", "All the best for the New Year"] }, pets: ["That feels nice", "Thank you"],
   }), pitch: 1, pace: 1,
 };
 const palVoice = () => ({ ...PLAIN_VOICE, ...(palChar()?.voice || {}) });
@@ -399,6 +421,156 @@ function snow() {
   return el;
 }
 
+// fireworks behind the character: a pinned job is done, or a new version is in. Every spark's place comes from the
+// clock, so a repaint carries on where it was. People who turn motion off see two of them stand still
+const PARTY_MS = 6000;
+let partyAt = 0, partyDue = 0;
+// where it opens, when (seconds), how far the sparks fly, how many, color. The second one is the big one
+const BURSTS = [[-100, -34, 0, 44, 22, "#00E5FF"], [92, -62, .55, 78, 38, "#FFE45C"], [-74, -72, 1.5, 54, 26, "#FF3DCB"],
+  [128, -8, 2.1, 38, 20, "#A78BFF"], [-118, -26, 2.8, 70, 34, "#FFE45C"], [70, -70, 3.5, 50, 26, "#FF3DCB"], [-60, -80, 3.9, 36, 18, "#00E5FF"]];
+const CLIMB = .5, FLY = 1.6; // seconds up, seconds open
+const chance = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); }; // the same every time
+// thrown out fast, slowed by the air, pulled down
+const sparkAt = (a, far, t) => { const go = far * (1 - Math.exp(-3.4 * t)); return [Math.cos(a) * go, Math.sin(a) * go + 15 * t * t]; };
+// a line that is thin at its old end and full at its new end
+function taper(points, w) {
+  const side = points.map(([x, y], i) => {
+    const [ax, ay] = points[Math.max(0, i - 1)], [bx, by] = points[Math.min(points.length - 1, i + 1)], d = Math.hypot(bx - ax, by - ay) || 1, h = w * i / (points.length - 1) / 2;
+    return [x, y, (by - ay) / d * h, (ax - bx) / d * h];
+  }), at = (x, y) => `${x.toFixed(1)},${y.toFixed(1)}`;
+  return `M${side.map(([x, y, u, v]) => at(x + u, y + v)).join("L")}L${side.reverse().map(([x, y, u, v]) => at(x - u, y - v)).join("L")}Z`;
+}
+const dot = (x, y, r) => `M${(x - r).toFixed(1)},${y.toFixed(1)}a${r},${r} 0 1 0 ${2 * r},0a${r},${r} 0 1 0 ${-2 * r},0Z`;
+function drawBurst(g, i, t) { // t: seconds since this one took off
+  const [, y, , far, many] = BURSTS[i], [haze, tail, head] = g.children, open = t - CLIMB;
+  if (t < 0 || open > FLY) { g.style.display = "none"; return; }
+  g.style.display = "";
+  let far0 = "", near = "", tips = "";
+  if (open < 0) { // still climbing, slower and slower
+    const up = s => { const k = 1 - Math.max(0, s) / CLIMB; return [Math.sin(s * 9 + i) * 1.2, (66 - y) * k * k]; };
+    near = taper([0, 1, 2, 3, 4].map(k => up(t - .16 + k * .04)), 2.4);
+    tips = dot(...up(t), 1.3);
+  } else for (let k = 0; k < many; k++) {
+    const n = i * 50 + k, a = (k + chance(n) * .8) / many * Math.PI * 2, reach = far * (.45 + .55 * Math.sqrt(chance(n + .3))), life = FLY * (.7 + .3 * chance(n + .6));
+    if (open > life) continue;
+    const left = 1 - open / life, back = Math.min(open, .3), path = m => Array.from({ length: 6 }, (_, q) => sparkAt(a, reach, open - back * m * (1 - q / 5)));
+    far0 += taper(path(1), 2.6 * left + .4);
+    near += taper(path(.45), 2.2 * left + .3);
+    if (left > .45 || chance(n + Math.floor(open * 14)) > .4) tips += dot(...sparkAt(a, reach, open), +(.5 + .8 * left).toFixed(2)); // embers flicker as they go out
+  }
+  const fade = open < 0 ? 1 : Math.min(1, (FLY - open) / .7);
+  haze.setAttribute("d", far0); tail.setAttribute("d", near); head.setAttribute("d", tips);
+  haze.setAttribute("opacity", (.4 * fade).toFixed(2)); tail.setAttribute("opacity", (.9 * fade).toFixed(2)); head.setAttribute("opacity", Math.min(1, fade * 1.4).toFixed(2));
+}
+let sky = null;
+function drawParty() {
+  if (!sky?.isConnected) return;
+  const sec = (Date.now() - partyAt) / 1000;
+  [...sky.children].forEach((g, i) => drawBurst(g, i, !reduce ? sec - BURSTS[i][2] : i === 1 || i === 2 ? CLIMB + .45 : -1));
+}
+function fireworks() {
+  sky = document.createElementNS(NS, "svg");
+  sky.setAttribute("class", "layer fireworks"); sky.setAttribute("width", 1); sky.setAttribute("height", 1); sky.setAttribute("aria-hidden", "true");
+  sky.innerHTML = BURSTS.map(([x, y, , , , c]) => `<g transform="translate(${x} ${y})" fill="${c}" style="display:none"><path stroke="${c}" stroke-opacity=".35" stroke-width="2.5" stroke-linejoin="round"/><path/><path fill="#FFFDF2"/></g>`).join("");
+  return sky;
+}
+function startParty() {
+  partyAt = Date.now(); partyDue = 0;
+  live.querySelector(".fireworks")?.remove();
+  live.querySelector(".stage .pad")?.after(fireworks());
+  drawParty();
+  (window.tinyPalTimerHost || window).setTimeout(() => { if (Date.now() - partyAt >= PARTY_MS) live.querySelector(".fireworks")?.remove(); }, PARTY_MS + 50);
+}
+// nobody can see the page: the party waits for someone to look, for as long as the light of a done job stays yellow
+window.tinyPalParty = () => { if (document.hidden && !window.tinyPalFloating) partyDue = Date.now(); else startParty(); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden && partyDue && Date.now() - partyDue < DONE_ORB_SEC * 1000) startParty(); });
+
+// the wish on a special day comes with something to see: a present that opens (Christmas), the number of the new year,
+// and the last ten seconds of the old one. Drawn from the clock like the fireworks
+const SCENE_MS = 7000, OPENS = 1.4, CARD_AT = { gift: 2.1, year: .2 }; // OPENS: when the lid flies off, just as the bells end and the character speaks
+let scene = null, sceneEl = null; // { kind: "gift" | "year" | "count", at }
+const GIFT_COLORS = ["#FFE45C", "#00E5FF", "#FF3DCB", "#FFFDF2"];
+const STAR = Array.from({ length: 10 }, (_, k) => { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? .45 : 1; return `${(Math.cos(a) * r).toFixed(2)},${(Math.sin(a) * r).toFixed(2)}`; }).join(" ");
+const popIn = t => { const k = Math.min(1, Math.max(0, t)) - 1; return 1 + 2.7 * k * k * k + 1.7 * k * k; }; // a little too big, then back
+const yearNow = () => new Date().getFullYear() + (LANG === "th" ? 543 : 0);
+const toMidnight = () => { const d = new Date(); return d.getMonth() === 11 && d.getDate() === 31 ? new Date(d.getFullYear() + 1, 0, 1) - d : Infinity; };
+function giftAt(t) {
+  const out = Math.min(1, (SCENE_MS / 1000 - t) / .8), shake = t > .7 && t < OPENS ? Math.sin(t * 42) * 5 : 0, on = t > OPENS ? 1 : 0, open = popIn((t - OPENS) / .4) * on;
+  const s = t - OPENS, lit = on * (Math.min(1, s / .15) * .55 + .45 * Math.exp(-s * 1.6)); // a flash, then a glow
+  const small = /^(ufo|rock)$/.test(palChar()?.id), size = popIn(t / .45) * (small ? .82 : 1); // these two are wide at the bottom
+  let stars = "";
+  if (on) for (let k = 0; k < 26; k++) { // all at once, then drifting down
+    const life = 2.4 + chance(k) * 2.4;
+    if (s > life) continue;
+    const go = 1 - Math.exp(-3.2 * s), x = (k / 25 - .5) * 92 * go * (.6 + chance(k + .4) * .6) + Math.sin(s * 2 + k) * 2 * go, y = -22 - (34 + chance(k + .7) * 58) * go + 9 * s + 1.5 * s * s;
+    const r = (2.2 + chance(k + .2) * 3) * Math.min(1, s * 8);
+    stars += `<polygon points="${STAR}" fill="${GIFT_COLORS[k % 4]}" opacity="${Math.min(1, (life - s) * 1.2).toFixed(2)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(s * 70 * (k % 2 ? 1 : -1)).toFixed(0)}) scale(${r.toFixed(2)})"/>`;
+  }
+  // see-through with fine lines, like the character
+  const pane = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="none" stroke="#FF3DCB" stroke-width="4" opacity=".22"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#FF3DCB" fill-opacity=".3" stroke="#FF8BDD" stroke-width="1.1"/><rect x="-3" y="${y}" width="6" height="${h}" fill="#FFE45C" opacity=".8"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#giftLines)"/>`;
+  return `<g transform="translate(${small ? -82 : -76} 76) scale(${size.toFixed(3)}) rotate(${shake.toFixed(1)})" opacity="${Math.max(0, out).toFixed(2)}">
+    <defs><linearGradient id="giftLight" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFE45C" stop-opacity=".7"/><stop offset="1" stop-color="#FFE45C" stop-opacity="0"/></linearGradient>
+      <pattern id="giftLines" width="4" height="2.6" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#070B1A" opacity=".5"/></pattern></defs>
+    <path d="M-13,-20H13L25,-80H-25Z" fill="url(#giftLight)" opacity="${lit.toFixed(2)}"/>
+    ${pane(-15, -21, 30, 21)}
+    <g transform="translate(${(-15 * open).toFixed(1)} ${(-7 * open).toFixed(1)}) rotate(${(-38 * open).toFixed(1)} 0 -24)">${pane(-17.5, -28, 35, 7)}
+      <path d="M0,-28C-4,-38 -14,-37 -11,-31C-9,-28 -4,-28 0,-28C4,-38 14,-37 11,-31C9,-28 4,-28 0,-28Z" fill="#FFE45C" fill-opacity=".2" stroke="#FFE45C" stroke-width="1.6" stroke-linejoin="round"/></g>${stars}</g>`;
+}
+// between the speech bubble and the top of the character, smaller where there is less room
+function numberSpot(most) {
+  const st = live.querySelector(".stage").getBoundingClientRect(), b = live.querySelector(".bubble")?.getBoundingClientRect();
+  const from = Math.max(-114, b?.height && st.width ? (b.bottom - st.top) / st.width : -114), room = Math.max(16, -54 - from);
+  return [-54 - room / 2, Math.min(most, room * 1.1)];
+}
+const bigNumber = (n, most, scale, opacity, [mid, size] = numberSpot(most)) => `<g transform="translate(0 ${mid.toFixed(1)}) scale(${scale.toFixed(3)})" opacity="${Math.max(0, opacity).toFixed(2)}" font-family="Chakra Petch" font-weight="700" font-size="${size}" text-anchor="middle" letter-spacing="2">
+    <text y="${size * .35}" fill="#FFF3B0" style="filter:drop-shadow(0 0 1.5px #FFE45C) drop-shadow(0 0 7px #FFB52E)">${n}</text></g>`;
+// the character projects a card, like the screen it reads from: a tree made of lines of text, or the number of the year.
+// A beam goes down once and leaves the picture behind it. t: seconds since it was switched on
+const TREE = [5, 12, 20, 10, 20, 30, 16, 28, 40];
+function wishCard(kind, t) {
+  if (t < 0) return "";
+  const rim = BEAM.done, wide = Math.min(1, t / .3), beam = 48 + 58 * Math.min(1, Math.max(0, (t - .3) / 1.1)), out = Math.min(1, (SCENE_MS / 1000 - CARD_AT[kind] - t) / .6);
+  const twinkle = k => (.65 + .35 * Math.sin(t * 3 + k * 2)).toFixed(2);
+  const picture = kind === "gift"
+    ? `<polygon points="${STAR}" transform="translate(154 55) scale(4)" fill="#FFE45C"/>` + TREE.map((w, k) => `<rect x="${154 - w / 2}" y="${60 + k * 4}" width="${w}" height="2" fill="#39FF88" opacity=".85"/><circle cx="${(154 + (w / 2 - 2) * (k % 2 ? 1 : -1) * (.3 + chance(k) * .6)).toFixed(1)}" cy="${61 + k * 4}" r="1.7" fill="${["#FFE45C", "#FF3DCB", "#00E5FF"][k % 3]}" opacity="${twinkle(k)}"/>`).join("") + '<rect x="151" y="96.5" width="6" height="5" fill="#FFE45C" opacity=".7"/>'
+    : [[138, 62, 8, "#FF3DCB"], [169, 60, 9, "#00E5FF"], [154, 57, 6, "#A78BFF"]].map(([x, y, r, c], k) => `<g transform="translate(${x} ${y})" stroke="${c}" stroke-width="1.1" stroke-linecap="round" opacity="${twinkle(k)}">${Array.from({ length: 12 }, (_, q) => `<path d="M0,${-r * .4}V${-r * (q % 2 ? .75 : 1)}" transform="rotate(${q * 30})"/>`).join("")}</g>`).join("")
+      + `<text x="154" y="93" text-anchor="middle" font-family="Chakra Petch" font-size="21" font-weight="700" fill="#FFF3B0" style="filter:drop-shadow(0 0 2px #FFB52E)">${yearNow()}</text><rect x="132" y="98.5" width="44" height="1.4" fill="#FFE45C" opacity=".6"/>`;
+  return `<g opacity="${Math.max(0, out).toFixed(2)}" transform="translate(102 92) scale(${wide.toFixed(3)} 1) translate(-102 -92)">
+    <defs><clipPath id="wishClip"><rect x="124" y="48" width="60" height="${(beam - 48).toFixed(1)}"/></clipPath><linearGradient id="wishCone" x1="0" x2="1"><stop offset="0" stop-color="${rim}" stop-opacity=".05"/><stop offset="1" stop-color="${rim}" stop-opacity=".35"/></linearGradient></defs>
+    <path d="M102,92 L124,48 L124,106 Z" fill="url(#wishCone)"/><rect x="124" y="48" width="60" height="58" fill="#04101E" fill-opacity=".8" stroke="${rim}" stroke-width="1.2"/>
+    <path d="M124,54 V48 H130 M178,48 H184 V54 M184,100 V106 H178 M130,106 H124 V100" fill="none" stroke="#fff" stroke-width="1.6"/>
+    <g clip-path="url(#wishClip)">${picture}</g>${t > .3 && beam < 106 ? `<rect x="124" y="${(beam - 5).toFixed(1)}" width="60" height="5" fill="${rim}" opacity=".35"/><rect x="124" y="${beam.toFixed(1)}" width="60" height="1.2" fill="#fff"/>` : ""}</g>`;
+}
+let cardEl = null;
+function drawScene() {
+  if (!live) return;
+  const left = toMidnight();
+  if (left <= 10000) { if (scene?.kind !== "count") startScene("count"); }
+  else if (scene?.kind === "count") { startScene("year"); window.tinyPalParty(); window.onNewYear?.(); } // midnight
+  if (!scene || !sceneEl) return;
+  const t = (Date.now() - scene.at) / 1000;
+  if (scene.kind !== "count" && t * 1000 > SCENE_MS) { scene = null; placeScene(); return; }
+  if (cardEl) { cardEl.innerHTML = wishCard(scene.kind, reduce ? 2 : t - CARD_AT[scene.kind]); live.classList.toggle("projecting", !!cardEl.innerHTML); }
+  if (reduce) sceneEl.innerHTML = scene.kind === "gift" ? giftAt(3) : scene.kind === "count" ? bigNumber(Math.ceil(left / 1000), 40, 1, 1) : "";
+  else if (scene.kind === "gift") sceneEl.innerHTML = giftAt(t);
+  else if (scene.kind === "count") { const part = 1 - (left % 1000) / 1000; sceneEl.innerHTML = bigNumber(Math.ceil(left / 1000), 40, 1 + .35 * (1 - Math.min(1, part * 5)), part > .75 ? (1 - part) * 4 : 1); }
+}
+function placeScene() { // the present stands in front of the character, the seconds float above it, the card is part of its drawing
+  sceneEl?.remove(); cardEl?.remove(); sceneEl = cardEl = null;
+  live.classList.remove("projecting");
+  const body = live.querySelector(".stage .body");
+  if (!scene || !body) return;
+  sceneEl = document.createElementNS(NS, "svg");
+  sceneEl.setAttribute("class", `layer scene ${scene.kind}`); sceneEl.setAttribute("width", 1); sceneEl.setAttribute("height", 1); sceneEl.setAttribute("aria-hidden", "true");
+  body.after(sceneEl);
+  if (scene.kind === "count") return;
+  cardEl = document.createElementNS(NS, "g");
+  cardEl.setAttribute("class", "wish");
+  body.querySelector("svg")?.append(cardEl);
+}
+function startScene(kind) { scene = { kind, at: Date.now() }; placeScene(); }
+window.tinyPalScene = kind => { startScene(kind); drawScene(); };
+
 function setup(win, wi) {
   const state = win.dataset.state;
   const stage = win.querySelector(".stage");
@@ -424,13 +596,14 @@ function setup(win, wi) {
     const g = document.createElementNS(NS, "g");
     // one session = one glowing orb; its helpers are tiny sparks circling it
     g.innerHTML = `<title>${esc(o.name)} · ${sayOf(o)}${o.subs ? ` · ${tr("ตัวช่วย", "helpers")} ${o.subs}` : ""}</title>
-      <circle r="${r + 7}" fill="${col}" opacity=".18"/>
+      <circle class="halo" r="${r + 7}" fill="${col}" opacity=".18"/>
       <circle class="selring" r="${r + 9}" fill="none" stroke="${col}" stroke-width="1.5"/>
       <g filter="url(#oglow${wi})"><circle r="${r}" fill="${col}"/><circle r="${r * .45}" cx="${-r * .25}" cy="${-r * .25}" fill="#fff" opacity=".85"/></g>
       <ellipse rx="${r + 4}" ry="${(r + 4) * .35}" fill="none" stroke="${held ? "#fff" : col}" stroke-width="${held ? 1.6 : 1}" opacity="${held ? 1 : .7}"/>
       ${held ? `<circle r="${r + 3}" fill="none" stroke="#fff" stroke-width="1.4" stroke-dasharray="3 3"/>` : ""}
       ${Array.from({ length: o.subs || 0 }, () => `<circle class="sub" r="1.8" fill="#fff" style="filter:drop-shadow(0 0 2px ${col})"/>`).join("")}`;
     g.style.cursor = "pointer";
+    g.classList.toggle("lit", o.key === pointed);
     front.append(g);
     const far = as === "sleeping", k = far ? resting.indexOf(o) : free.indexOf(o), ring = Math.max(k, 0) % 2;
     orbs.push({
@@ -477,6 +650,9 @@ function setup(win, wi) {
     <text class="rate" x="-80" y="90" text-anchor="end" font-family="Chakra Petch" font-size="10" fill="${c}" opacity=".7">${win.dataset.rate ? `${win.dataset.rate} ${tr("ครั้ง/นาที", "calls/min")}` : ""}</text>`;
   stage.prepend(pad);
   if (isChristmas()) pad.after(snow()); // in the light, behind the character
+  if (win.id === "live" && Date.now() - partyAt < PARTY_MS) { pad.after(fireworks()); drawParty(); }
+  if (win.id === "live" && scene) { placeScene(); drawScene(); }
+  if (reduce && win.id === "live") loop(); // no frames follow each other: this one puts the lights in their places
   watchBubble(win); fitStage(win);
 
   const fx = stage.querySelector(".fx");
@@ -585,11 +761,11 @@ function liveView(people, conflicts = []) {
   const list = people.map(p => ({ name: p.name, subs: p.subs || 0, age: p.age, key: p.key, model: p.model || "", task: taskOf(p), app: p.app || "", stuck: stuckText(p.stuck), failed: failedText(p.failed), wf: p.waiting_for || null,
     ctx: p.context || 0, full: !!p.context_full, tok: p.tokens || 0, win: p.window || 0, at: p.compact_at || 0, atp: p.compact_pct || 0, // context used (%) and near the auto-compact point
     st: p.state === "sleeping" && now - (doneAt.get(p.key) || 0) < DONE_ORB_SEC * 1000 ? "done" : p.state,
-    trouble: troubleOf(p, conflicts),
+    trouble: troubleOf(p, conflicts), pin: pins.has(p.key),
     fresh: now - (doneAt.get(p.key) || 0) < DONE_SAY_SEC * 1000 }));
   // several waiting: the longest wait first. Several worth a look: stuck ones, then the job that edited the shared file last
   const lastEdit = o => o.failed ? -2 : o.stuck ? -1 : conflicts.findIndex(c => c.keys[0] === o.key) >= 0 ? 0 : 1;
-  list.sort((a, b) => rankOf(a) - rankOf(b) || (a.st === "waiting" ? b.age - a.age : seenAs(a) === "trouble" ? lastEdit(a) - lastEdit(b) : 0) || a.key.localeCompare(b.key));
+  list.sort((a, b) => rankOf(a) - rankOf(b) || pinnedFirst(a, b) || (a.st === "waiting" ? b.age - a.age : seenAs(a) === "trouble" ? lastEdit(a) - lastEdit(b) : 0) || a.key.localeCompare(b.key));
   const main = pickLead(list, now, leadHeld());
   const oldDone = main && seenAs(main) === "done" && !main.fresh; // nothing else going on: rest, mention it quietly
   const working = list.filter(p => p.st === "working").length;
@@ -608,11 +784,11 @@ function liveView(people, conflicts = []) {
       : `${main.name}${subs ? tr(` เรียกตัวช่วยมา ${subs} ตัว`, ` called in ${nOf(subs, "helper")}`) : ""}`,
     sleep: oldDone ? V.restAfter(main.name) : restLine(V),
   }[state];
-  const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, failed, trouble, fresh, ctx, full, tok, win, at, atp, age, model }) => ({ name, st, subs, key, task, app, wf, stuck, failed, trouble, fresh, ctx, full, tok, win, at, atp, age, model }));
+  const sessions = list.map(({ name, st, subs, key, task, app, wf, stuck, failed, trouble, fresh, ctx, full, tok, win, at, atp, age, model, pin }) => ({ pin, name, st, subs, key, task, app, wf, stuck, failed, trouble, fresh, ctx, full, tok, win, at, atp, age, model }));
   return {
     state, sessions, leadKey: main ? main.key : "", waitKey: main && main.st === "waiting" ? main.key : "",
     mood: moodOf(sessions, conflicts),
-    sig: JSON.stringify([isChristmas(), state, say, state === "work" ? "" : main?.key, moodOf(sessions, conflicts).key, sessions.map(o => [o.name, seenAs(o), o.subs, o.key, o.wf])]),
+    sig: JSON.stringify([isChristmas(), state, say, state === "work" ? "" : main?.key, moodOf(sessions, conflicts).key, sessions.map(o => [o.name, seenAs(o), o.subs, o.key, o.wf, o.pin])]),
     html: `<div class="bubble"><span class="txt">${esc(say)}</span>${state === "wait" || state === "trouble" ? `<button type="button" data-key="${esc(main.key)}">${goLabel(main).replace(/^Open( to \w+)$/, 'Open<span class="wide">$1</span>')}</button>` : ""}</div>
       <div class="stage">${state === "wait" ? '<div class="ring"></div><div class="ring r2"></div>' : ""}${state === "done" ? '<svg class="layer fx" width="1" height="1"></svg>' : ""}${state === "sleep" ? '<span class="z">z</span><span class="z b">z</span><span class="z c">Z</span>' : ""}<div class="body"></div></div>
       <div class="hud"></div>`,
@@ -707,7 +883,7 @@ async function pollPace() {
 }
 
 let lastCity = null; // the latest answer, for turns between two polls
-const viewOf = city => ({ ...liveView(city.people || [], city.conflicts || []), closed: city.closed || [], conflicts: city.conflicts || [], away: city.away || null });
+const viewOf = city => ({ ...liveView(city.people || [], city.conflicts || []), closed: city.closed || [], conflicts: city.conflicts || [], away: city.away || null, update: city.update || null });
 function takeTurns() {
   if (lastCity && turn.key && Date.now() >= turn.until) paintLive(viewOf(lastCity));
 }
@@ -914,7 +1090,7 @@ const closeOldCards = () => everywhere(".win > .card.pop").forEach(card => {
   if (card.matches(":hover")) win._cardUntil = Math.max(win._cardUntil || 0, Date.now() + 5000);
   else if (Date.now() > (win._cardUntil || 0)) card.remove();
 });
-const everySecond = () => { closeOldCards(); takeTurns(); dressTab(); };
+const everySecond = () => { closeOldCards(); takeTurns(); dressTab(); if (reduce) drawScene(); };
 setInterval(everySecond, 1000);
 window.tinyPalEverySecond = everySecond;
 
@@ -929,7 +1105,8 @@ function openCard(win, s, keep = false) {
   card.innerHTML = `<button class="x" type="button" aria-label="${tr("ปิด", "Close")}">×</button>
     <h3>${esc(s.name)}<span>${sayOf(s)}</span></h3>
     <dl><dt>${tr("ทำอยู่", "Doing")}</dt><dd class="wrap">${esc(taskText(s.task)) || "-"}</dd><dt>${tr("ตัวช่วย", "Helpers")}</dt><dd>${s.subs ? tr(`${s.subs} ตัว`, s.subs) : tr("ไม่มี", "None")}</dd><dt>${tr("แอป", "App")}</dt><dd>${esc(appName(s.app)) || "-"}</dd><dt>${tr("ความจำ", "Context")}</dt><dd class="wrap">${s.at ? tr(`ใช้ไป ${s.atp}% (${kTok(s.tok)} จาก ${kTok(s.at)})${s.full ? " ใกล้เต็ม" : ""}`, `${s.atp}% used (${kTok(s.tok)} of ${kTok(s.at)})${s.full ? ", nearly full" : ""}`) : "-"}</dd></dl>
-    <button class="go" type="button">${goLabel(s)}</button><div class="msg"></div>`;
+    <div class="acts"><button class="go" type="button">${goLabel(s)}</button>${win === live ? `<button class="pin" type="button" title="${tr("งานที่ปักหมุดขึ้นก่อนเสมอ เสร็จแล้วมีพลุ", "Pinned jobs come first, with fireworks when done")}">${icon("pin")}${s.pin ? tr("เลิกปัก", "Unpin") : tr("ปักหมุด", "Pin")}</button>` : ""}</div><div class="msg"></div>`;
+  card.querySelector(".pin")?.addEventListener("click", e => { e.stopPropagation(); togglePin(s.key); });
   card.querySelector(".x").onclick = e => { e.stopPropagation(); card.remove(); };
   // callout: the card opens beside the orb that was tapped, a leader line follows the orb as it circles
   const o = orbs.find(o => o.win === win && o.data.key === s.key && o.x !== undefined);
@@ -1037,6 +1214,75 @@ const ro = new ResizeObserver(onResize);
 window.tinyPalOnResize = onResize;
 document.querySelectorAll(".win").forEach(w => ro.observe(w));
 
+// ---- pointing: a job's light and its name shine together, whichever of the two the pointer is on ----
+let pointerAt = null; // pointerAt: over a window with lights, as they move under a pointer that stands still
+const shineIn = new WeakMap(); // one style per document, so rows drawn again by the next poll keep it
+function shine(doc) {
+  let st = shineIn.get(doc);
+  if (!st) { st = doc.createElement("style"); doc.head.append(st); shineIn.set(doc, st); }
+  const is = `[data-key="${CSS.escape(pointed)}"]`;
+  st.textContent = pointed ? `:is(.jobs, .feed, .jobs-side) li${is} b, .alert .ask:has(${is}) > span { color: var(--cyan); } :is(.jobs, .feed, .jobs-side) li${is} { background: linear-gradient(90deg, rgba(0, 229, 255, .16), transparent); } .tl-track i${is} { opacity: 1; outline: 1px solid #fff; }` : "";
+}
+function setPointed(key) {
+  if (key === pointed) return;
+  pointed = key;
+  orbs.forEach(o => o.el.classList.toggle("lit", !!key && o.data.key === key));
+  new Set([document, live?.ownerDocument || document]).forEach(shine);
+}
+const COVERS = ".card.pop, .bubble, .jobs-side, .meet"; // drawn over the character and its lights
+const onStage = (win, x, y) => { const st = win.querySelector(".stage").getBoundingClientRect(), k = st.width || 1; return [(x - st.left) / k, (y - st.top) / k]; }; // the stage is 1px wide, so its rendered width is the scale
+const orbAt = (win, x, y) => {
+  const [px, py] = onStage(win, x, y);
+  return orbs.filter(o => o.win === win && o.x !== undefined)
+    .map(o => ({ o, d: Math.hypot(px - o.x, py - o.y) }))
+    .filter(h => h.d < (h.o.r + 12) * h.o.sc)
+    .sort((a, b) => a.d - b.d)[0]?.o;
+};
+const lookUnderPointer = () => { if (pointerAt) setPointed(orbAt(pointerAt.win, pointerAt.x, pointerAt.y)?.data.key || ""); };
+function onPoint(e) {
+  const t = e.target, win = t.closest?.(".win"), free = win?.querySelector(".stage") && !t.closest(COVERS);
+  if (free) rub(win, e); else if (win) win._rub = null;
+  if (e.pointerType === "touch") return; // a finger does not hover
+  pointerAt = free ? { win, x: e.clientX, y: e.clientY } : null;
+  if (free) lookUnderPointer();
+  else setPointed((t.closest?.("[data-key]") || t.closest?.(".ask")?.querySelector("[data-key]"))?.dataset.key || "");
+}
+
+// ---- stroking the character: back and forth over it, not just passing by. Each one enjoys it in its own way (bodies.js) ----
+const PET_MS = 4000;
+function rub(win, e) {
+  const [x, y] = onStage(win, e.clientX, e.clientY), now = Date.now();
+  if (Math.abs(x) > 60 || y < -62 || y > 66) { win._rub = null; return; }
+  const r = win._rub;
+  if (!r || now - r.t > 2500) { win._rub = { x, dir: 0, turns: 0, t: now }; return; }
+  if (Math.abs(x - r.x) < 10) return;
+  const dir = Math.sign(x - r.x);
+  if (r.dir && dir !== r.dir) r.turns++;
+  r.dir = dir; r.x = x;
+  if (r.turns >= 2) { win._rub = null; pet(win); }
+}
+function pet(win) {
+  if (Date.now() < (win._petUntil || 0) || win.classList.contains("meeting")) return;
+  win._petUntil = Date.now() + PET_MS;
+  const stage = win.querySelector(".stage"), eyes = stage.querySelector(".eyes"), mouth = stage.querySelector(".mouth");
+  const kept = [eyes?.innerHTML, mouth?.innerHTML], happy = window.tinyPalBodies?.petFace?.();
+  if (eyes && mouth && happy) { eyes.innerHTML = happy[0] + happy[1]; mouth.innerHTML = happy[2]; }
+  win.dataset.pet = palChar()?.id || "nebula";
+  win.classList.add("petted");
+  const hearts = document.createElementNS(NS, "svg");
+  hearts.setAttribute("class", "layer hearts"); hearts.setAttribute("width", 1); hearts.setAttribute("height", 1); hearts.setAttribute("aria-hidden", "true");
+  hearts.innerHTML = [[-46, -22, 1, 0], [50, -30, 1.3, .5], [-60, 4, .8, 1.1], [62, 0, .9, 1.6]].map(([x, y, s, d]) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="heart" style="animation-delay:${d}s" d="M0,5 L-6,-1 Q-7,-6 -3,-6 Q0,-6 0,-3 Q0,-6 3,-6 Q7,-6 6,-1 Z"/></g>`).join("");
+  stage.append(hearts);
+  const lines = palVoice().pets, line = lines[win._petN = ((win._petN ?? -1) + 1) % lines.length];
+  // the bubble may be saying something that matters more: then it is only the face and the hearts
+  const quiet = win.matches(".aside, .welcoming") || win.querySelector(".bubble .txt[data-orig]") || +(win.dataset.hold || 0) > Date.now();
+  if (!quiet) { sayFor(win, line); window.onCharacterPet?.(win, line); }
+  (window.tinyPalTimerHost || window).setTimeout(() => {
+    if (eyes && mouth && happy) { eyes.innerHTML = kept[0]; mouth.innerHTML = kept[1]; }
+    win.classList.remove("petted"); hearts.remove();
+  }, PET_MS);
+}
+
 // taps: wired on this page, and again on the floating window's document by float.js
 function wire(doc) {
 doc.addEventListener("click", e => {
@@ -1045,19 +1291,16 @@ doc.addEventListener("click", e => {
 });
 // Esc closes the job cards; an open chat or settings panel with the focus takes the key first (voice.js)
 doc.addEventListener("keydown", e => { if (e.key === "Escape") doc.querySelectorAll(".card.pop").forEach(c => c.remove()); });
+doc.addEventListener("pointermove", onPoint);
+doc.documentElement.addEventListener("pointerleave", () => { pointerAt = null; setPointed(""); });
 // orbs: hit-test on pointerup by position, so it works even while the orb moves between layers mid-press
 doc.addEventListener("pointerup", e => {
   if (e.button !== 0) return;
   const win = e.target.closest(".win");
   if (!win || e.target.closest(".card.pop, .bubble, .jobs-side")) return;
-  const st = win.querySelector(".stage").getBoundingClientRect();
-  const k = st.width || 1; // the stage is 1px wide, so its rendered width is the scale
-  const px = (e.clientX - st.left) / k, py = (e.clientY - st.top) / k;
-  const hit = orbs.filter(o => o.win === win && o.x !== undefined)
-    .map(o => ({ o, d: Math.hypot(px - o.x, py - o.y) }))
-    .filter(h => h.d < (h.o.r + 12) * h.o.sc)
-    .sort((a, b) => a.d - b.d)[0];
-  if (hit) openCard(win, win === live ? liveDetail.get(hit.o.data.key) || hit.o.data : hit.o.data);
+  if (win.classList.contains("petted")) return; // the end of a stroke is not a tap
+  const hit = orbAt(win, e.clientX, e.clientY);
+  if (hit) openCard(win, win === live ? liveDetail.get(hit.data.key) || hit.data : hit.data);
   else {
     win.querySelector(".card.pop")?.remove();
     // voice.js: say the bubble out loud; checked by position because rings and layers sit on top of the body
@@ -1069,8 +1312,11 @@ doc.addEventListener("pointerup", e => {
 wire(document);
 window.tinyPalWire = wire;
 
+let frames = 0;
 function tick(t) {
   const sec = t / 1000;
+  drawParty(); drawScene();
+  if (++frames % 6 === 0) lookUnderPointer();
   orbs.forEach(o => {
     let x, y, sc, behind = false;
     if (o.paused && o.x !== undefined) { // glide to its dock beside the card; resume later from the same angle
@@ -1110,7 +1356,7 @@ function tick(t) {
       d.setAttribute("cx", Math.cos(b) * (o.r + 8)); d.setAttribute("cy", Math.sin(b) * (o.r + 8) * .45);
     });
     // move the orb between layers only when it crosses; re-appending every frame detaches the node and the browser drops the click
-    const layer = behind ? o.back : o.front;
+    const layer = behind && o.data.key !== pointed ? o.back : o.front; // the one pointed at is never hidden by the character
     if (o.el.parentNode !== layer) layer.append(o.el);
   });
   everywhere(".win > .leader").forEach(drawLeader);

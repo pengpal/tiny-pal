@@ -28,7 +28,8 @@ Object.defineProperty(document, "hidden", { get: () => hidden });
 const bad = [], out = document.getElementById("out"), el = document.getElementById("live");
 const wait = ms => new Promise(r => setTimeout(r, ms));
 window.tinyPalTimerHost = { setTimeout: f => setTimeout(f, 0) }; // the bubble is written at once
-const RealNow = Date.now; let skip = 0; Date.now = () => RealNow() + skip;
+const RealDate = Date; let skip = new RealDate(2027, 2, 3, 12).getTime() - RealDate.now(); // an ordinary day: on Christmas the wish would come in between
+window.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + skip); } static now() { return RealDate.now() + skip; } };
 const job = (key, state, more) => ({ key, name: key, state, task: "Read: a.js", age: 5, subs: 0, waiting_for: state === "waiting" ? "question" : null, ...more });
 const text = () => el.querySelector(".bubble .txt").textContent.replaceAll("\u00a0", " ");
 const see = async (what, want, state, button) => {

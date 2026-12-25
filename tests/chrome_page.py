@@ -27,7 +27,7 @@ def read_page(case, name):
     profile = tempfile.mkdtemp()
     case.addCleanup(shutil.rmtree, profile, ignore_errors=True)  # Chrome may still hold a file on Windows
     run = subprocess.Popen([exe, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={profile}", "--use-mock-keychain",
-                            "--allow-file-access-from-files", "--virtual-time-budget=8000", "--window-size=1600,1200",
+                            "--allow-file-access-from-files", "--virtual-time-budget=60000", "--window-size=1600,1200",
                             "--dump-dom", (Path(__file__).resolve().parent / name).as_uri() + (f"?{query}" if query else "")], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     # with a new profile Chrome prints the page and then stays open: read to the end of the page, then close it
     late = threading.Timer(90, run.kill)

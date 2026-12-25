@@ -52,6 +52,9 @@
     done: [[1047, 0, .5], [1319, .11, .5], [1568, .22, .8]],
     wait: [[1319, 0, .35], [1047, .26, .5], [1319, .7, .35], [1047, .96, .6]],
     stuck: [[233, 0, .32], [175, .3, .55]],
+    // the first notes of Jingle Bells, over when the present opens (OPENS in tiny-pal.js)
+    bells: [[1319, 0, .3], [1319, .17, .3], [1319, .34, .5], [1319, .68, .3], [1319, .85, .3], [1568, 1.02, .6]],
+    party: [[784, 0, .4], [1047, .1, .4], [1319, .2, .4], [1568, .3, .5], [2093, .42, .9], [1568, .62, .4], [2093, .74, 1.1]],
   };
   function chime(kind, at, out) {
     const notes = CHIME[kind];
@@ -89,7 +92,7 @@
     let t0 = Math.max(ctx.currentTime + .02, busyUntil);
     const out = ctx.createGain(); out.gain.value = cfg.volume * .35; out.connect(masterOut());
     outs = [...outs.slice(-2), out];
-    if (signal) t0 += chime(mood, t0, out);
+    if (signal) t0 += chime(signal === true ? mood : signal, t0, out);
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400; lp.Q.value = .7; lp.connect(out);
     for (let i = 0; i < n; i++) {
       const at = t0 + i * m.gap, k = i / Math.max(1, n - 1);
@@ -146,6 +149,7 @@
     const live = window.tinyPalLive;
     tabTitle(v);
     const now = new Map(v.sessions.map(s => [s.key, s]));
+    if (v.away && v.away.id !== awaySeen) { awaySeen = v.away.id; newsAt = Date.now(); }
     if (prev === null) { // first look after opening: no burst of old news
       prev = now; prevClash = new Set((v.conflicts || []).map(c => c.path));
       morning(v, live);
@@ -155,7 +159,7 @@
     for (const s of v.sessions) {
       const was = prev.get(s.key);
       if (s.st === "waiting" && was?.st !== "waiting") { events.push([palVoice().waitSay(s.name, inLine(sayOf(s))), "wait", 0]); popup(sayOf(s), s); }
-      else if (s.st === "done" && s.fresh && was?.st !== "done") events.push([palVoice().done(s.name), "done", 1]);
+      else if (s.st === "done" && s.fresh && was?.st !== "done") { events.push([palVoice().done(s.name), "done", 1, s.pin ? "party" : true]); if (s.pin) window.tinyPalParty(); newsAt = Date.now(); }
       if (s.full && was && !was.full) { events.push([tr(`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.atp}% สั่ง /compact ได้`, `${s.name} is nearly out of context, ${s.atp}% used. You can run /compact`), "wait", 0]); popup(tr(`ความจำใกล้เต็ม ${s.atp}%`, `Nearly out of context, ${s.atp}%`), s); }
       if (s.failed && !was?.failed) { events.push([`${s.name}${tr(" ", ": ")}${inLine(s.trouble)}`, "stuck", 0]); popup(s.trouble, s); }
       if (s.stuck && !was?.stuck) { events.push([tr(`${s.name} ติดอยู่นาน ${s.stuck}`, `${s.name} may be stuck: ${s.stuck}`), "stuck", 0]); popup(tr(`ติดอยู่นาน ${s.stuck}`, `May be stuck: ${s.stuck}`), s); }
@@ -170,14 +174,33 @@
     prev = now;
     if (events.length) {
       events.sort((a, b) => a[2] - b[2]);
-      events.slice(0, 2).forEach(([t, m]) => speak(live, t, m, { signal: true }));
+      events.slice(0, 2).forEach(([t, m, , signal = true]) => speak(live, t, m, { signal }));
       return;
     }
-    if (welcomeBack(v) || specialDay(v)) return;
+    if (newVersion(v) || welcomeBack(v) || specialDay(v)) return;
     if (late(live) || rest(live) || stretch(live)) return;
     morning(v, live); // again here: on the first look the audio may not have started yet
     diaryDone(live);
   };
+
+  // a newer version is in, however it got here (the button, by itself, by hand): fireworks, once per browser
+  const VERSION = "tinyPal.version", metBefore = !!window.tinyPalSaved?.met;
+  const newer = (a, b) => { const n = v => (v.match(/\d+/g) || []).map(Number), [x, y] = [n(a), n(b)], i = x.findIndex((d, k) => d !== (y[k] || 0)); return i >= 0 && x[i] > (y[i] || 0); };
+  function newVersion(v) {
+    const now = v.update?.current;
+    if (!now) return false;
+    let was;
+    try { was = localStorage.getItem(VERSION); } catch { return false; }
+    if (!was && metBefore && now === "v0.1.6") was = "v0.1.5"; // versions before 0.1.6 left no note of themselves
+    const keep = () => { try { localStorage.setItem(VERSION, now); } catch {} };
+    if (!was || !newer(now, was)) { if (was !== now) keep(); return false; }
+    if ((document.hidden && !window.tinyPalFloating) || !window.tinyPalCanWelcome()) return false; // on a later look
+    keep();
+    const n = now.replace(/^v/, "");
+    sayInPlace(tr(`อัปเดตเป็น ${n} แล้ว ฉลองกันหน่อย!`, `Updated to ${n}. Let's celebrate!`), "done", "proud", "party");
+    window.tinyPalParty();
+    return true;
+  }
 
   // someone is at the machine again after 10 minutes or more (presence.py): once, what the jobs did meanwhile.
   // Waits until this page is in view, and shows without sound too. Nothing happened: nothing to say
@@ -204,35 +227,47 @@
     return true;
   }
   // a line that takes the place of the status for a while, with or without sound
-  function sayInPlace(text, mood, face) {
+  function sayInPlace(text, mood, face, signal = false, after = 0) { // after: ms until the words come; the bubble is empty till then
     welcomeUntil = Date.now() + WELCOME_MS;
     (window.tinyPalTimerHost || window).setTimeout(() => { // after the paint this look belongs to
       if (!window.tinyPalWelcome(text, WELCOME_MS, face)) return;
       const win = window.tinyPalLive;
-      if (cfg.on && ready()) speak(win, text, mood); else animate(win, text, syllables(text), MOOD[mood].gap, 0, true);
+      const txt = after && win.querySelector(".bubble .txt");
+      if (txt) txt.textContent = "";
+      if (cfg.on && ready()) speak(win, text, mood, { signal }); else animate(win, text, syllables(text), MOOD[mood].gap, after, true);
     }, 0);
   }
 
-  // Christmas, New Year (days in bodies.js): one line in the character's own words, the first time it is seen that day.
-  // A job that waits for a person is told first, for WAIT_FIRST_MS
-  const WAIT_FIRST_MS = 12000;
-  let waitTold = 0;
-  function specialDay(v, again = false) { // again: the character was tapped, so say it once more
-    const d = new Date(), two = n => String(n).padStart(2, "0"), id = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-    const text = palVoice().days[id.slice(5)];
-    if (!text || (!again && specialDay.id === id) || (document.hidden && !window.tinyPalFloating)) return false;
-    try { if (!again && localStorage.getItem(KEY + ".day") === id) return false; } catch {}
+  // Christmas, New Year (days in bodies.js), in the character's own words and with something to see: the first time the
+  // page is seen that day, then when someone is back at the machine or a job is done, an hour apart at least, each time the
+  // next line. A job that waits for a person is told first, for WAIT_FIRST_MS
+  const WAIT_FIRST_MS = 12000, WISH_GAP_MS = 3600000, NEWS_MS = 120000;
+  const WISH = { "12-25": ["gift", "bells"], "01-01": ["year", "party"] }; // what is seen and heard with it
+  let waitTold = 0, newsAt = 0, awaySeen = null, wished = null; // newsAt: when a job was done or someone came back
+  const wishes = id => { let n = null; try { n = JSON.parse(localStorage.getItem(KEY + ".day")); } catch {} return [n, wished].find(x => x?.id === id) || null; };
+  function specialDay(v, why = "") { // why: "tap" on the character, or "midnight": now, whatever was said before
+    const d = new Date(), two = n => String(n).padStart(2, "0"), id = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, now = Date.now();
+    const lines = palVoice().days[id.slice(5)];
+    if (!lines) return false;
+    if (document.hidden && !window.tinyPalFloating) { if (now - newsAt < NEWS_MS) newsAt = now; return false; } // the news keeps until the page is seen
+    const note = wishes(id);
+    if (!why && note && !(now - note.at >= WISH_GAP_MS && now - newsAt < NEWS_MS)) return false;
     if (!window.tinyPalCanWelcome()) return false; // something else is being said: on a later look
-    if (!again && v.sessions.some(s => s.st === "waiting")) {
-      waitTold ||= Date.now();
-      if (Date.now() - waitTold < WAIT_FIRST_MS) return false;
+    if (!why && v.sessions.some(s => s.st === "waiting")) {
+      waitTold ||= now;
+      newsAt = newsAt && now; // still news after the wait
+      if (now - waitTold < WAIT_FIRST_MS) return false;
     }
-    specialDay.id = id;
-    waitTold = 0;
-    try { localStorage.setItem(KEY + ".day", id); } catch {}
-    sayInPlace(text, "done", "proud"); // a happy wish, also on a quiet morning when the mood is lonely
+    waitTold = 0; newsAt = 0;
+    const n = note?.n || 0, [seen, heard] = WISH[id.slice(5)] || [];
+    wished = { id, n: n + 1, at: now };
+    try { localStorage.setItem(KEY + ".day", JSON.stringify(wished)); } catch {}
+    sayInPlace(lines[n % lines.length], "done", "proud", heard, seen === "gift" ? 1400 : 0); // the words come as the present opens. A happy wish, also on a quiet morning when the mood is lonely
+    if (seen) window.tinyPalScene(seen);
+    if (seen === "year" && why !== "midnight") window.tinyPalParty(); // at midnight they are up already
     return true;
   }
+  window.onNewYear = () => specialDay(null, "midnight");
 
   // first look of the day (from 05:00): how yesterday went, from the diary, and what is open now.
   // Like the rest nudge, it is marked as said only when the voice can speak.
@@ -359,11 +394,13 @@
   }
 
   window.onCharacterTap = win => {
-    if (win === window.tinyPalLive && specialDay(null, true)) return; // on a special day a tap brings the wish back; while it is up, a tap says it aloud
+    if (win === window.tinyPalLive && specialDay(null, "tap")) return; // on a special day a tap brings the next wish; while it is up, a tap says it aloud
     const text = win.querySelector(".bubble .txt")?.textContent;
     const mood = { wait: "wait", done: "done", sleep: "sleep", work: "work", trouble: "stuck" }[win.dataset.state] || "work";
     speak(win, text, mood);
   };
+
+  window.onCharacterPet = (win, text) => { if (ready()) speak(win, text, "done", { bubble: false }); }; // the bubble is written by tiny-pal.js
 
   // ---- chat: press a question, the answer comes from the data already on this machine (qa.js) ----
   // The question shows at once, three dots move for a moment, then the answer types out along with the voice

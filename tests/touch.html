@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>P.A.L.</title>
+<!-- Pointing at a job, pinning it, stroking the character and the fireworks, on the real page code with jobs made up here. Run by test_touch.py. -->
+<link rel="stylesheet" href="../web/tiny-pal.css">
+</head>
+<body>
+<pre id="out">running...</pre>
+<span data-voice></span>
+<ul class="jobs"><li data-key="a"><b>a</b></li><li data-key="b"><b>b</b></li></ul>
+<div class="win s-sleep" id="live" data-state="sleep" style="width:600px;height:340px"></div>
+<script>
+localStorage.clear();
+const TH = location.search === "?th";
+window.tinyPalSaved = { lang: TH ? "th" : "en", character: "nebula", met: true, sound: false };
+let people = [], update = { current: "v0.1.6" };
+window.fetch = async url => ({ ok: true, json: async () => String(url).startsWith("/api/status") ? { people, update, closed: [], conflicts: [], pal: window.tinyPalSaved } : { sessions: [], places: [], tools: 0, wall: 0 } });
+let hidden = false;
+Object.defineProperty(document, "hidden", { get: () => hidden });
+const RealDate = Date; let skip = new RealDate(2027, 2, 3, 12).getTime() - RealDate.now(); // an ordinary day, moved on by hand
+window.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + skip); } static now() { return RealDate.now() + skip; } };
+</script>
+<script src="../web/lang.js"></script>
+<script src="../web/bodies.js"></script>
+<script src="../web/tiny-pal.js"></script>
+<script src="../web/voice.js"></script>
+<script>
+{
+const bad = [], out = document.getElementById("out"), el = document.getElementById("live");
+const wait = ms => new Promise(r => setTimeout(r, ms)), same = (what, got, want) => { if (got !== want) bad.push(`${what}: ${got}, want ${want}`); };
+const job = (key, state) => ({ key, name: key, state, task: "Bash: make", age: 5, subs: 0, waiting_for: state === "waiting" ? "question" : null });
+const move = (target, x = 0, y = 0, pointerType = "mouse") => target.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: x, clientY: y, pointerType }));
+const lit = () => orbs.filter(o => o.el.classList.contains("lit")).map(o => o.data.key).join();
+const text = () => el.querySelector(".bubble .txt").textContent.replaceAll(" ", " ");
+const place = o => { const st = el.querySelector(".stage").getBoundingClientRect(); return [st.left + o.x * st.width, st.top + o.y * st.width]; };
+const rowColor = k => getComputedStyle(document.querySelector(`.jobs [data-key="${k}"] b`)).color;
+const stroke = (dirs, type) => { const [cx, cy] = place({ x: 0, y: 0 }), body = el.querySelector(".body"); for (const d of dirs) for (let x = -30; x <= 30; x += 6) move(body, cx + x * d, cy, type); };
+(async () => {
+  people = [job("a", "working"), job("b", "sleeping")];
+  await poll();
+  // the first time this version runs where an earlier one was used: fireworks. Not while the greeting is up
+  same("during the greeting", !!el.querySelector(".fireworks"), false);
+  await wait(100); el.classList.remove("aside"); el.dataset.hold = "0";
+  await poll(); await wait(350);
+  same("updated", !!el.querySelector(".fireworks"), true);
+  if (!/0\.1\.6/.test(el.dataset.say)) bad.push(`updated: "${el.dataset.say}"`);
+  skip += 11000; await poll(); await wait(50); same("fireworks end", !!el.querySelector(".fireworks"), false);
+  await poll(); await wait(50); same("updated is said once", /0\.1\.6/.test(text()), false);
+  update = { current: "v0.1.5" }; await poll(); await wait(50); same("an older version", !!el.querySelector(".fireworks"), false);
+  update = { current: "v0.1.10" }; hidden = true; await poll(); await wait(50); same("not in view", !!el.querySelector(".fireworks"), false);
+  hidden = false; await poll(); await wait(50); same("0.1.10 is newer than 0.1.5", !!el.querySelector(".fireworks"), true);
+  skip += 11000; await poll(); await wait(50);
+
+  // pointing
+  const row = document.querySelector('.jobs [data-key="b"]'), plain = rowColor("b");
+  same("nothing pointed at", lit(), "");
+  move(row.querySelector("b")); same("its row", lit(), "b");
+  same("the resting light", getComputedStyle(orbs.find(o => o.data.key === "b").el).opacity, "1");
+  same("the other light stays", getComputedStyle(orbs.find(o => o.data.key === "a").el).opacity !== "0", true);
+  people = [job("a", "working"), job("b", "sleeping"), job("c", "working")]; await poll(); same("after a repaint", lit(), "b");
+  move(document.body); same("gone", lit(), ""); same("row back", rowColor("b"), plain);
+  tick(performance.now()); // a page without a window may get no frames
+  const o = orbs.find(o => o.data.key === "b");
+  move(el.querySelector(".stage"), ...place(o)); same("its light", lit(), "b"); same("its name", rowColor("b"), "rgb(0, 229, 255)");
+  move(document.body); move(row, 0, 0, "touch"); same("a finger does not hover", lit(), "");
+
+  // pinning
+  const names = () => [...el.querySelectorAll(".jobs-side li b")].map(b => b.textContent).join();
+  same("list", names(), "a,c");
+  openCard(el, liveDetail.get("b")); el.querySelector(".card .pin").click(); await wait(20);
+  same("pinned first, although it rests", names(), "b,a,c"); same("kept", localStorage.getItem("tinyPal.pins"), '["b"]');
+  same("the card stays", el.querySelector(".card.pop")?.dataset.key, "b"); same("the button", el.querySelector(".card .pin").textContent, TH ? "เลิกปัก" : "Unpin");
+  el.querySelector(".card .x").click();
+  people = [job("a", "waiting"), job("b", "working"), job("c", "waiting")]; await poll(); same("a waiting job still speaks first", el.dataset.state, "wait"); same("list while others wait", names().split(",")[0], "b");
+  people = [job("a", "working"), job("b", "working"), job("c", "working")]; await poll(); await wait(50);
+  people = [job("a", "sleeping"), job("b", "working"), job("c", "working")]; await poll(); await wait(50); same("another job is done", !!el.querySelector(".fireworks"), false);
+  people = [job("a", "sleeping"), job("b", "sleeping"), job("c", "working")]; await poll(); await wait(50); same("the pinned job is done", !!el.querySelector(".fireworks"), true);
+  people = [job("a", "sleeping"), job("b", "sleeping")]; await poll(); await wait(50); same("over a repaint", el.querySelectorAll(".fireworks").length, 1);
+  skip += 400000; await poll(); await wait(50); same("over", !!el.querySelector(".fireworks"), false);
+  people = [job("b", "working")]; await poll(); hidden = true; people = [job("b", "sleeping")]; await poll(); await wait(50); same("done out of sight", !!el.querySelector(".fireworks"), false);
+  hidden = false; document.dispatchEvent(new Event("visibilitychange")); await wait(50); same("waits for someone to look", !!el.querySelector(".fireworks"), true);
+  openCard(el, liveDetail.get("b")); el.querySelector(".card .pin").click(); await wait(20); same("unpinned", localStorage.getItem("tinyPal.pins"), "[]"); el.querySelector(".card .x")?.click();
+
+  // stroking
+  skip += 400000; people = [job("a", "waiting")]; await poll(); await wait(50);
+  const before = text();
+  stroke([1]); same("passing by", el.classList.contains("petted"), false);
+  for (const id of ["nebula", "ufo", "moon", "star", "rock"]) for (let n = 0; n < 2; n++) {
+    if (window.tinyPalBodies.mine().id !== id) { window.tinyPalSaved.character = id; window.tinyPalBodies.save({ character: id }); lastSig = ""; await poll(); await wait(20); el._petN = -1; }
+    const eyes = el.querySelector(".eyes").innerHTML, was = text(), line = palVoice().pets[n];
+    skip += 5000;
+    stroke([1, -1, 1], n ? "touch" : "mouse");
+    same(`${id} is stroked`, el.classList.contains("petted"), true); same(`${id} says`, text(), line);
+    for (const [w, h] of [[240, 220], [360, 300], [600, 340]]) {
+      el.style.width = w + "px"; el.style.height = h + "px"; tinyPalOnResize([{ target: el }]); await wait(20);
+      const t = el.querySelector(".bubble .txt"); if (t.scrollWidth > t.clientWidth + 1) bad.push(`${id} "${line}": cut off at ${w}`);
+    }
+    same("the button waits", getComputedStyle(el.querySelector(".bubble button")).display, "none");
+    await wait(4100);
+    same(`${id} after`, `${el.classList.contains("petted")} ${el.querySelectorAll(".hearts").length} ${el.querySelector(".eyes").innerHTML === eyes} ${text() === was}`, "false 0 true true");
+    if (bad.length > 8) break;
+  }
+})().catch(e => bad.push(String(e.stack || e))).finally(() => { out.textContent = (bad.join("\n") || "TOUCH-OK") + "\nEND"; });
+}
+</script>
+</body>
+</html>

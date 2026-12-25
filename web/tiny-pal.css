@@ -91,10 +91,10 @@
   .scanning .wire { display: inline; animation: projIn .35s ease-out; }
   @keyframes projIn { from { opacity: 0; transform: scaleX(.2); transform-origin: 102px 92px; } }
   .eyes { transition: transform .3s ease-out; }
-  .scanning .eyes { transform: translate(4px, -3px); } /* look up at the projected screen */
+  .scanning .eyes, .projecting .eyes { transform: translate(4px, -3px); } /* look up at the projected screen */
   .wscan { animation: wscan 1.6s ease-in-out infinite alternate; }
   @keyframes wscan { to { transform: translateY(50px); } }
-  .scanning .body { animation: none !important; }
+  .scanning .body, .projecting .body { animation: none !important; }
   @keyframes scan { from { transform: translateY(0); } to { transform: translateY(-110px); } }
   .s-sleep .pad { opacity: .45; }
 
@@ -129,6 +129,15 @@
   .selring { display: none; }
   .sel .selring { display: inline; animation: selpulse 1.2s ease-in-out infinite; }
   @keyframes selpulse { 50% { opacity: .25; } }
+  /* the job under the pointer: a ring around its light, and a resting one lights up for the moment */
+  .lit { opacity: 1; }
+  .lit:not(.sel) .selring { display: inline; stroke: #fff; stroke-width: 2; }
+  .lit .halo { opacity: .45; }
+  .card .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .card .acts .go { margin-top: 0; }
+  .card .pin { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--c); background: none; color: var(--c); cursor: pointer; white-space: nowrap; }
+  .card .pin:hover { background: color-mix(in srgb, var(--c) 16%, transparent); }
+  li b > .ic { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; color: var(--cyan); }
   .leader { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 3; }
   .leader line { stroke: var(--c); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
   .leader circle { fill: none; stroke: #fff; stroke-width: 1.2; }
@@ -250,7 +259,17 @@
     to { transform: translate(0, 70px) rotate(120deg); opacity: 0; }
   }
 
+  .fireworks, .scene { pointer-events: none; }
+  /* stroked (tiny-pal.js pet): hearts rise, and the button for the line that is away waits */
+  .hearts { pointer-events: none; }
+  .heart { fill: #FF8BDD; opacity: 0; filter: drop-shadow(0 0 3px #FF3DCB); animation: heartUp 1.8s ease-out infinite backwards; }
+  @keyframes heartUp { from { transform: translateY(8px) scale(.5); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(-34px) scale(1.15); opacity: 0; } }
+  .petted .bubble button, .petted .mood { display: none; }
+  .petted .body { opacity: 1 !important; }
+  .stage .body { touch-action: pan-y; }
+
   @media (prefers-reduced-motion: reduce) {
+    .heart { animation: none; opacity: .9; }
     .flake, .body, .body svg, .scan, .wscan, .pad .spin, .pad .sweep, .pad .rev, .pad .blink, .ring, .z, .spark, .edge, .bubble .txt::after { animation: none !important; }
   }
 

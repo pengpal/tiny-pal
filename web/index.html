@@ -320,15 +320,16 @@ window.onLive = (_people, detail) => {
   $("status").innerHTML = [["working", SAY.working], ["waiting", tr("รอคน", "Waiting")], ...(count("trouble") ? [["trouble", SAY.trouble]] : []), ["done", SAY.done], ["sleeping", SAY.sleeping]].map(([st, label]) =>
     `<span class="st" aria-label="${label} ${tr(`${count(st)} งาน`, nOf(count(st), "job"))}"><b>${mark(st)}${count(st)}</b><small>${label}</small></span>`).join("");
   $("jobsN").textContent = tr(`${list.length} งาน`, nOf(list.length, "job"));
-  const busy = list.filter(p => seenAs(p) !== "sleeping"), rest = list.filter(p => seenAs(p) === "sleeping");
+  const up = p => p.pin || seenAs(p) !== "sleeping"; // a pinned job stays on top while it rests
+  const busy = list.filter(up).sort(pinnedFirst), rest = list.filter(p => !up(p));
   const row = p => { return `<li data-key="${esc(p.key)}">
-      ${mark(seenAs(p))}<b title="${esc(p.name)}">${esc(p.name)}</b>
+      ${mark(seenAs(p))}<b title="${esc(p.name)}">${pinMark(p)}${esc(p.name)}</b>
       <small>${p.subs ? `<span class="sub" data-tip="${tr(`ตัวช่วย ${p.subs} ตัว`, nOf(p.subs, "helper"))}">${icon("agent")}${p.subs}</span>` : ""}${p.full ? `<span class="sub" data-tip="${tr("ความจำใช้ไป", "Context used:")} ${p.atp}%">${p.atp}%</span>` : ""}${p.st === "waiting" ? `<span class="ask-t">${sayOf(p)}</span>` : ""}</small>
       ${p.st === "waiting" ? "" : `<span class="task">${p.task ? taskHTML(p.task) : "-"}</span>`}</li>`; };
-  const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${esc(p.name)}</b><small class="ago">${since(p.age)}</small></li>`;
+  const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${pinMark(p)}${esc(p.name)}</b><small class="ago">${since(p.age)}</small></li>`;
   $("jobs").innerHTML = !list.length ? `<p class="empty">${tr("ไม่มีงานเปิดอยู่ เปิด Claude Code แล้วงานจะขึ้นที่นี่", "No open jobs. Start Claude Code and your jobs show up here")}</p>`
-    : busy.map(row).join("") + (rest.length ? `<li class="rest-head">${SAY.sleeping} ${rest.length}</li>` + rest.map(restRow).join("") : "");
-  const waits = list.filter(p => p.st === "waiting").sort((a, b) => b.age - a.age), clash = window.tinyPalConflicts || [], stuck = list.filter(p => (p.stuck || p.failed) && p.st !== "waiting"), full = list.filter(p => p.full);
+    : busy.map(p => seenAs(p) === "sleeping" ? restRow(p) : row(p)).join("") + (rest.length ? `<li class="rest-head">${SAY.sleeping} ${rest.length}</li>` + rest.map(restRow).join("") : "");
+  const waits = list.filter(p => p.st === "waiting").sort((a, b) => pinnedFirst(a, b) || b.age - a.age), clash = window.tinyPalConflicts || [], stuck = list.filter(p => (p.stuck || p.failed) && p.st !== "waiting"), full = list.filter(p => p.full);
   const config = window.tinyPalConfig || [];
   const n = waits.length + stuck.length + clash.length + full.length + config.length;
   $("alert").classList.toggle("on", n > 0);
