@@ -24,7 +24,7 @@ class Days(Case):
         f = folder / f"{name}.jsonl"
         f.write_text("\n".join(map(json.dumps, lines)) + "\n", encoding="utf-8")
         t = datetime.fromisoformat(lines[-1]["timestamp"]).timestamp()
-        os.utime(f, (t, t))  # on macOS the birth time moves back too
+        os.utime(f, (t, t))
         return f
 
     def at(self, hour, minute=0, day=DAY):

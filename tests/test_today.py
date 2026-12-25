@@ -2,9 +2,7 @@
 sessions side by side count once in clock time, and work that ran past midnight is marked carried"""
 import json
 import os
-import sys
 import time
-import unittest
 from datetime import datetime, timedelta, timezone
 
 import agent_log as a
@@ -73,14 +71,13 @@ class Today(Case):
         t = a.today_summary(now)
         assert t["carried"] is True and len(t["sessions"]) == 1, t["carried"]
 
-    @unittest.skipIf(sys.platform == "win32", "Windows cannot set back the time a file was created")
     def test_diary_reads_one_day(self):
         # the diary reads one past day: yesterday's lines only, not today's
         write("eeeeeeee-0000-0000-0000-000000000006", [line(midnight - timedelta(hours=3, minutes=-m), "user" if m % 2 == 0 else "assistant", 1, 400 + m) for m in range(10)] +
               [line(midnight + timedelta(minutes=30 + m), "user" if m % 2 == 0 else "assistant", 1, 500 + m) for m in range(4)])
         f = a.PROJECTS / "-w-app" / "eeeeeeee-0000-0000-0000-000000000006.jsonl"
         t0 = (midnight - timedelta(hours=2)).timestamp()
-        os.utime(f, (t0, t0))  # on macOS an earlier mtime moves the birth time back too: a log begun yesterday
+        os.utime(f, (t0, t0))  # a log begun yesterday
         y = a.diary_day(midnight - timedelta(days=1), now)
         assert y["sessions"] == 1 and y["tools"] == 5 and round(y["wall"] / 60) == 9, y
         assert y["spans"] and not y["carried"]

@@ -998,7 +998,8 @@ def _today_summary(now, since, until):
                         typed += old["person"]
                 continue
             # a log begun after that day holds no new work of it (a fork's copied lines are counted in the original)
-            if until and (st.st_birthtime if hasattr(st, "st_birthtime") else began(f) or 0) > until.timestamp():
+            # a copied or restored log can be born later than its last line (Windows), so the earlier of the two counts
+            if until and (min(st.st_birthtime, st.st_mtime) if hasattr(st, "st_birthtime") else began(f) or 0) > until.timestamp():
                 continue
         except OSError:
             continue
