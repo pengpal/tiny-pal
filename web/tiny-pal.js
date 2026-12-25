@@ -1342,6 +1342,9 @@ doc.addEventListener("pointerup", e => {
 wire(document);
 window.tinyPalWire = wire;
 
+// the wish card stands right of the character: a light that passes there goes behind it, so the year and the tree stay readable
+const overCard = (win, x, y) => win.classList.contains("projecting") && x > 36 && x < 126 && y > -58 && y < 34;
+
 let frames = 0;
 function tick(t) {
   const sec = t / 1000;
@@ -1386,7 +1389,7 @@ function tick(t) {
       d.setAttribute("cx", Math.cos(b) * (o.r + 8)); d.setAttribute("cy", Math.sin(b) * (o.r + 8) * .45);
     });
     // move the orb between layers only when it crosses; re-appending every frame detaches the node and the browser drops the click
-    const layer = behind && o.data.key !== pointed ? o.back : o.front; // the one pointed at is never hidden by the character
+    const layer = (behind || overCard(o.win, x, y)) && o.data.key !== pointed ? o.back : o.front; // the one pointed at is never hidden by the character
     if (o.el.parentNode !== layer) layer.append(o.el);
   });
   everywhere(".win > .leader").forEach(drawLeader);

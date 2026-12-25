@@ -116,6 +116,12 @@ const silent = async what => { await poll(); await wait(300); if (/คริส�
       skip += 11000; await poll(); await wait(50);
     }
   }
+  // a light that passes the wish card goes behind it
+  { const o = orbs.find(o => o.win === el), was = [o.rx, o.ry, o.tilt, o.speed, o.phase, o.held];
+    Object.assign(o, { rx: 80, ry: 0, tilt: 0, speed: 0, phase: 0, held: false });
+    el.classList.remove("projecting"); tick(performance.now()); if (o.el.parentNode !== o.front) bad.push("no card: the light is not in front");
+    el.classList.add("projecting"); tick(performance.now()); if (o.el.parentNode !== o.back) bad.push("the light covers the wish card");
+    el.classList.remove("projecting"); [o.rx, o.ry, o.tilt, o.speed, o.phase, o.held] = was; }
   // the last seconds of the year, with a job waiting
   people = [job("b", "waiting")]; setDay(2039, 11, 31, 23, 59, 30); await poll(); tick(performance.now()); if (el.querySelector(".scene")) bad.push("the count started early");
   skip += 25000; tick(performance.now()); const left = +el.querySelector(".scene.count text")?.textContent; if (!(left >= 1 && left <= 5)) bad.push(`count: ${left}`);
