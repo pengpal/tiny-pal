@@ -8,13 +8,13 @@
   const N = Object.fromEntries("C D E G A".split(" ").flatMap((n, k) => [2, 3, 4, 5, 6, 7].map(o => [n + o, 440 * 2 ** ((SCALE[k] + 12 * (o + 1) - 69) / 12)])));
   const LADDER = Object.values(N).sort((a, b) => a - b); // low to high
 
-  // how each character sounds. at: its middle note on the ladder, pace: seconds between syllables, bend: pitch at the start and end of a syllable
+  // how each character sounds, all about as loud to the ear, also on laptop speakers, which play little below 300 Hz. at: its middle note on the ladder, pace: seconds between syllables, bend: pitch at the start and end of a syllable
   const VOICES = {
     nebula: { at: LADDER.indexOf(N.E5) - 2, pace: .1, vol: .42, bend: [.94, 1.02], len: 1.25 },
-    ufo:    { at: LADDER.indexOf(N.G4), pace: .082, vol: 1.5, bend: [.8, 1.12], len: .85 },
-    moon:   { at: LADDER.indexOf(N.G3), pace: .175, vol: .36, bend: [1.06, .92], len: 1.5 },
-    star:   { at: LADDER.indexOf(N.A4), pace: .076, vol: .74, bend: [1, 1.06], len: .9 },
-    rock:   { at: LADDER.indexOf(N.C3) + 1, pace: .14, vol: .62, bend: [1.3, .95], len: .8 },
+    ufo:    { at: LADDER.indexOf(N.G4), pace: .082, vol: 1.75, bend: [.8, 1.12], len: .85 },
+    moon:   { at: LADDER.indexOf(N.G3), pace: .175, vol: .5, bend: [1.06, .92], len: 1.5 },
+    star:   { at: LADDER.indexOf(N.A4), pace: .076, vol: .68, bend: [1, 1.06], len: .9 },
+    rock:   { at: LADDER.indexOf(N.C4) + 1, pace: .14, vol: .8, bend: [1.3, .95], len: .8 },
   };
   // where the voice goes along a sentence (0 to 1), in steps of the scale
   const TUNE = {
@@ -44,19 +44,20 @@
       s.buffer = noiseBuf; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, at); if (to) b.frequency.exponentialRampToValueAtTime(to, at + len);
       env(g, at, vol, up, len); s.connect(b); b.connect(g); g.connect(via); s.start(at, Math.random() * .5); s.stop(at + len + .05);
     }
-    // the main instrument: a struck glass
+    // the main instrument: a glass struck with something soft, so little of it is up where the ear is sharpest (2 to 6 kHz)
     function glass(f, at, len = .9, vol = .5) {
-      for (const [mul, v, l] of [[1, .62, 1], [2.003, .2, .7], [3.01, .08, .45], [5.43, .035, .22]]) tone("sine", f * mul, at, len * l, vol * v, { up: .003 });
-      noise(at, .018, vol * .1, { f: Math.min(9000, f * 6), q: .8 });
+      for (const [mul, v, l] of [[1, .68, 1], [2.003, .1, .6], [3.01, .025, .35]]) tone("sine", f * mul, at, len * l, vol * v, { up: .009 });
+      noise(at, .018, vol * .05, { f: Math.min(2400, f * 2), q: .8 });
     }
     const run = (list, at, vol = .5) => { let end = 0; for (const [n, t, l = .8] of list) { glass(N[n], at + t, l, vol); end = Math.max(end, t + l * .55); } return end; };
     const pad = (notes, at, len, vol = .07) => notes.forEach(n => tone("triangle", N[n], at, len, vol, { up: .12 }));
 
-    // one firework: it climbs, opens and crackles
+    // one firework: glass sparks that open as the light does and drift down, no hiss and no bang
     function firework(at, size = 1) {
-      noise(at, .42, .05 * size, { f: 500, to: 2600, q: 5, up: .2 });
-      tone("sine", 150, at + .45, .3, .5 * size, { to: 48 }); noise(at + .45, .32, .3 * size, { type: "lowpass", f: 2600, to: 300 });
-      for (let k = 0; k < 14; k++) noise(at + .62 + k * .045 + Math.random() * .05, .025, .09 * size * (1 - k / 18), { f: 3500 + Math.random() * 3500, q: 3 });
+      for (let k = 0; k < 11; k++) {
+        const f = LADDER[LADDER.length - 8 - k - (k % 3 === 1 ? 2 : 0)], t = at + .45 + k * .055 + k * k * .004;
+        tone("sine", f, t, .55, .13 * size * (1 - k / 15), { up: .01 }); tone("sine", f * 2.003, t, .3, .012 * size * (1 - k / 15), { up: .01 });
+      }
       return .45;
     }
 
@@ -71,15 +72,15 @@
         if (who === "nebula") { // soft, with breath
           tone("sine", f * a, t, l, v, { to: f * b, up: .025 }); tone("triangle", f * a, t, l * .8, v * .22, { to: f * b, up: .02 }); noise(t, l * .7, v * .13, { f: f * 3, q: 2, up: .02 });
         } else if (who === "ufo") { // a small radio
-          const bp = ctx.createBiquadFilter(), ring = ctx.createGain(), lfo = ctx.createOscillator(); bp.type = "bandpass"; bp.frequency.value = 1500; bp.Q.value = 1.6; ring.gain.value = .5;
-          lfo.frequency.value = 46; const depth = ctx.createGain(); depth.gain.value = .5; lfo.connect(depth); depth.connect(ring.gain); lfo.start(t); lfo.stop(t + l + .05);
-          bp.connect(ring); ring.connect(bus); tone("square", f * a, t, l, v, { to: f * b, via: bp }); if (i === n - 1) tone("sine", f * 4, t + l, .07, v * .18);
+          const bp = ctx.createBiquadFilter(), ring = ctx.createGain(), lfo = ctx.createOscillator(); bp.type = "bandpass"; bp.frequency.value = 1000; bp.Q.value = 1.1; ring.gain.value = .75;
+          lfo.frequency.value = 30; const depth = ctx.createGain(); depth.gain.value = .25; lfo.connect(depth); depth.connect(ring.gain); lfo.start(t); lfo.stop(t + l + .05);
+          bp.connect(ring); ring.connect(bus); tone("triangle", f * a, t, l, v, { to: f * b, via: bp }); tone("square", f * a, t, l, v * .3, { to: f * b, via: bp }); if (i === n - 1) tone("sine", f * 3, t + l, .07, v * .08);
         } else if (who === "moon") { // slow and round, sinking
-          tone("sine", f * a, t, l, v, { to: f * b, up: .06 }); tone("sine", f * 2 * a, t, l * .8, v * .45, { to: f * 2 * b, up: .06 });
+          tone("sine", f * a, t, l, v, { to: f * b, up: .06 }); tone("sine", f * 2 * a, t, l * .9, v * .75, { to: f * 2 * b, up: .06 });
         } else if (who === "star") { // bright, with a sparkle on top
           tone("triangle", f * a, t, l, v, { to: f * b }); tone("sine", f * 2, t, l * .6, v * .3); if (i % 3 === 2 || i === n - 1) glass(f * 2, t + .01, .3, v * .3);
         } else { // rock: two stones, and a low hum
-          tone("triangle", f * a, t, l, v, { to: f * b, up: .003 }); tone("sine", f * 2 * a, t, l * .7, v * .4, { to: f * 2 * b, up: .003 }); noise(t, .03, v * .5, { f: 900 + (i % 3) * 260, q: 4, up: .001 });
+          tone("triangle", f * a, t, l, v, { to: f * b, up: .003 }); tone("sine", f * 2 * a, t, l * .9, v * .85, { to: f * 2 * b, up: .008 }); noise(t, .03, v * .35, { f: 900 + (i % 3) * 260, q: 4, up: .001 });
         }
       }
       return [n * gap + .05, n];
@@ -87,16 +88,16 @@
 
     // ---- events: [full, low]. Each gets the start time and gives back when the voice may begin ----
     const EVENTS = {
-      ask: [t => run([["E5", 0, .5], ["G5", .14, .7], ["A5", .52, .5], ["D6", .66, 1.2]], t, .55), t => run([["G5", 0, .5], ["D6", .15, 1]], t, .3)], // goes up and stays open, like a question
+      ask: [t => run([["G5", 0, .5], ["D6", .15, .7], ["G5", .56, .5], ["D6", .71, 1.2]], t, .48), t => run([["G5", 0, .5], ["D6", .15, 1]], t, .3)], // two notes up that stay open, like a question; the same two when low. Its first note is not the first of done
       done: [t => { pad(["C4", "E4", "G4"], t + .24, 1.3); return run([["E5", 0, .5], ["G5", .11, .6], ["C6", .24, 1.4]], t, .5); }, t => run([["C6", 0, 1.1]], t, .2)], // comes home
       trouble: [t => { [["A4", 0], ["G4", .2], ["D4", .42]].forEach(([n, d], k) => { tone("triangle", N[n], t + d, k === 2 ? .8 : .32, .42, { to: N[n] * .975, up: .012 }); tone("sine", N[n] * 1.012, t + d, k === 2 ? .8 : .32, .2, { up: .012 }); }); return .85; },
         t => { tone("triangle", N.A4, t, .3, .28, { up: .012 }); tone("triangle", N.D4, t + .2, .6, .3, { to: N.D4 * .975, up: .012 }); return .6; }], // low, sinking, no glass
-      party: [t => { firework(t, .8); run([["C5", .45, .5], ["E5", .53, .5], ["G5", .61, .5], ["C6", .69, .6], ["E6", .79, 1.4]], t, .42); pad(["C4", "G4", "E5"], t + .45, 1.8); firework(t + 1.25, .5); firework(t + 2.1, .65); return 1.3; },
+      party: [t => { firework(t, .8); run([["C5", .45, .5], ["E5", .53, .5], ["G5", .61, .5], ["C6", .69, .6], ["E6", .79, 1.4]], t, .42); pad(["C4", "G4", "E5"], t + .45, 1.8); return 1.3; },
         t => run([["C5", 0, .5], ["G5", .1, .6], ["E6", .22, 1.2]], t, .28)],
-      christmas: [t => { for (let k = 0; k < 9; k++) noise(t + k * .17, .05, k % 2 ? .05 : .09, { f: 7800, q: 2.5 }); run([["E5", 0, .3], ["E5", .17, .3], ["E5", .34, .5], ["E5", .68, .3], ["E5", .85, .3], ["G5", 1.02, .6]], t, .5);
-          for (let k = 0; k < 12; k++) glass(LADDER[LADDER.length - 1 - ((k * 5) % 9)], t + 1.4 + k * .06, .5, .1 * (1 - k / 16)); tone("sine", 220, t + 1.38, .12, .3, { to: 520 }); pad(["C4", "E4", "G4"], t + 1.4, 1.8); return 1.42; }, // the lid flies off at 1.4
+      christmas: [t => { for (let k = 0; k < 9; k++) noise(t + k * .17, .05, k % 2 ? .025 : .045, { f: 7000, q: 2.5 }); run([["E5", 0, .3], ["E5", .17, .3], ["E5", .34, .5], ["E5", .68, .3], ["E5", .85, .3], ["G5", 1.02, .6]], t, .5);
+          for (let k = 0; k < 12; k++) glass(LADDER[LADDER.length - 6 - ((k * 5) % 9)], t + 1.4 + k * .06, .5, .1 * (1 - k / 16)); tone("sine", 220, t + 1.38, .12, .3, { to: 520 }); pad(["C4", "E4", "G4"], t + 1.4, 1.8); return 1.42; }, // the lid flies off at 1.4
         t => run([["E5", 0, .3], ["E5", .17, .3], ["E5", .34, .8]], t, .28)],
-      newyear: [t => { ["G5", "G5", "G5"].forEach((n, k) => { glass(N[n], t + k * .5, .3, .3 + k * .08); noise(t + k * .5, .03, .1, { f: 3000, q: 2 }); }); firework(t + 1.05, 1); run([["C5", 1.5, .8], ["G5", 1.56, .8], ["C6", 1.62, 1], ["E6", 1.68, 1.6], ["G6", 1.8, 1.6]], t, .42); pad(["C3", "C4", "G4", "E5"], t + 1.5, 2.4, .09); firework(t + 2.3, .6); firework(t + 2.9, .75); return 2.5; },
+      newyear: [t => { ["G5", "G5", "G5"].forEach((n, k) => { glass(N[n], t + k * .5, .3, .3 + k * .08); noise(t + k * .5, .03, .05, { f: 1500, q: 2 }); }); firework(t + 1.05, 1); run([["C5", 1.5, .8], ["G5", 1.56, .8], ["C6", 1.62, 1], ["E6", 1.68, 1.6]], t, .42); pad(["C3", "C4", "G4", "E5"], t + 1.5, 2.4, .09); firework(t + 1.7, .6); return 2.7; },
         t => run([["C5", 0, .6], ["G5", .1, .6], ["C6", .2, 1.2]], t, .28)],
     };
     // ---- touches, only in full ----
@@ -106,7 +107,7 @@
       send: t => { tone("sine", N.E5, t, .09, .22, { to: N.A5 }); return .55; },
       card: t => { noise(t, .12, .06, { f: 1800, to: 4200, q: 3, up: .03 }); glass(N.E6, t + .05, .3, .1); return .3; },
       close: t => { noise(t, .1, .05, { f: 3600, to: 1500, q: 3, up: .02 }); glass(N.A5, t + .03, .2, .07); return .3; },
-      pin: t => { noise(t, .02, .22, { f: 1500, q: 2, up: .001 }); glass(N.C6, t + .03, .5, .18); glass(N.G6, t + .1, .5, .1); return .4; },
+      pin: t => { noise(t, .02, .22, { f: 1500, q: 2, up: .001 }); glass(N.C6, t + .03, .5, .18); glass(N.E6, t + .1, .5, .1); return .4; },
       unpin: t => { glass(N.G5, t, .3, .12); noise(t + .08, .02, .12, { f: 1000, q: 2, up: .001 }); return .3; },
     };
 
