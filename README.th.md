@@ -38,10 +38,11 @@ Install tiny-pal on this machine by following https://raw.githubusercontent.com/
 git clone --filter=blob:none --sparse https://github.com/pengpal/tiny-pal.git
 cd tiny-pal
 git sparse-checkout add web launchd
+git checkout -q $(git tag --sort=-v:refname --list 'v*' | head -1)
 python3 server.py
 ```
 
-คำสั่งนี้โหลดเฉพาะส่วนที่แอปใช้ ราว 1 MB รูปในหน้านี้ เทสต์ และไฟล์อื่นที่แอปไม่ใช้จะไม่โหลดมาด้วย
+คำสั่งนี้ติดตั้งรุ่นล่าสุดที่ปล่อย และโหลดเฉพาะส่วนที่แอปใช้ ราว 1 MB รูปในหน้านี้ เทสต์ และไฟล์อื่นที่แอปไม่ใช้จะไม่โหลดมาด้วย
 
 แล้วเปิด http://pal.localhost:8743 ถ้าไม่ขึ้นให้ใช้ http://127.0.0.1:8743 ปิด server ด้วย Ctrl+C
 

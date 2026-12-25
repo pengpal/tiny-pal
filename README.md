@@ -38,10 +38,11 @@ You need Python 3.9 or newer, and Chrome or Edge for the floating window. Paste 
 git clone --filter=blob:none --sparse https://github.com/pengpal/tiny-pal.git
 cd tiny-pal
 git sparse-checkout add web launchd
+git checkout -q $(git tag --sort=-v:refname --list 'v*' | head -1)
 python3 server.py
 ```
 
-This downloads only what the app needs, about 1 MB. The pictures on this page, the tests and the like stay on GitHub.
+This gives you the latest release and downloads only what the app needs, about 1 MB. The pictures on this page, the tests and the like stay on GitHub.
 
 Then open http://pal.localhost:8743, or http://127.0.0.1:8743 if that doesn't load. Press Ctrl+C to stop the server.
 
