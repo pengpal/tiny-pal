@@ -806,7 +806,7 @@ function paintLive(v) {
   liveDetail = new Map(v.sessions.map(o => [o.key, o]));
   window.onLiveView?.(v); // voice.js listens for events (waiting, done, stuck)
   if (meetCard) { // introducing itself: leave the window alone, unless someone is waiting for a reply
-    if (v.state !== "wait" || live.dataset.meet === "stay") return;
+    if (v.state !== "wait") return;
     endMeeting(false);
   }
   const lead = v.sessions.find(o => o.key === v.leadKey);
@@ -1010,7 +1010,7 @@ function introduce() {
 }
 // the first time tiny-pal opens on this machine: the character it was given beams in and introduces itself, with a
 // small card to keep it, pick another or give it a name. Done once a button is pressed. Work waiting for a reply puts
-// the card away until the next opening, except on a page that is there for the introduction (data-meet="stay").
+// the card away until the next opening.
 let meetCard = null;
 const firstMeeting = () => !!window.tinyPalBodies && !window.tinyPalBodies.met();
 window.onPalMet = () => endMeeting(false); // answered in another tab or browser
@@ -1031,7 +1031,7 @@ function meet() {
   meetCard = document.createElement("div");
   meetCard.className = "meet";
   meetCard.innerHTML = `<div class="meet-who"></div>
-    <div class="meet-btns"><button type="button" data-m="keep">${tr("อยู่ด้วยกัน", "Keep")}</button><button type="button" data-m="again">${tr("สุ่มตัวใหม่", "Pick another")}</button><button type="button" data-m="name">${tr("ตั้งชื่อ", "Name it")}</button></div>
+    <div class="meet-btns"><button type="button" data-m="keep">${tr("อยู่ด้วยกัน", "Keep")}</button><button type="button" data-m="again">${tr("สุ่มตัวใหม่", "Pick another")}</button><button type="button" data-m="name">${tr("ตั้งชื่อ", "Name it")}</button><a href="/guide" target="_blank">${tr("ดูคู่มือ", "Guide")}</a></div>
     <p class="meet-tip">${tr("แตะจอหนึ่งครั้งจะมีเสียงแจ้งเตือน อยากได้ยินเสียงตัวละครพูดให้กดปุ่มลำโพง กดปุ่มคุยเพื่อถามเรื่องงานในเครื่องนี้", "Click the page once to hear alerts. To hear the character talk, use the speaker button. Click the chat button to ask about your jobs")}</p>`;
   meetCard.addEventListener("click", e => {
     e.stopPropagation(); // not a tap on the character

@@ -480,7 +480,7 @@
   window.onPalSettings = s => { Object.assign(cfg, s); applyVolume(); syncInputs(); };
   // pop-ups were turned on in another browser: this one has its own permission to ask for, once, at a press
   addEventListener("pointerdown", () => {
-    if (!cfg.popup || !("Notification" in window) || Notification.permission !== "default") return;
+    if (!window.tinyPalLive || !cfg.popup || !("Notification" in window) || Notification.permission !== "default") return;
     try { if (localStorage.getItem(KEY + ".asked")) return; localStorage.setItem(KEY + ".asked", "1"); } catch { return; }
     askPopupPermission();
   });
@@ -591,6 +591,7 @@
         </div>
         <div class="set" role="group" aria-label="${tr("ทั่วไป", "General")}"><h3>${tr("ทั่วไป", "General")}</h3>
           <div class="row"><span>${tr("ภาษา", "Language")}</span><div class="pal-lang" role="group" aria-label="ภาษา Language"><button type="button" data-lang="th" lang="th">ไทย</button><button type="button" data-lang="en" lang="en">English</button></div></div>
+          <div class="row"><span>${tr("วิธีใช้", "How to use")}</span><a href="/guide" target="_blank">${tr("เปิดคู่มือ", "Open the guide")}</a></div>
           ${"documentPictureInPicture" in window ? `<label><span>${tr("ลอยเอง", "Auto-float")}</span><span class="tick"><input type="checkbox" data-k="autoFloat"> ${tr("เมื่อคลิกที่ว่างในหน้าหลัก", "On your first click")}</span></label>` : ""}
           <label><span>${tr("อัปเดต", "Updates")}</span><span class="upd"><select data-update-mode>${[["manual", "กดเอง", "When I click"], ["auto", "อัตโนมัติ", "Automatic"], ["off", "ไม่เช็ก", "Never check"]].map(([v, th, en]) => `<option value="${v}">${tr(th, en)}</option>`).join("")}</select><small role="status" hidden>${tr("บันทึกไม่ได้ ดู config.json", "Not saved. Check config.json")}</small><small class="ver" hidden></small></span></label>
         </div>
@@ -625,11 +626,6 @@
       addEventListener("tinypal:character", paintWho);
       pick.querySelector(".pal-again").onclick = () => { B.pickAgain(); window.palRedraw?.(); };
     } else pick.hidden = true;
-    // the language is kept by the server, so every page and browser follows; the page loads again to change it
-    wrap.querySelectorAll("[data-lang]").forEach(b => {
-      b.setAttribute("aria-pressed", String(b.dataset.lang === LANG));
-      b.onclick = () => { if (b.dataset.lang !== LANG) B?.setLang(b.dataset.lang); };
-    });
     // how to update lives in config.json on the server: the page shows that value and changes it there
     const upd = wrap.querySelector("[data-update-mode]"), updBad = wrap.querySelector(".upd small");
     let mode = window.tinyPalUpdate || "manual", sending = 0;
@@ -672,12 +668,32 @@
     paintButton();
   }
   document.querySelectorAll("[data-voice]").forEach(mount);
-  // buttons that play the sound of an event (guide.html); each press cuts the one before
+  // the language is kept by the server, so every page and browser follows; the page loads again to change it.
+  // The buttons are in the settings and at the top of the guide
+  document.querySelectorAll("[data-lang]").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.lang === LANG));
+    b.onclick = () => { if (b.dataset.lang !== LANG) window.tinyPalBodies?.setLang(b.dataset.lang); };
+  });
+  // buttons that play the sound of an event (guide.html); each press cuts the one before. They are pressed to be heard,
+  // so they sound when muted too, as "alerts only" does
   const TRY = { done: tr("เว็บร้านกาแฟ เสร็จแล้ว", "Café site is done"), wait: tr("เว็บร้านกาแฟ รอตอบอยู่", "Café site needs a reply"), stuck: tr("เว็บร้านกาแฟ ติดอยู่นาน", "Café site may be stuck") };
+  function tryOut(mood) {
+    if (!ready()) return;
+    const mode = cfg.sound === "off" ? "alerts" : cfg.sound;
+    hush();
+    const { len } = player().play(EVENT[mood], { mode: mode === "all" ? "full" : "low", who: palId(), text: TRY[mood], mood: FEEL[mood], cut: true });
+    busyUntil = performance.now() + len * 1000 + 250;
+    applyVolume();
+    if (cfg.sound !== "off" && cfg.volume) return;
+    master.gain.setValueAtTime((cfg.volume || DEFAULTS.volume) * LOUD[mode], ctx.currentTime);
+    master.gain.setValueAtTime(0, ctx.currentTime + len + .5); // silent again after it
+  }
   document.querySelectorAll("[data-try-sound]").forEach(b => b.onclick = () => {
     const note = b.parentElement.querySelector(".try-note");
-    if (note) note.textContent = !cfg.on ? tr("เสียงปิดอยู่ กดปุ่มลำโพงด้านบนเพื่อเปิด", "Sound is off. Turn it on with the speaker button at the top") : cfg.volume ? (cfg.sound === "alerts" ? tr("ตั้งไว้เฉพาะแจ้งเตือน จึงมีแค่ทำนองสั้น", "Set to alerts only, so just the short tune") : "") : tr("ความดังอยู่ที่ศูนย์ ปรับได้ในตั้งค่า", "The volume is at zero. Change it in the settings");
-    speak(null, TRY[b.dataset.trySound], b.dataset.trySound, { signal: true, touch: "say" });
+    if (note) note.textContent = !cfg.on ? tr("ตอนนี้ปิดเสียงไว้ ถ้ามีเรื่องจริงจะไม่ดัง", "You have the sound off, so a real alert will be silent")
+      : !cfg.volume ? tr("ตอนนี้ความดังอยู่ที่ศูนย์ ถ้ามีเรื่องจริงจะไม่ดัง", "Your volume is at zero, so a real alert will be silent")
+      : cfg.sound === "alerts" ? tr("ตั้งไว้เฉพาะแจ้งเตือน จึงมีแค่ทำนองสั้น", "Set to alerts only, so just the short tune") : "";
+    if (ready()) tryOut(b.dataset.trySound); else ctx?.resume().then(() => tryOut(b.dataset.trySound)).catch(() => {});
   });
   drawFaces();
 })();

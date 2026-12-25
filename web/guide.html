@@ -19,7 +19,8 @@
   :is(a, summary):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 28px; }
   .bar .brand { font: 700 20px "Chakra Petch", "Anuphan", sans-serif; color: var(--cyan); letter-spacing: .04em; }
-  .bar > span:last-child { display: flex; gap: 4px; }
+  .bar .pal-lang { font-size: 16px; }
+  .pal-lang button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .page { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 64px; align-items: start; }
 
   /* contents: built from the headings below, always in view */
@@ -34,11 +35,14 @@
   h2 { margin: 72px 0 6px; font: 700 28px/1.3 "Chakra Petch", "Anuphan", sans-serif; color: var(--cyan); }
   h3 { margin: 28px 0 10px; font-size: 18px; font-weight: 600; color: #fff; }
   .sub { margin: 0 0 24px; color: var(--muted); }
-  /* the live character, which introduces itself the first time */
+  /* the character in three made-up moments, one after another. Nothing on this page comes from the jobs on this machine */
   .first { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 40px; align-items: center; }
   .first p { margin: 0; font-size: 19px; }
-  .hero, .hero .win { height: 350px; }
-  .hero:has(.meeting), .hero .win.meeting { height: 470px; } /* room for the card under it */
+  .hero { display: grid; }
+  .hero .win { grid-area: 1 / 1; height: 350px; visibility: hidden; opacity: 0; transition: opacity .5s, visibility .5s; }
+  .hero .win.now { visibility: visible; opacity: 1; }
+  .hero + p { margin-top: 10px; font-size: 16px; color: var(--muted); text-align: center; }
+  @media (prefers-reduced-motion: reduce) { .hero .win { transition: none; } }
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin: 36px 0 0; padding: 0; list-style: none; counter-reset: step; }
   .steps li { padding-top: 14px; border-top: 2px solid var(--cyan); font-size: 17px; line-height: 1.65; counter-increment: step; }
   .steps b { display: block; margin-bottom: 6px; font-size: 20px; line-height: 1.4; color: #fff; }
@@ -90,7 +94,7 @@
 </head>
 <body>
 <main>
-  <div class="bar"><span class="brand" data-pal-name>P.A.L.</span><span><span data-voice></span></span></div>
+  <div class="bar"><span class="brand" data-pal-name>P.A.L.</span><span class="pal-lang" role="group" aria-label="ภาษา" data-en-label="Language"><button type="button" data-lang="th" lang="th">ไทย</button><button type="button" data-lang="en" lang="en">English</button></span></div>
   <div class="page">
   <nav class="toc" aria-label="สารบัญ" data-en-label="Contents"></nav>
   <div>
@@ -100,12 +104,12 @@
         <h1 data-en="Getting started with P.A.L.">เริ่มใช้ P.A.L.</h1>
         <p data-en="P.A.L. (Personal Agent Lookout) watches every Claude Code job on this machine and tells you which are working, which need a reply and which are done. Your job data never leaves it.">P.A.L. (Personal Agent Lookout) คอยดู Claude Code ทุกงานในเครื่องนี้ แล้วบอกว่างานไหนกำลังทำ งานไหนรอตอบ งานไหนเสร็จแล้ว ข้อมูลงานไม่ออกจากเครื่อง</p>
       </div>
-      <div class="hero"><div class="win s-sleep" id="live" data-state="sleep" data-kmax="2" data-meet="stay"></div></div>
+      <div><div class="hero"></div><p data-en="An example. Every job on this page is made up">ตัวอย่าง งานทั้งหมดในหน้านี้เป็นของสมมติ</p></div>
     </div>
     <ol class="steps" id="start" data-toc aria-label="สามขั้นแรก" data-en-label="Three steps">
       <li><b data-en="Keep the main page open">เปิดหน้าหลักไว้</b><span data-en="Use Claude Code as usual. Each job shows up by itself as a light around the character.">สั่งงาน Claude Code ตามปกติ งานขึ้นเป็นลูกแสงรอบตัวละครเอง</span><br><a class="go" href="/" data-en="Open the main page">เปิดหน้าหลัก</a></li>
       <li><b data-en="Orange means go and look">เห็นสีส้มให้ไปดู</b><span data-en="Click the button above the character, and it takes you to that job.">กดปุ่มเหนือหัวตัวละคร แล้วไปที่งานนั้นได้เลย</span></li>
-      <li><b data-en="See it while you do other things">ทำอย่างอื่นก็ยังเห็น</b><span data-en="Click the icon with two overlapping windows at the top right. The character moves to a corner of your screen, on top of every app.">กดไอคอนรูปหน้าต่างซ้อนที่มุมขวาบน ตัวละครจะไปอยู่มุมจอ ทับทุกแอป</span></li>
+      <li><b data-en="See it while you do other things">ทำอย่างอื่นก็ยังเห็น</b><span data-en="On the main page, click the icon with two overlapping windows at the top right. The character moves to a corner of your screen, on top of every app.">ที่หน้าหลัก กดไอคอนรูปหน้าต่างซ้อนมุมขวาบน ตัวละครจะไปอยู่มุมจอ ทับทุกแอป</span></li>
     </ol>
     <h2 id="colors" data-toc data-en="What the colors mean">ดูสีให้เป็น</h2>
     <p class="sub" data-en="The character shows only the most urgent thing. One light is one job.">ตัวละครบอกเรื่องที่ด่วนที่สุดเรื่องเดียว ลูกแสงหนึ่งลูกคือหนึ่งงาน</p>
@@ -165,7 +169,7 @@
       <figcaption lang="en"><b>Asleep</b>No job is working</figcaption>
     </figure>
     </div>
-    <p class="note" data-en="These jobs are made up. Click a light to see its name, or the character to hear it speak when all sounds are on.">ชื่องานในตัวอย่างเป็นของสมมติ ลองกดลูกแสงเพื่อดูชื่องาน หรือกดตัวละครเพื่อฟังเสียงพูดเมื่อตั้งเป็นเสียงทั้งหมด</p>
+    <p class="note" data-en="Try it: click a light to see its name, or the character to hear it speak when all sounds are on.">ลองกดลูกแสงเพื่อดูชื่องาน หรือกดตัวละครเพื่อฟังเสียงพูดเมื่อตั้งเป็นเสียงทั้งหมด</p>
   </section>
 
   <section class="group">
@@ -216,7 +220,7 @@
         <dt>ประกายเล็ก</dt><dd>ตัวช่วย (subagent) ของงานนั้น หนึ่งประกายต่อหนึ่งตัว</dd>
         <dt>งานที่พัก</dt><dd>ลูกเล็กสีหม่นลอยอยู่วงนอก กดเปิดการ์ดได้เหมือนกัน</dd>
         <dt>ในการ์ด</dt><dd>บอกว่าทำอะไรอยู่ ใช้ความจำไปเท่าไร และมีปุ่มไปที่งาน</dd>
-        <dt>ปักหมุด</dt><dd>งานขึ้นก่อนในรายการเสมอแม้ตอนพัก และมีพลุตอนเสร็จ ถ้าไม่ได้ดูหน้านี้อยู่ พลุรอได้ 5 นาที กด "เลิกปัก" ในการ์ดเดิมเพื่อเอาออก</dd>
+        <dt>ปักหมุด</dt><dd>งานขึ้นก่อนในรายการเสมอแม้ตอนพัก และมีพลุตอนเสร็จ ถ้าไม่ได้ดูหน้าหลักอยู่ พลุรอได้ 5 นาที กด "เลิกปัก" ในการ์ดเดิมเพื่อเอาออก</dd>
       </dl></div>
       <div lang="en"><dl class="t">
         <dt>Finding a light</dt><dd>Point at a job's name in a list or on the timeline and its light gets a ring. Point at a light and the job's name lights up</dd>
@@ -245,7 +249,7 @@
       </div>
     </details>
     <details id="sound">
-      <summary><b data-en="Sound">เสียง</b><span data-en="The speaker button at the top right goes round three choices">ปุ่มลำโพงมุมขวาบนกดวนได้สามแบบ</span></summary>
+      <summary><b data-en="Sound">เสียง</b><span data-en="The speaker button at the top right of the main page goes round three choices">ปุ่มลำโพงมุมขวาบนของหน้าหลักกดวนได้สามแบบ</span></summary>
       <div class="in">
       <div lang="th"><dl class="t">
         <dt>เสียงทั้งหมด</dt><dd>ทำนองเตือน เสียงตัวละครพูด และเสียงเบา ๆ ตอนกดของในหน้า</dd>
@@ -279,17 +283,17 @@
       <div class="in">
       <div lang="th"><dl class="t">
         <dt>ชื่อแท็บ</dt><dd>เช่น "P.A.L. รอคน 2" ถ้าไม่มีงานรอ จะบอกงานที่น่าไปดู แล้วจึงงานที่เสร็จตอนเปิดแท็บอื่นอยู่</dd>
-        <dt>ป๊อปอัป</dt><dd>ขึ้นเฉพาะตอนไม่ได้ดูหน้านี้ กดแล้วไปที่งาน เปิดหลายหน้าก็ขึ้นครั้งเดียว แต่ละเบราว์เซอร์ต้องกดอนุญาตหนึ่งครั้ง</dd>
+        <dt>ป๊อปอัป</dt><dd>ขึ้นเฉพาะตอนไม่ได้ดูหน้าหลัก กดแล้วไปที่งาน เปิดหลายหน้าก็ขึ้นครั้งเดียว แต่ละเบราว์เซอร์ต้องกดอนุญาตหนึ่งครั้ง</dd>
         <dt>รอนาน</dt><dd>เตือนอีกครั้งเมื่อรอเกิน 30 นาที</dd>
       </dl>
-      <p>ต้องเปิดหน้านี้หรือจอลอยไว้ สลับไปแอปอื่นได้ แต่ปิดหน้าแล้วจะไม่เตือน</p>
+      <p>ต้องเปิดหน้าหลักหรือจอลอยไว้ หน้าคู่มือไม่เตือน สลับไปแอปอื่นได้ แต่ปิดหน้าแล้วจะไม่เตือน</p>
       <p>ถ้าเบราว์เซอร์ไม่ให้ขึ้นป๊อปอัป จะใช้การแจ้งเตือนของ Mac แทน ซึ่งกดแล้วไม่พาไปที่งาน</p></div>
       <div lang="en"><dl class="t">
         <dt>Tab title</dt><dd>Such as "P.A.L. 2 need you". With nobody waiting, it tells which jobs need a look, then which finished while you were on another tab</dd>
-        <dt>Pop-ups</dt><dd>Only while you are not looking at this page. Click one to go to the job. With several pages open you still get one. Each browser asks for permission once</dd>
+        <dt>Pop-ups</dt><dd>Only while you are not looking at the main page. Click one to go to the job. With several pages open you still get one. Each browser asks for permission once</dd>
         <dt>Long waits</dt><dd>You are told once more after 30 minutes</dd>
       </dl>
-      <p>Keep this page or the floating window open. You can switch to other apps, but once the page is closed there are no alerts.</p>
+      <p>Keep the main page or the floating window open. You can switch to other apps, but once the page is closed there are no alerts. This guide never alerts you.</p>
       <p>If the browser blocks pop-ups, the Mac's own notifications are used instead. Clicking those doesn't open the job.</p></div>
       </div>
     </details>
@@ -311,7 +315,7 @@
     <details id="float">
       <summary><b data-en="Floating window">จอลอย</b><span data-en="The character stays in a corner, on top of every app. Works in Chrome and Edge">ตัวละครอยู่มุมจอ ทับทุกแอป ใช้ได้ใน Chrome กับ Edge</span></summary>
       <div class="in">
-      <div lang="th"><p>กดไอคอนรูปหน้าต่างซ้อนที่มุมขวาบน ลากไปมุมไหนก็ได้ ลากขอบเพื่อย่อขยาย เบราว์เซอร์จำขนาดกับตำแหน่งให้ กด "เรียกกลับมา" เพื่อเอาตัวละครกลับหน้าเดิม</p>
+      <div lang="th"><p>กดไอคอนรูปหน้าต่างซ้อนมุมขวาบนของหน้าหลัก ลากไปมุมไหนก็ได้ ลากขอบเพื่อย่อขยาย เบราว์เซอร์จำขนาดกับตำแหน่งให้ กด "เรียกกลับมา" เพื่อเอาตัวละครกลับหน้าเดิม</p>
       <p>เปิดแท็บเดิมค้างไว้ ปิดแท็บแล้วจอลอยปิดตาม</p>
       <dl class="t">
         <dt>เล็ก</dt><dd>กว้างไม่ถึง 300px กดลูกแสงแล้วชื่องานขึ้นในกล่องข้อความ ไม่เปิดการ์ด</dd>
@@ -320,7 +324,7 @@
         <dt>ลอยเอง</dt><dd>ติ๊กในปุ่มตั้งค่า แล้วตัวละครลอยเมื่อคลิกที่ว่างในหน้าหลักครั้งแรกหลังเปิด เบราว์เซอร์ไม่ให้ลอยโดยไม่มีการคลิก</dd>
       </dl>
       <p>แถบบนของจอลอยเป็นของเบราว์เซอร์ ขึ้นชื่อที่อยู่ที่ใช้เปิดหน้า ถ้าไม่อยากเห็นเป็นตัวเลข ให้เปิดผ่าน http://pal.localhost:8743</p></div>
-      <div lang="en"><p>Click the icon with two overlapping windows at the top right. Drag it to any corner, and drag its edge to resize it. The browser remembers the size and place. Click "Bring back" to return the character to the page.</p>
+      <div lang="en"><p>Click the icon with two overlapping windows at the top right of the main page. Drag the character to any corner, and drag its edge to resize it. The browser remembers the size and place. Click "Bring back" to return the character to the page.</p>
       <p>Keep the tab open: closing it closes the floating window too.</p>
       <dl class="t">
         <dt>Small</dt><dd>Under 300px wide. Clicking a light shows the job's name in the bubble instead of a card</dd>
@@ -345,7 +349,7 @@
       </div>
     </details>
     <details id="chat">
-      <summary><b data-en="Chat">ถามในแชท</b><span data-en="The button at the bottom right. Pick a question; it uses nothing from your plan">ปุ่มมุมขวาล่าง เลือกคำถามได้ ไม่ใช้โควตา</span></summary>
+      <summary><b data-en="Chat">ถามในแชท</b><span data-en="The button at the bottom right of the main page. Pick a question; it uses nothing from your plan">ปุ่มมุมขวาล่างของหน้าหลัก เลือกคำถามได้ ไม่ใช้โควตา</span></summary>
       <div class="in">
       <div lang="th"><p>มีคำถามราว 45 ข้อ แบ่ง 5 หมวด หมวด "แนะนำ" ขึ้นข้อที่เข้ากับตอนนี้ เช่น มีงานรอตอบจะขึ้น "ใครรออยู่"</p>
       <p>คำตอบมาจากข้อมูลในเครื่อง ไม่ได้ถาม AI จึงพิมพ์ถามเองไม่ได้ บทสนทนา 30 ข้อล่าสุดเก็บไว้จนกว่าจะปิดหน้า กดปุ่มเดิมหรือ Esc เพื่อปิด</p></div>
@@ -357,7 +361,7 @@
 
   <section class="group">
     <h2 data-en="The character">ตัวละคร</h2>
-    <p class="sub" data-en="Pick another or give it a name in the settings">เปลี่ยนตัวหรือตั้งชื่อได้ในปุ่มตั้งค่า</p>
+    <p class="sub" data-en="Pick another or give it a name in the settings of the main page">เปลี่ยนตัวหรือตั้งชื่อได้ในปุ่มตั้งค่าของหน้าหลัก</p>
     <details id="five">
       <summary><b data-en="Five characters">ห้าตัว</b><span data-en="You get one at random the first time">สุ่มให้หนึ่งตัวตอนเปิดครั้งแรก</span></summary>
       <div class="in">
@@ -419,7 +423,7 @@
         <dt>ลูบ</dt><dd>ลากเมาส์ไปกลับบนตัวละคร หรือใช้นิ้วลูบบนจอสัมผัส แต่ละตัวชอบไม่เหมือนกัน</dd>
         <dt>ตอนกลับมา</dt><dd>ไม่แตะเครื่อง 10 นาทีขึ้นไปแล้วกลับมา ตัวละครสรุปว่าระหว่างนั้นมีอะไรเสร็จหรือรอตอบ ใช้ได้บน macOS อ่านแค่ว่าแตะเครื่องครั้งล่าสุดเมื่อไร ไม่รู้ว่าพิมพ์อะไร</dd>
         <dt>คริสต์มาส</dt><dd>25 ธ.ค. มีคำอวยพร ของขวัญ การ์ดต้นคริสต์มาส และหิมะตก</dd>
-        <dt>ปีใหม่</dt><dd>1 ม.ค. มีคำอวยพร การ์ดเลขปี และพลุ เปิดหน้านี้ไว้ก่อนเที่ยงคืนจะนับถอยหลังสิบวินาทีให้</dd>
+        <dt>ปีใหม่</dt><dd>1 ม.ค. มีคำอวยพร การ์ดเลขปี และพลุ เปิดหน้าหลักไว้ก่อนเที่ยงคืนจะนับถอยหลังสิบวินาทีให้</dd>
         <dt>หลังอัปเดต</dt><dd>มีพลุฉลองหนึ่งครั้งต่อเบราว์เซอร์</dd>
       </dl>
       <p>วันพิเศษกดที่ตัวละครเพื่อฟังคำอวยพรถัดไปได้ทั้งวัน งานที่รอตอบยังขึ้นก่อนเสมอ</p></div>
@@ -490,8 +494,8 @@
       <summary><b data-en="Sharing it">ให้คนอื่นติดตั้ง</b><span data-en="Send one sentence to paste into Claude Code, and Claude installs it">ส่งประโยคเดียวให้วางใน Claude Code แล้ว Claude ติดตั้งให้</span></summary>
       <div class="in">
       <pre><code>Install tiny-pal on this machine by following https://raw.githubusercontent.com/pengpal/tiny-pal/main/INSTALL.md</code></pre>
-      <div lang="th"><p>Claude จะเช็กเครื่อง ติดตั้ง เปิด server แล้วเปิดหน้านี้ให้ ประโยคเดิมใช้อัปเดตเป็นรุ่นใหม่ได้ด้วย</p></div>
-      <div lang="en"><p>Claude checks the machine, installs it, starts the server and opens this page. The same sentence also updates it to a new version.</p></div>
+      <div lang="th"><p>Claude จะเช็กเครื่อง ติดตั้ง เปิด server แล้วเปิดหน้าหลักให้ ประโยคเดิมใช้อัปเดตเป็นรุ่นใหม่ได้ด้วย</p></div>
+      <div lang="en"><p>Claude checks the machine, installs it, starts the server and opens the main page. The same sentence also updates it to a new version.</p></div>
       </div>
     </details>
     <details id="remove">
@@ -641,13 +645,26 @@
   </div>
   </div>
 </main>
+<script>
+// the character at the top goes through three of the examples below: working, needs a reply, done.
+// Copied before tiny-pal.js draws them, so each is drawn like any other example
+const hero = document.querySelector(".hero");
+hero.append(...["s-work", "s-wait", "s-done"].map(s => document.querySelector(`.looks .win.${s}`).cloneNode(true)));
+hero.firstElementChild.classList.add("now");
+</script>
 <script src="bodies.js"></script>
 <script src="tiny-pal.js"></script>
-<script src="qa.js"></script>
-<script src="diary.js"></script>
 <script src="sounds.js"></script>
 <script src="voice.js"></script>
 <script>
+// the next example every 5 seconds, unless someone is looking into this one or has turned motion off
+if (!reduce) setInterval(() => {
+  const now = hero.querySelector(".now");
+  if (document.hidden || hero.matches(":hover, :focus-within") || now.querySelector(".card.pop, .bubble .txt[data-orig]") || now.classList.contains("aside")) return;
+  now.classList.remove("now");
+  (now.nextElementSibling || hero.firstElementChild).classList.add("now");
+}, 5000);
+
 // contents at the side, made from the headings on this page
 const toc = document.querySelector(".toc"), links = [];
 document.querySelectorAll(".group").forEach(g => {
@@ -679,6 +696,5 @@ for (const type of ["wheel", "touchmove", "keydown"]) addEventListener(type, e =
 toc.addEventListener("click", e => { const l = links.find(l => l.a === e.target); if (l) { picked = l; markHere(); } });
 if (location.hash) { follow(); document.getElementById(location.hash.slice(1))?.scrollIntoView(); } else markHere();
 </script>
-<script src="float.js"></script>
 </body>
 </html>
