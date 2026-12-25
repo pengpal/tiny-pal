@@ -1155,19 +1155,25 @@ function orbInWin(win, o) {
   return [st.left - wr.left + o.x * k, st.top - wr.top + o.y * k];
 }
 function placeCard(win, card) {
-  const [ox, oy] = orbInWin(win, card._orb);
+  const oy = orbInWin(win, card._orb)[1];
   const st = win.querySelector(".stage").getBoundingClientRect(), wr = win.getBoundingClientRect();
-  const cx = st.left - wr.left, half = 72 * (st.width || 1); // character centre and half its width
+  const k = st.width || 1, half = 72 * k; // half the width of the character with some room
+  const cx = win.querySelector(".stage").offsetLeft; // its centre when it has not stepped aside
   const W = win.clientWidth, H = win.clientHeight, cw = card.offsetWidth, ch = card.offsetHeight, gap = 40;
   // the card goes on the outer side of the character, the side the orb is on, so it never covers the face
-  const onLeft = ox < cx;
+  const onLeft = card._orb.x < 0;
+  const ox = cx + card._orb.x * k;
   const x = onLeft ? Math.max(10, Math.min(ox - gap - cw, cx - half - cw)) : Math.min(W - cw - 10, Math.max(ox + gap, cx + half));
   const y = Math.max(52, Math.min(H - ch - 10, oy - ch / 2));
   card.style.left = `${x}px`; card.style.top = `${y}px`;
   card._side = onLeft ? "right" : "left"; // card edge that faces the orb
+  // no room for both: the character steps away from the card, as far as its own body still fits in the window
+  const body = (FRAME.bodyW / 2 + 5) * UNIT * k;
+  const sx = onLeft ? Math.min(Math.max(0, x + cw + body - cx), Math.max(0, W - body - cx)) : -Math.min(Math.max(0, cx + body - x), Math.max(0, cx - body));
+  win.style.setProperty("--sx", `${sx.toFixed(1)}px`);
   // the tapped orb parks just off that edge, in stage units
-  const k = st.width || 1, dx = onLeft ? x + cw + 26 : x - 26;
-  card._orb.dock = { x: (dx - cx) / k, y: (y + 18 - (st.top - wr.top)) / k };
+  const dx = onLeft ? x + cw + 26 : x - 26;
+  card._orb.dock = { x: (dx - cx - sx) / k, y: (y + 18 - (st.top - wr.top)) / k };
 }
 function release(o) {
   if (!o) return;

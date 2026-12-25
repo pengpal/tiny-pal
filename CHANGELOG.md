@@ -12,6 +12,7 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 - The lines that suggest a break or stopping after 8 hours show in the bubble when muted, instead of waiting for the sound
 - Every setting is now the same in every tab and browser on this machine: also the volume, pop-ups, auto-float, pinned jobs, and how the timeline is shown. Pins from all your browsers are put together; for the rest, the first browser you open after the update decides
 - With several pages open, a pop-up comes once, and not while you are looking at one of them
+- A job card no longer covers the character on a phone or in a small floating window: the character steps aside while the card is open
 - The names of the buttons show again when you point at them. They were cut off with the corners of the buttons
 
 ## 0.1.6 (2026-12-25)

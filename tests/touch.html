@@ -84,6 +84,21 @@ const stroke = (dirs, type) => { const [cx, cy] = place({ x: 0, y: 0 }), body = 
   hidden = false; document.dispatchEvent(new Event("visibilitychange")); await wait(50); same("waits for someone to look", !!el.querySelector(".fireworks"), true);
   openCard(el, liveDetail.get("b")); el.querySelector(".card .pin").click(); await wait(20); same("unpinned", localStorage.getItem("tinyPal.pins"), "[]"); el.querySelector(".card .x")?.click();
 
+  // a card stands beside the character, on either side, in every size that shows cards; closed, the character is back in the middle
+  const box = e => e.getBoundingClientRect(), skin = () => { const r = box(el.querySelector(".body .skin").previousElementSibling); return [r.left, r.right]; };
+  for (const layout of ["full", ""]) for (const w of [300, 320, 360, 390, 430, 480, 560, 700]) for (const h of [240, 300, 420]) for (const side of [-1, 1]) {
+    el.dataset.layout = layout; el.style.width = w + "px"; el.style.height = h + "px"; tinyPalOnResize([{ target: el }]); await wait(5);
+    const o = orbs.find(o => o.win === el && o.data.key === "b"), at = `${layout || "float"} ${w}x${h} ${side < 0 ? "left" : "right"}`, middle = box(el.querySelector(".stage")).left;
+    o.x = side * 90; o.y = 0; o.paused = true;
+    openCard(el, liveDetail.get("b")); el.getAnimations({ subtree: true }).forEach(a => a instanceof CSSTransition && a.finish());
+    const c = el.querySelector(".card.pop"), [l, r] = skin(), win = box(el), cl = win.left + c.offsetLeft, cr = cl + c.offsetWidth;
+    if (cl < r - 1 && cr > l + 1) bad.push(`${at}: the card covers ${Math.round(Math.min(cr, r) - Math.max(cl, l))} of ${Math.round(r - l)}`);
+    if (l < win.left || r > win.right || cl < win.left || cr > win.right) bad.push(`${at}: out of the window`);
+    c.querySelector(".x").click(); el.getAnimations({ subtree: true }).forEach(a => a instanceof CSSTransition && a.finish());
+    same(`${at} back`, Math.round(box(el.querySelector(".stage")).left), Math.round(middle));
+  }
+  delete el.dataset.layout; el.style.width = "600px"; el.style.height = "340px"; tinyPalOnResize([{ target: el }]); await poll(); await wait(20);
+
   // a hand over what can be tapped or stroked; following a light is not stroking; a light opens right after a stroke
   skip += 400000; people = [job("a", "working")]; await poll(); await wait(50);
   const tap = (x, y, from = x) => { const s = el.querySelector(".stage"), ev = (type, x) => s.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 })); ev("pointerdown", from); ev("pointermove", x); ev("pointerup", x); };

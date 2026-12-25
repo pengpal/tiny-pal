@@ -154,6 +154,9 @@
   .narrow { max-width: 260px; }
   /* size tiers: the stage scales with the window; small drops the extras */
   .stage { scale: var(--k, 1); } /* --k and --sy: fitStage in tiny-pal.js */
+  /* where a card and the character do not both fit, the character steps aside while the card is open (--sx: placeCard) */
+  .win:has(> .card.callout) .stage { translate: var(--sx, 0px); }
+  @media (prefers-reduced-motion: no-preference) { .stage { transition: translate .25s ease-out; } }
   /* small: one-line bubble, the strip keeps the counts and names only the most urgent one */
   .win:is([data-tier="small"], [data-short]) .bubble { font-size: 13px; padding: 4px 8px; gap: 8px; left: 8px; right: 8px; top: 8px; }
   .win:is([data-tier="small"], [data-short]) .bubble .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
