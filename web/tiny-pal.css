@@ -318,7 +318,7 @@
 .voice-panel input[type=range]::-webkit-slider-thumb { appearance: none; width: 10px; height: 18px; background: #00E5FF; border: 0; }
 .voice-panel input[type=range]::-moz-range-thumb { width: 10px; height: 18px; background: #00E5FF; border: 0; border-radius: 0; }
 
-.win.welcoming:is([data-tier], [data-short]) .bubble .txt { white-space: normal; overflow: visible; text-wrap: balance; line-height: 1.35; } /* the count of waiting jobs comes last: never cut it off */
+.win:is(.welcoming, .petted):is([data-tier], [data-short]) .bubble .txt { white-space: normal; overflow: visible; text-wrap: balance; line-height: 1.35; } /* the count of waiting jobs comes last: never cut it off */
 .win.aside .bubble button { display: none; } /* the bubble says something else for now: its button would not match */
 /* float: the live view in a picture-in-picture window, and the note left in its place */
 .float-btn { font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; font-family: "Anuphan", sans-serif; }

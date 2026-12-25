@@ -95,7 +95,10 @@ const stroke = (dirs, type) => { const [cx, cy] = place({ x: 0, y: 0 }), body = 
     same(`${id} is stroked`, el.classList.contains("petted"), true); same(`${id} says`, text(), line);
     for (const [w, h] of [[240, 220], [360, 300], [600, 340]]) {
       el.style.width = w + "px"; el.style.height = h + "px"; tinyPalOnResize([{ target: el }]); await wait(20);
-      const t = el.querySelector(".bubble .txt"); if (t.scrollWidth > t.clientWidth + 1) bad.push(`${id} "${line}": cut off at ${w}`);
+      const t = el.querySelector(".bubble .txt");
+      for (const wider of ["", ".12em"]) { // another font may be wider, such as the one on Linux
+        t.style.letterSpacing = wider; if (t.scrollWidth > t.clientWidth + 1) bad.push(`${id} "${line}": cut off at ${w}${wider && ", wider font"}`);
+      }
     }
     same("the button waits", getComputedStyle(el.querySelector(".bubble button")).display, "none");
     await wait(4100);
