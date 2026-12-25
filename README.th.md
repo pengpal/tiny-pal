@@ -1,21 +1,23 @@
 <div align="center">
 
+<img src="web/favicon.svg" alt="" width="112">
+
 # tiny-pal
 
-**ทุกงานของ Claude Code ในหน้าเดียว งานไหนหยุดรอ รู้ทันที**
+ทุกงานของ Claude Code ในหน้าเดียว งานไหนหยุดรอ รู้ทันที
 
-[![สัญญาอนุญาต MIT](https://img.shields.io/badge/license-MIT-00B8D4)](LICENSE) ![Python 3.9 ขึ้นไป](https://img.shields.io/badge/python-3.9%2B-00B8D4) ![ไม่ต้องลงอะไรเพิ่ม](https://img.shields.io/badge/dependencies-none-00B8D4)
+`Python 3.9+` `ไม่ต้องลงอะไรเพิ่ม` `MIT`
 
 [ติดตั้ง](#ติดตั้ง) · [วิธีใช้](#วิธีใช้) · [ตั้งค่า](#ตั้งค่า) · [อัปเดต](#อัปเดต) · [ถอนการติดตั้ง](#ถอนการติดตั้ง) · [ความเป็นส่วนตัว](#ความเป็นส่วนตัว) · [English](README.md)
 
+</div>
+
+<p>
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/main-th.webp">
   <img src="docs/teaser-th.webp" alt="คลิปสั้น ตัวละครเป็นสีฟ้าตอนทำอยู่หลายงาน สีส้มเมื่อมีงานรอตอบ สีเหลืองเมื่องานเสร็จ และสีม่วงเมื่อไม่มีงานค้าง แล้วเห็นหน้าเต็มกับตัวละครห้าตัว" width="100%">
 </picture>
-
-</div>
-
-<br>
+</p>
 
 เปิด Claude Code ไว้หลายงาน แล้วสลับไปทำอย่างอื่น กลับมาอีกทีถึงรู้ว่ามีงานหยุดรอคำตอบอยู่ตั้งนาน tiny-pal รวมทุกงานไว้ในหน้าเดียว งานไหนหยุดรอก็เตือนให้รู้ ตัวละครในหน้านั้นชื่อ P.A.L. ย่อมาจาก Personal Agent Lookout
 
