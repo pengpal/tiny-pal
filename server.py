@@ -188,8 +188,8 @@ def for_old_page(status):
     return {**status, "people": [], "closed": [], "conflicts": [], "away": None, "pal": {**status.get("pal", {}), "lang": "reload"}}
 
 
-# ---------- the character this machine was given, its name, the language, and whether it has introduced itself ----------
-# kept here, not in the browser: every browser and address (pal.localhost, 127.0.0.1) shows the same one
+# ---------- the character this machine was given, its name, the settings, the pins, and whether it has introduced itself ----------
+# kept here, not in the browser: every browser and address (pal.localhost, 127.0.0.1) shows the same
 PAL = Path(__file__).parent / "pal.json"  # not in git
 PAL_ID = re.compile(r"^[a-z]{1,20}$")
 pal_lock = threading.Lock()
@@ -231,14 +231,53 @@ def pal_save(data):
         new["breakEvery"] = data["breakEvery"]
     if isinstance(data.get("stopAt"), str) and re.fullmatch(r"(8h|([01][0-9]|2[0-3]):00)?", data["stopAt"]):  # when to stop for the day: after 8 hours of AI work, at a time, or empty for off
         new["stopAt"] = data["stopAt"]
+    if type(data.get("volume")) in (int, float) and 0 <= data["volume"] <= 1:
+        new["volume"] = data["volume"]
+    for key in ("popups", "autoFloat", "timelineAll"):  # pop-ups, floating on the first click, every project in the timeline
+        if isinstance(data.get(key), bool):
+            new[key] = data[key]
+    if type(data.get("timelineRange")) is int and data["timelineRange"] in (2, 6, 12, 24):  # hours shown
+        new["timelineRange"] = data["timelineRange"]
+    pins = data.get("pins")  # {job: true or false}: only what changed, so two pages never undo each other's pins
+    pins = {k: v for k, v in pins.items() if len(k) <= 80 and isinstance(v, bool)} if isinstance(pins, dict) else None
     with pal_lock:
         kept = pal_json()
         merged = {**new, **kept} if data.get("first") else {**kept, **new}
+        if pins is not None:
+            was = kept["pins"] if isinstance(kept.get("pins"), list) else []
+            merged["pins"] = ([k for k in was if pins.get(k, True)] + [k for k, on in pins.items() if on and k not in was])[-50:]  # closed jobs drop off the old end
         if merged != kept:
             tmp = PAL.with_suffix(".tmp")
             tmp.write_text(json.dumps(merged, ensure_ascii=False), encoding="utf-8")
             tmp.replace(PAL)
         return merged
+
+
+# ---------- one pop-up for one event, however many pages are open ----------
+# Every open page sees the same event within seconds and asks here before it shows a pop-up.
+TOLD_SEC, LOOKING_SEC = 90, 10  # a page in the background may look only once a minute
+_told, _looking = {}, {}  # event -> (page that showed it, when) · page -> when a person was last looking at it
+_told_lock = threading.Lock()
+
+
+def looking(page):
+    with _told_lock:
+        _looking[page] = time.monotonic()
+
+
+def may_tell(event, page):
+    """no while a person is looking at another page, or when another page has just told this; the same page asking again
+    means it happened again"""
+    now = time.monotonic()
+    with _told_lock:
+        for old in [p for p, t in _looking.items() if now - t >= LOOKING_SEC]:
+            del _looking[old]
+        for old in [e for e, (_, t) in _told.items() if now - t >= TOLD_SEC]:
+            del _told[old]
+        if any(p != page for p in _looking) or _told.get(event, (page,))[0] != page:
+            return False
+        _told[event] = (page, now)
+        return True
 
 
 # the diary, the morning brief and the evening note come back in a later release: off, its page and data do not exist
@@ -399,6 +438,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_error(500)
             if path == "/api/status" and "web" not in parse_qs(urlparse(self.path).query, keep_blank_values=True):
                 data = for_old_page(data)
+            if path == "/api/status" and (page := parse_qs(urlparse(self.path).query).get("looking", [""])[0]):
+                looking(page[:40])
             return self.send_json(data)
         if path == "/pal.js":  # loaded before bodies.js, so the first drawing already has the right character
             body = f"window.tinyPalSaved = {json.dumps(pal_json())}; window.tinyPalDiaryOn = {json.dumps(DIARY_ON)}; window.tinyPalUpdate = {json.dumps(update_now()['mode'])}; window.tinyPalWeb = {json.dumps(WEB_MARK)};".encode()
@@ -457,7 +498,8 @@ class Handler(SimpleHTTPRequestHandler):
                         "resume": f"claude --resume {key}" if UUID.match(key) else ""})
 
     def notify(self):
-        # Mac notification when the browser cannot show one: POST /notify {"title", "body"}
+        # a page wants to show a pop-up: POST /notify {"title", "body", "event", "page", "self"}. The answer's "show" says
+        # whether it may. "self": the browser can show it; when it cannot, the Mac does it here
         # the custom header makes other sites' pages fail the CORS preflight, so only our page can call it
         if self.headers.get("X-Tiny-Pal") != "1":
             return self.send_error(403)
@@ -468,17 +510,21 @@ class Handler(SimpleHTTPRequestHandler):
         if not isinstance(data, dict):
             return self.send_error(400)
         title, body = str(data.get("title", ""))[:80], str(data.get("body", ""))[:200]
+        if data.get("event") and not may_tell(str(data["event"])[:120], str(data.get("page", ""))[:40]):
+            return self.send_json({"ok": True, "show": False})
+        if data.get("self") is True:
+            return self.send_json({"ok": True, "show": True})
         if sys.platform == "darwin":
             script = ["-e", "on run argv", "-e", "display notification (item 2 of argv) with title (item 1 of argv)", "-e", "end run"]
             subprocess.run(["osascript", *script, title, body], check=False)
-        self.send_json({"ok": True})
+        self.send_json({"ok": True, "show": False})
 
     def pal(self):
-        # keep the character, its name or "met": POST /pal; same header guard as /notify
+        # keep the character, its name, a setting or a pin: POST /pal; same header guard as /notify
         if self.headers.get("X-Tiny-Pal") != "1":
             return self.send_error(403)
         try:
-            data = json.loads(self.sent[:1024] or b"{}")
+            data = json.loads(self.sent or b"{}")
         except ValueError:
             return self.send_error(400)
         if not isinstance(data, dict):

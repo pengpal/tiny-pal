@@ -8,6 +8,8 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 - The speaker button goes round three choices: all sounds, alerts only, and muted. "Alerts only" is a short tune when something happens to a job, without the voice. If you had the sound on, you keep all sounds; if it was off, it stays off. New installs start with alerts only
 - With all sounds on, clicking and stroking the character, the chat, job cards and pins have soft sounds too
 - The lines that suggest a break or stopping after 8 hours show in the bubble when muted, instead of waiting for the sound
+- Every setting is now the same in every tab and browser on this machine: also the volume, pop-ups, auto-float, pinned jobs, and how the timeline is shown. Pins from all your browsers are put together; for the rest, the first browser you open after the update decides
+- With several pages open, a pop-up comes once, and not while you are looking at one of them
 - The names of the buttons show again when you point at them. They were cut off with the corners of the buttons
 
 ## 0.1.6 (2026-12-25)

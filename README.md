@@ -272,7 +272,7 @@ Uninstall tiny-pal from this machine by following https://raw.githubusercontent.
 2. Delete the tiny-pal folder. Your settings and the character's name are in it.
 3. Delete the log if there is one: `~/Library/Logs/tiny-pal.log` or `/tmp/tiny-pal.log`
 
-Your browser keeps the volume and pop-up settings until you clear the site data for `pal.localhost`. Claude Code and its logs stay as they are.
+Your browser keeps a copy of the settings until you clear the site data for `pal.localhost`. Claude Code and its logs stay as they are.
 
 </details>
 

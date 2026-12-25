@@ -157,17 +157,17 @@
     const events = []; // [line, mood, order, tune, must]: must for what the status line does not tell
     for (const s of v.sessions) {
       const was = prev.get(s.key);
-      if (s.st === "waiting" && was?.st !== "waiting") { events.push([palVoice().waitSay(s.name, inLine(sayOf(s))), "wait", 0]); popup(sayOf(s), s); }
+      if (s.st === "waiting" && was?.st !== "waiting") { events.push([palVoice().waitSay(s.name, inLine(sayOf(s))), "wait", 0]); popup("wait", sayOf(s), s); }
       else if (s.st === "done" && s.fresh && was?.st !== "done") { events.push([palVoice().done(s.name), "done", 1, s.pin ? "party" : true]); if (s.pin) window.tinyPalParty(); newsAt = Date.now(); }
-      if (s.full && was && !was.full) { events.push([tr(`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.atp}% สั่ง /compact ได้`, `${s.name} is nearly out of context, ${s.atp}% used. You can run /compact`), "wait", 0, true, true]); popup(tr(`ความจำใกล้เต็ม ${s.atp}%`, `Nearly out of context, ${s.atp}%`), s); }
-      if (s.failed && !was?.failed) { events.push([`${s.name}${tr(" ", ": ")}${inLine(s.trouble)}`, "stuck", 0]); popup(s.trouble, s); }
-      if (s.stuck && !was?.stuck) { events.push([tr(`${s.name} ติดอยู่นาน ${s.stuck}`, `${s.name} may be stuck: ${s.stuck}`), "stuck", 0]); popup(tr(`ติดอยู่นาน ${s.stuck}`, `May be stuck: ${s.stuck}`), s); }
+      if (s.full && was && !was.full) { events.push([tr(`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.atp}% สั่ง /compact ได้`, `${s.name} is nearly out of context, ${s.atp}% used. You can run /compact`), "wait", 0, true, true]); popup("full", tr(`ความจำใกล้เต็ม ${s.atp}%`, `Nearly out of context, ${s.atp}%`), s); }
+      if (s.failed && !was?.failed) { events.push([`${s.name}${tr(" ", ": ")}${inLine(s.trouble)}`, "stuck", 0]); popup("failed", s.trouble, s); }
+      if (s.stuck && !was?.stuck) { events.push([tr(`${s.name} ติดอยู่นาน ${s.stuck}`, `${s.name} may be stuck: ${s.stuck}`), "stuck", 0]); popup("stuck", tr(`ติดอยู่นาน ${s.stuck}`, `May be stuck: ${s.stuck}`), s); }
     }
     for (const c of v.closed || []) if (prev.has(c.key) && !now.has(c.key)) events.push([tr(`${c.name} ปิดงานแล้ว`, `${c.name} is closed`), "done", 1, true, true]);
     for (const c of v.conflicts || []) if (!prevClash.has(c.path)) {
       events.push([tr(`${clashWho(c)} แก้ ${c.file} ชนกัน`, `${clashWho(c)} are both editing ${c.file}`.replace(/^(\d+ jobs) are both/, "$1 are")), "stuck", 0]);
       const s = now.get(c.keys[0]);
-      if (s) popup(tr(`แก้ ${c.file} ชนกับงานอื่น`, `Editing ${c.file} at the same time as another job`), s);
+      if (s) popup("clash", tr(`แก้ ${c.file} ชนกับงานอื่น`, `Editing ${c.file} at the same time as another job`), s);
     }
     prevClash = new Set((v.conflicts || []).map(c => c.path));
     prev = now;
@@ -339,7 +339,7 @@
     const text = tr(`ตอนนี้ ${clock} น. ถึงเวลาเลิกที่ตั้งไว้แล้ว จดเรื่องที่ค้างไว้ พักก่อนแล้วค่อยกลับมาทำต่อนะ`,
       `It's ${clock}, past the time you set to stop. Write down what is left, get some rest, and come back to it later`);
     speak(live, text, "sleep", { must: true });
-    notify(tr("ถึงเวลาเลิกที่ตั้งไว้แล้ว", "Time to stop for the day"), tr("จดเรื่องที่ค้างไว้ แล้วค่อยกลับมาทำต่อ", "Write down what is left and come back to it later"), "tiny-pal-stop");
+    notify("stop", tr("ถึงเวลาเลิกที่ตั้งไว้แล้ว", "Time to stop for the day"), tr("จดเรื่องที่ค้างไว้ แล้วค่อยกลับมาทำต่อ", "Write down what is left and come back to it later"), "tiny-pal-stop");
     return true;
   }
   window.tinyPalBreaks = { every: () => cfg.breakEvery || DEFAULTS.breakEvery, late: () => !!lateNow() }; // for the chat (qa.js)
@@ -373,19 +373,20 @@
       : done ? tr(`เสร็จ ${done}`, `${done} done`) : "");
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && unseen.size) { unseen.clear(); window.tinyPalPoll(); } });
-  function popup(what, s) {
-    notify(`${s.name}${tr(" ", ": ")}${inLine(what)}`, s.task ? doing(s.task) : tr("กดเพื่อเปิดงาน", "Click to open the job"), s.key, () => goTo(s.key, () => {}));
+  function popup(kind, what, s) {
+    notify(`${kind} ${s.key}`, `${s.name}${tr(" ", ": ")}${inLine(what)}`, s.task ? doing(s.task) : tr("กดเพื่อเปิดงาน", "Click to open the job"), s.key, () => goTo(s.key, () => {}));
   }
-  function notify(title, body, tag, open) {
+  // event: the same words in every page, so that the server lets only one of them show it
+  async function notify(event, title, body, tag, open) {
     if (!cfg.popup) return;
     if (!document.hidden && document.hasFocus()) return; // already looking at this page
-    if ("Notification" in window && Notification.permission === "granted") {
+    const self = "Notification" in window && Notification.permission === "granted"; // else server.py posts a Mac notification (no click-through)
+    let show = true;
+    try { show = (await (await fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json", "X-Tiny-Pal": "1" }, body: JSON.stringify({ title, body, event, page: window.tinyPalPage, self }) })).json()).show !== false; } catch {}
+    if (self && show) {
       const n = new Notification(title, { body, tag, renotify: true, silent: true });
       n.onclick = () => { focus(); open?.(); n.close(); };
-      return;
     }
-    // the browser cannot show it: ask server.py to post a Mac notification instead (no click-through)
-    fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json", "X-Tiny-Pal": "1" }, body: JSON.stringify({ title, body }) }).catch(() => {});
   }
   function askPopupPermission() {
     if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
@@ -475,8 +476,14 @@
   window.onPalSound = setSound;
   // the name was changed in another browser (bodies.js)
   window.onPalName = name => { cfg.name = name; syncInputs(); window.tinyPalApplyName?.(); };
-  // the break times were changed in another browser (bodies.js)
-  window.onPalBreaks = b => { Object.assign(cfg, b); syncInputs(); };
+  // the volume, pop-ups, break times or auto-float were changed in another browser (bodies.js)
+  window.onPalSettings = s => { Object.assign(cfg, s); applyVolume(); syncInputs(); };
+  // pop-ups were turned on in another browser: this one has its own permission to ask for, once, at a press
+  addEventListener("pointerdown", () => {
+    if (!cfg.popup || !("Notification" in window) || Notification.permission !== "default") return;
+    try { if (localStorage.getItem(KEY + ".asked")) return; localStorage.setItem(KEY + ".asked", "1"); } catch { return; }
+    askPopupPermission();
+  });
   let btn = null;
   function paintButton(needTap = false) {
     if (!btn) return;
@@ -657,7 +664,7 @@
         if (el.type === "checkbox") syncInputs();
         if (el.type === "range") { lit(el); applyVolume(); }
         if (k === "name") { window.tinyPalApplyName?.(); window.tinyPalBodies?.save({ name: cfg.name }); }
-        if (k === "breakEvery" || k === "stopAt") window.tinyPalBodies?.save({ [k]: cfg[k] });
+        if (k !== "name") window.tinyPalBodies?.save({ [k]: cfg[k] });
         if (k === "popup" && cfg.popup) askPopupPermission();
       };
     });

@@ -485,6 +485,15 @@
   me.sound = modeOf(voiceCfg().sound, voiceCfg().on);
   const known = id => CHARACTERS.some(x => x.id === id);
 
+  // settings every browser shares; this one keeps a copy, in the settings of voice.js (its name there, its name on the
+  // server) or beside them (index.html)
+  const IN_VOICE = [["breakEvery", "breakEvery"], ["stopAt", "stopAt"], ["volume", "volume"], ["popup", "popups"], ["autoFloat", "autoFloat"]];
+  const IN_TIMELINE = ["timelineRange", "timelineAll"], PINS = "tinyPal.pins", PINS_SENT = "tinyPal.pinsShared";
+  // versions before 0.1.7 kept pins in each browser: they are sent once and put together with the others, and until
+  // that has worked the server's list does not replace them
+  const pinList = () => { try { const p = JSON.parse(read(PINS) || "[]"); return Array.isArray(p) ? p.filter(k => typeof k === "string") : []; } catch { return []; } };
+  let ownPins = !read(PINS_SENT) && pinList().length ? pinList() : null;
+
   // take in what the server has; returns what changed
   function adopt(d) {
     const changed = {};
@@ -493,7 +502,9 @@
     if (d.met && !me.met) { me.met = true; write(MET, "1"); changed.met = true; }
     const mode = modeOf(d.soundMode, d.sound);
     if (mode && mode !== me.sound) { keepSound(mode); changed.sound = true; }
-    for (const k of ["breakEvery", "stopAt"]) if (k in d && d[k] !== voiceCfg()[k]) { write(VOICE, JSON.stringify({ ...voiceCfg(), [k]: d[k] })); (changed.breaks ||= {})[k] = d[k]; }
+    for (const [k, at] of IN_VOICE) if (at in d && d[at] !== voiceCfg()[k]) { write(VOICE, JSON.stringify({ ...voiceCfg(), [k]: d[at] })); (changed.settings ||= {})[k] = d[at]; }
+    for (const k of IN_TIMELINE) if (k in d && String(+d[k]) !== read(`tinyPal.${k}`)) { write(`tinyPal.${k}`, String(+d[k])); changed.timeline = true; }
+    if (Array.isArray(d.pins) && !ownPins && JSON.stringify(d.pins) !== read(PINS)) { write(PINS, JSON.stringify(d.pins)); changed.pins = true; }
     return changed;
   }
   function show(changed) {
@@ -501,28 +512,30 @@
     if (changed.name) window.onPalName?.(me.name);
     if (changed.met) window.onPalMet?.();
     if (changed.sound) window.onPalSound?.(me.sound);
-    if (changed.breaks) window.onPalBreaks?.(changed.breaks);
+    if (changed.settings) window.onPalSettings?.(changed.settings);
+    if (changed.timeline) window.onPalTimeline?.();
+    if (changed.pins) window.onPalPins?.();
   }
   let busyUntil = 0; // just changed here: an answer from before the change must not undo it
   let line = Promise.resolve(), unsent = null; // one at a time, in the order they were pressed; what did not arrive is sent again
+  const both = (a, b) => ({ ...a, ...b, ...(a?.pins || b.pins ? { pins: { ...a?.pins, ...b.pins } } : {}) }); // b on top of a
   const post = body => line = line.then(() => {
     busyUntil = Date.now() + 5000;
     return fetch("/pal", { method: "POST", headers: { "Content-Type": "application/json", "X-Tiny-Pal": "1" }, body: JSON.stringify(body) })
-      .then(r => r.ok ? r.json() : null).catch(() => { if (!body.first) unsent = { ...unsent, ...body }; return null; });
+      .then(r => r.ok ? r.json() : null).catch(() => { if (!body.first) unsent = both(unsent, body); return null; });
   });
-  let nameT;
+  let laterT, later = {}; // typed a letter at a time, or slid: sent once that stops
   function save(patch) {
     if ("character" in patch) { me.character = patch.character; write(KEY, patch.character); }
     if (patch.met) { me.met = true; write(MET, "1"); }
-    if ("sound" in patch) { me.sound = patch.sound; busyUntil = Date.now() + 5000; }
-    if ("breakEvery" in patch || "stopAt" in patch) busyUntil = Date.now() + 5000; // voice.js keeps the copy in this browser
-    if ("name" in patch) { // typed a letter at a time: send it once the typing stops
-      me.name = patch.name;
-      busyUntil = Date.now() + 5000;
-      clearTimeout(nameT);
-      nameT = setTimeout(() => post({ name: me.name }), 400);
-    }
-    const { name, sound, ...now } = patch;
+    if ("sound" in patch) me.sound = patch.sound;
+    busyUntil = Date.now() + 5000; // the page that changed it keeps the copy in this browser
+    const { name, volume, sound, popup, ...now } = patch;
+    if (name !== undefined) me.name = later.name = name;
+    if (volume !== undefined) later.volume = volume;
+    if (name !== undefined || volume !== undefined) { clearTimeout(laterT); laterT = setTimeout(() => { post(later); later = {}; }, 400); }
+    if (popup !== undefined) now.popups = popup;
+    if (now.pins && ownPins) ownPins = pinList(); // not sent yet: with what was just pinned or unpinned
     if (sound) Object.assign(now, { soundMode: sound, sound: sound !== "off" }); // sound: for tabs still running an older version
     if (Object.keys(now).length) post(now);
   }
@@ -531,8 +544,19 @@
     if (!d || Date.now() <= busyUntil) return;
     if (unsent) { const again = unsent; unsent = null; post(again); return; }
     if (d.lang && d.lang !== LANG) return location.reload(); // the language too: every line is written when the page loads
+    if (ownPins) sharePins();
     show(adopt(d));
   };
+  let sharing = false;
+  function sharePins() {
+    if (sharing) return;
+    sharing = true;
+    post({ first: true, pins: Object.fromEntries(ownPins.map(k => [k, true])) }).then(d => {
+      sharing = false;
+      if (!Array.isArray(d?.pins)) return; // tried again on a later look
+      ownPins = null; write(PINS_SENT, "1"); show(adopt(d));
+    });
+  }
   const setLang = lang => post({ lang }).then(d => { if (d?.lang === lang && lang !== LANG) location.reload(); });
 
   const saved = window.tinyPalSaved || {};
@@ -540,7 +564,13 @@
   adopt(saved);
   // nobody picked a sound yet: whoever used it before keeps all of it, someone new starts with alerts only
   if (voiceCfg().sound !== me.sound || !me.sound) keepSound(me.sound || (usedBefore ? "all" : "alerts"));
-  if (!saved.soundMode) post({ first: true, soundMode: me.sound, sound: me.sound !== "off" });
+  // what the server does not have yet and this browser does: offered once, the first browser's stays
+  const offer = saved.soundMode ? {} : { soundMode: me.sound, sound: me.sound !== "off" };
+  for (const [k, at] of IN_VOICE) if (!(at in saved) && voiceCfg()[k] !== undefined) offer[at] = voiceCfg()[k];
+  if (!("timelineRange" in saved) && read("tinyPal.timelineRange")) offer.timelineRange = +read("tinyPal.timelineRange");
+  if (!("timelineAll" in saved) && read("tinyPal.timelineAll")) offer.timelineAll = read("tinyPal.timelineAll") === "1";
+  if (Object.keys(offer).length) post({ first: true, ...offer }).then(d => d && show(adopt(d)));
+  if (ownPins) sharePins(); else write(PINS_SENT, "1");
   if (!known(me.character)) { me.character = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)].id; write(KEY, me.character); }
   // the server has none yet: offer this one; if another page was quicker, take that page's
   if (!known(saved.character)) post({ first: true, character: me.character, met: me.met, ...(me.name ? { name: me.name } : {}) }).then(d => d && show(adopt(d)));

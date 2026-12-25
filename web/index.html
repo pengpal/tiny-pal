@@ -406,9 +406,17 @@ function drawToday(d) {
   drawTimeline();
 }
 let tlAll = false, lastOpen = "";
-try { tlAll = localStorage.getItem("tinyPal.timelineAll") === "1"; } catch {}
 let tlRange = 24; // hours shown: the last 2, 6 or 12, or the whole day
-try { const kept = +localStorage.getItem("tinyPal.timelineRange"); if ([2, 6, 12].includes(kept)) tlRange = kept; } catch {}
+function readTimeline() { // both are shared by every browser (bodies.js)
+  try {
+    tlAll = localStorage.getItem("tinyPal.timelineAll") === "1";
+    const kept = +localStorage.getItem("tinyPal.timelineRange");
+    tlRange = [2, 6, 12].includes(kept) ? kept : 24;
+  } catch {}
+}
+readTimeline();
+window.onPalTimeline = () => { readTimeline(); drawTimeline(); };
+addEventListener("storage", e => { if (/^tinyPal\.timeline/.test(e.key || "")) window.onPalTimeline(); });
 // minutes between the times below, closest first; the first that has room is used
 const TICK_STEPS = { 2: [15, 30, 60], 6: [30, 60, 120], 12: [60, 120, 180, 360], 24: [180, 360, 720] };
 function drawTimeline() {
@@ -470,8 +478,8 @@ function drawTimeline() {
   more.innerHTML = tlAll ? `${tr("ย่อ", "Show less")} ${icon("down")}` : `${tr(`อีก ${hidden} โปรเจค`, `${hidden} more`)} ${icon("up")}`;
   more.setAttribute("aria-expanded", String(tlAll));
 }
-$("tlRange").onclick = e => { const b = e.target.closest("button"); if (!b) return; tlRange = +b.dataset.h; try { localStorage.setItem("tinyPal.timelineRange", tlRange); } catch {} drawTimeline(); };
-$("tlMore").onclick = () => { tlAll = !tlAll; try { localStorage.setItem("tinyPal.timelineAll", tlAll ? "1" : "0"); } catch {} const from = $("timeline").offsetHeight; drawTimeline(); slideTimeline(from); };
+$("tlRange").onclick = e => { const b = e.target.closest("button"); if (!b) return; tlRange = +b.dataset.h; try { localStorage.setItem("tinyPal.timelineRange", tlRange); } catch {} window.tinyPalBodies?.save({ timelineRange: tlRange }); drawTimeline(); };
+$("tlMore").onclick = () => { tlAll = !tlAll; try { localStorage.setItem("tinyPal.timelineAll", tlAll ? "1" : "0"); } catch {} window.tinyPalBodies?.save({ timelineAll: tlAll }); const from = $("timeline").offsetHeight; drawTimeline(); slideTimeline(from); };
 // the rows slide out from above the hours, and back in
 function slideTimeline(from) {
   const box = $("timeline"), to = box.offsetHeight;

@@ -310,7 +310,7 @@ const goLabel = s => seenAs(s) === "trouble" ? tr("ไปดู", "View") : s.st
 const kTok = n => n < 1e3 ? `${n}` : n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}K`; // 88K, 400K, 1M
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-// ---- pinned jobs: first in every list, and a bigger party when one is done. Kept in this browser ----
+// ---- pinned jobs: first in every list, and a bigger party when one is done. Kept by the server (bodies.js), with a copy in this browser ----
 const PIN_KEY = "tinyPal.pins";
 const readPins = () => { try { const p = JSON.parse(localStorage.getItem(PIN_KEY) || "[]"); return new Set(Array.isArray(p) ? p : []); } catch { return new Set(); } };
 let pins = readPins();
@@ -327,8 +327,10 @@ function togglePin(key) {
   if (on) pins.add(key);
   window.tinyPalSound?.(on ? "pin" : "unpin"); // voice.js
   try { localStorage.setItem(PIN_KEY, JSON.stringify([...pins].slice(-50))); } catch {} // closed jobs drop off the old end
+  window.tinyPalBodies?.save({ pins: { [key]: on } });
   repaintLive();
 }
+window.onPalPins = () => { pins = readPins(); repaintLive(); }; // changed in another browser
 addEventListener("storage", e => { if (e.key === PIN_KEY) { pins = readPins(); repaintLive(); } });
 
 // bottom strip: what the character is busy with in words, then a count per state with its shape mark
@@ -903,10 +905,11 @@ function reloadIfStale(city) {
   return true;
 }
 
+window.tinyPalPage = Math.random().toString(36).slice(2); // tells open pages apart, for pop-ups (voice.js)
 async function poll() {
   let city, failed = false;
   try {
-    const r = await fetch(`/api/status?web=${window.tinyPalWeb || ""}`, { cache: "no-store" }); // "web" tells the server this page knows how to stay up to date
+    const r = await fetch(`/api/status?web=${window.tinyPalWeb || ""}${!document.hidden && document.hasFocus() ? `&looking=${window.tinyPalPage}` : ""}`, { cache: "no-store" }); // "web" tells the server this page knows how to stay up to date; "looking": a person sees this one, so no other page needs a pop-up
     failed = !r.ok; // the server is there but could not read the logs
     city = await r.json();
   } catch {
