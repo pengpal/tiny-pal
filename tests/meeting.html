@@ -11,7 +11,9 @@
 <div class="hud-page"><span data-voice></span><div class="win s-sleep" id="live" data-state="sleep" style="width:560px;height:340px"></div></div>
 <script>
 localStorage.clear();
-const TH = location.search === "?th";
+const TH = location.search.startsWith("?th"), CALM = location.search.endsWith("calm");
+// moving or not is what this check says, not the machine it runs on: Windows on GitHub has motion turned off
+{ const real = window.matchMedia.bind(window); window.matchMedia = q => q.includes("prefers-reduced-motion") ? { matches: CALM, addEventListener() {} } : real(q); }
 window.tinyPalSaved = { lang: TH ? "th" : "en", soundMode: "off", sound: false };
 const people = [{ key: "a", name: "a", state: "waiting", task: "", age: 5, subs: 0, waiting_for: "question" }], posts = [];
 window.fetch = async (url, o) => {
@@ -53,6 +55,13 @@ const check = (ok, what) => { if (!ok) bad.push(what); };
   const covered = q => [...document.querySelectorAll(q)].map(b => { const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(top) ? "" : `${b.className || b.lang} under ${top?.className?.baseVal ?? top?.className} at ${Math.round(r.y)}`; }).filter(Boolean).join(", ");
   check(!covered(".meet-begin, .meet-lang button"), `at the start: ${covered(".meet-begin, .meet-lang button")}`);
   dispatchEvent(new Event("pointerdown")); $(".meet-begin").click(); $(".meet-begin").click();
+  if (CALM) { // no light: the one given is awake at once and says hello, and after the choice the page is there
+    const own = B.mine(); await wait(100);
+    check($(".meet-one.on")?.dataset.pick === own.id && !$(".meet.spin") && said.length === 1 && said[0].text === own.voice.meet, `without motion: ${$(".meet-one.on")?.dataset.pick} ${JSON.stringify(said)}`);
+    $(".meet-go").click(); await wait(2500);
+    check(B.met() && !$(".meet") && !document.documentElement.classList.contains("arriving") && seen(".hud-page"), "without motion: the page did not open");
+    return;
+  }
   await wait(1100); check(said.length === 5 && said.every(s => s.name === "tick"), `the projectors: played ${said.length}`);
   $(".meet-first").getAnimations().forEach(a => a.finish()); // the clock of this test does not move a fade on
   check(!seen(".meet-begin") && seen(".meet-row"), "the start did not go away");
