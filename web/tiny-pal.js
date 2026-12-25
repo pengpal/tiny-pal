@@ -81,10 +81,13 @@ function face(state, id, mood = "") {
     const y = 100;
     if (state === "done") return `<path d="M${x - 6},${y + 2} Q${x},${y - 7} ${x + 6},${y + 2}" stroke="${INKF}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
     if (state === "sleep") return `<path d="M${x - 5},${y} Q${x},${y + 5} ${x + 5},${y}" stroke="${INKF}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
-    if (mood === "spent" || mood === "sleepy") { // half-shut, the lid hanging down at the outer corner: a flat lid looks cross
+    if (mood === "sleepy") { // shut in a yawn, brows up, a tear at the outer corner of one eye
+      return `<path d="M${x - 6},${y} Q${x},${y + 6} ${x + 6},${y}" stroke="${INKF}" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M${x - 5},${y - 9} Q${x},${y - 12.5} ${x + 5},${y - 9}" stroke="${INKF}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".7"/>${x > 80 ? `<path d="M${x + 9.5},${y + .5} q3.4,4.4 0,6.4 q-3.4,-2 0,-6.4 Z" fill="#BFF4FF"/>` : ""}`;
+    }
+    if (mood === "spent") { // half-shut, the lid hanging down at the outer corner: a flat lid looks cross
       const d = x < 80 ? -1 : 1; // which way is out
-      return `<path d="M${x - d * 6.5},${y - .5} Q${x},${y - 3.5} ${x + d * 6.5},${y + 1} Q${x + d * 6},${y + 8} ${x},${y + 8} Q${x - d * 6},${y + 8} ${x - d * 6.5},${y - .5} Z" fill="${INKF}"/><circle cx="${x + 1.8}" cy="${y + 1.8}" r="2" fill="#fff"/><circle cx="${x - 2.4}" cy="${y + 5}" r="1.1" fill="#7FF3FF"/>
-        ${mood === "spent" ? "" : `<path d="M${x - 5},${y - 6.5} Q${x},${y - 9} ${x + 5},${y - 6}" stroke="${INKF}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".6"/>`}`;
+      return `<path d="M${x - d * 6.5},${y - .5} Q${x},${y - 3.5} ${x + d * 6.5},${y + 1} Q${x + d * 6},${y + 8} ${x},${y + 8} Q${x - d * 6},${y + 8} ${x - d * 6.5},${y - .5} Z" fill="${INKF}"/><circle cx="${x + 1.8}" cy="${y + 1.8}" r="2" fill="#fff"/><circle cx="${x - 2.4}" cy="${y + 5}" r="1.1" fill="#7FF3FF"/>`;
     }
     const big = state === "wait";
     const rx = big ? 7.5 : 6, ry = big ? 9 : 7.5;
@@ -98,7 +101,7 @@ function face(state, id, mood = "") {
       ${shine}
       <circle cx="${x - rx * .35}" cy="${y + ry * .35}" r="${rx * .22}" fill="#7FF3FF"/>`;
   };
-  const mouth = mood === "tired" ? PANT.mouth : mood === "spent" && state === "work" ? `<ellipse cx="80" cy="114" rx="4" ry="3.2" fill="${INKF}"/>` : { // worn out: a sigh
+  const mouth = mood === "tired" ? PANT.mouth : mood === "sleepy" ? `<ellipse cx="80" cy="113" rx="5.4" ry="6.4" fill="${INKF}"/><ellipse cx="80" cy="116.4" rx="3.3" ry="2.2" fill="#FF7FB8"/>` : mood === "spent" && state === "work" ? `<ellipse cx="80" cy="114" rx="4" ry="3.2" fill="${INKF}"/>` : { // worn out: a sigh
     work: `<path d="M76.5,111 Q80,114 83.5,111" stroke="${INKF}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
     done: `<path d="M73,109 Q80,120 87,109 Z" fill="${INKF}"/><ellipse cx="80" cy="114.5" rx="3.2" ry="1.8" fill="#FF7FB8"/>`,
     wait: `<ellipse cx="80" cy="115" rx="3.5" ry="4.2" fill="${INKF}"/>`,
@@ -112,7 +115,7 @@ function face(state, id, mood = "") {
       <g class="sweat"><path d="M111,74 Q106,82 111,85 Q116,82 111,74 Z" fill="#AFF6FF" stroke="#fff" stroke-width=".8"/><circle cx="109.6" cy="81" r="1" fill="#fff"/></g>`,
     impatient: `<path d="M60,85 L72,88.5" stroke="${INKF}" stroke-width="2.4" stroke-linecap="round"/><path d="M88,88.5 L100,85" stroke="${INKF}" stroke-width="2.4" stroke-linecap="round"/>
       <g class="vein" stroke="#FF7A3D" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M109,66 q3,2 0,5"/><path d="M118,66 q-3,2 0,5"/><path d="M110.5,64.5 q3,3 6,0"/><path d="M110.5,72.5 q3,-3 6,0"/></g>`,
-    sleepy: `<text class="zz" x="112" y="70" font-family="Chakra Petch" font-weight="700" font-size="10" fill="#DDE3FF">z</text>`,
+    sleepy: [[112, 74, 11], [121, 64, 15], [133, 52, 19]].map(([x, y, s], i) => `<text class="zz" style="animation-delay:${i * .5}s" x="${x}" y="${y}" font-family="Chakra Petch" font-weight="700" font-size="${s}" fill="#DDE3FF">z</text>`).join(""),
     tired: `<path d="M60,91 L71,87.5" stroke="${INKF}" stroke-width="2.2" stroke-linecap="round"/><path d="M89,87.5 L100,91" stroke="${INKF}" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M109,84 Q104.4,91.5 109,94.4 Q113.6,91.5 109,84 Z" fill="#AFF6FF" stroke="#fff" stroke-width=".8"/>
       <g class="puff" fill="#fff" opacity=".75"><circle cx="88" cy="121" r="1.8"/><circle cx="93" cy="122" r="2.6"/><circle cx="99" cy="121" r="3.2"/></g>`,

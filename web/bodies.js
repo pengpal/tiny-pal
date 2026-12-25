@@ -87,7 +87,7 @@
     if (p.browInk) brows = brows && `<g transform="translate(0 -3)">${brows.replaceAll(INK, p.browInk)}</g>`;
     f = f.slice(0, at) + (state === "sleep" ? "" : brows) + `<g transform="translate(${!["proud", "excited", "tired", "spent"].includes(mood) && p.marksAt?.[state] || "0 0"})">${rest}</g>`;
     const own = state === "work" || state === "wait";
-    const moodEyes = ["tired", "spent", "sleepy", "lonely", "excited"].includes(mood) && !(p.look === "sleepy" && !["tired", "spent"].includes(mood)); // sleepy eyes stay sleepy
+    const moodEyes = ["tired", "spent", "sleepy", "lonely", "excited"].includes(mood) && !(p.look === "sleepy" && !["tired", "spent", "sleepy"].includes(mood)); // sleepy eyes stay sleepy
     if (own && p.look && !moodEyes && !(state === "wait" && p.look === "sleepy"))
       f = f.replace(/<g class="eyes">[^]*?<\/g><g class="mouth">/, `<g class="eyes">${EYES.map(x => LOOKS[p.look](x, 100)).join("")}</g><g class="mouth">`);
     if (state === "sleep" && p.rest) {
@@ -100,7 +100,7 @@
       if (brows) more = ""; // the mood brings its own brows
       f = f.replace(/<g class="eyes">[^]*?<\/g><g class="mouth">[^]*?<\/g>/, `<g class="eyes">${l}${r}</g><g class="mouth">${m}</g>`) + more;
     }
-    if (state === "work" && p.mouth && !["tired", "spent"].includes(mood)) f = f.replace(/<g class="mouth">[^]*?<\/g>/, `<g class="mouth">${MOUTHS[p.mouth]}</g>`);
+    if (state === "work" && p.mouth && !["tired", "spent", "sleepy"].includes(mood)) f = f.replace(/<g class="mouth">[^]*?<\/g>/, `<g class="mouth">${MOUTHS[p.mouth]}</g>`);
     const feltMouth = state === "work" && { worried: "wobble", impatient: "pout", lonely: "pout" }[mood];
     if (feltMouth) f = f.replace(/<g class="mouth">[^]*?<\/g>/, `<g class="mouth">${MOUTHS[feltMouth]}</g>`);
     if (state !== "sleep" && p.brows && !brows) f += BROWS[p.brows];
@@ -370,7 +370,7 @@
     .a-trail { animation: p-trail .65s ease-in-out infinite; }
     .body svg.act-ufo-wait { animation: p-lean 2.4s ease-in-out infinite, flicker 3.2s steps(1) infinite; }
     .a-light { transform-origin: 82px 82px; animation: p-light 2.4s ease-in-out infinite; }
-    .act-moon-wait .mouth { transform-box: fill-box; transform-origin: 50% 30%; animation: p-yawn 4s ease-in-out infinite; }
+    .act-moon-wait .mouth, .feel-sleepy:is([class*="-work"], [class*="-wait"]) .mouth { transform-box: fill-box; transform-origin: 50% 30%; animation: p-yawn 4s ease-in-out infinite; }
     @keyframes p-yawn { 0%, 15%, 100% { transform: scale(.5, .35); } 40%, 70% { transform: scale(1.15, 1.2); } }
     .act .a-rub { animation: p-rub 4s ease-in-out infinite; }
     @keyframes p-rub { 0%, 30%, 100% { transform: none; } 6%, 18% { transform: translate(3px, -3px); } 12%, 24% { transform: translate(-2px, 0); } }
@@ -474,7 +474,7 @@
   css.textContent += `
   .act.feel-spent[class*="-work"] .fig { transform-box: view-box; transform-origin: 80px 136px; transform: var(--slump); }
   .act-nebula-work { --slump: scale(1.06, .84); }
-  .act-nebula-work:is(.feel-tired, .feel-spent) .mouth { transform: translateY(-5px); } /* clear of the star */
+  .act-nebula-work:is(.feel-tired, .feel-spent, .feel-sleepy) .mouth { translate: 0 -5px; } /* clear of the star */
   .act-ufo-work { --slump: translateY(5px) rotate(7deg); }
   .act-moon-work { --slump: rotate(9deg) scale(1.08, .86); }
   .act-star-work { --slump: scale(1.03, .9); }
