@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The panels of the main page</title>
+<!-- Lists fade only when there is more below, the signs stand on one line, and the timeline rows. Run by test_main_page.py. -->
+</head>
+<body>
+<pre id="out">running...</pre>
+<script>
+localStorage.clear();
+const bad = [], out = document.getElementById("out"), wait = ms => new Promise(r => setTimeout(r, ms));
+const same = (what, got, want) => { if (got !== want) bad.push(`${what}: ${got}, want ${want}`); };
+const day = (projects, jobs = projects) => ({
+  active: 9000, wall: 9000, tools: 2098, first: "00:00", carried: false, background: [],
+  sessions: Array.from({ length: jobs }, (_, i) => ({ key: `k${i}`, name: `Job ${i}`, place: `project-${i % projects}`, from: "00:00", to: "00:01" })),
+  places: Array.from({ length: projects }, (_, i) => ({ place: `project-${i}`, active: i === projects - 1 ? 12 : 600 })),
+});
+const people = n => new Map(Array.from({ length: n }, (_, i) => [`k${i}`, { key: `k${i}`, name: `Job ${i}`, st: "sleeping", age: 7200, subs: 0 }]));
+(async () => {
+  const frame = document.createElement("iframe");
+  frame.width = 1400; frame.height = 900; frame.src = "../web/index.html";
+  document.body.append(frame); await new Promise(r => frame.onload = r); await wait(300);
+  const w = frame.contentWindow, doc = frame.contentDocument, $ = id => doc.getElementById(id);
+  const rows = () => doc.querySelectorAll(".tl-name:not(.all)").length;
+  const faded = id => w.getComputedStyle($(id).closest(".panel"), "::after").opacity === "1";
+  const signs = () => [...doc.querySelectorAll(".right .hint")].map(h => Math.round(h.getBoundingClientRect().right));
+
+  for (const [high, limit] of [[900, 5], [700, 3]]) {
+    frame.height = high; await wait(500);
+    for (const [projects, want] of [[limit, limit], [limit + 1, limit + 1], [limit + 2, limit]]) {
+      w.drawToday(day(projects));
+      same(`rows for ${projects} projects, ${high} high`, rows(), want);
+      same(`the button for ${projects} projects, ${high} high`, $("tlMore").hidden, projects < limit + 2);
+    }
+  }
+  frame.height = 900; await wait(500);
+  w.drawToday(day(2));
+  if (!/^(under 1 min|ไม่ถึง 1 นาที)$/.test(doc.querySelectorAll(".tl-name small")[2].textContent)) bad.push(`12 seconds: "${doc.querySelectorAll(".tl-name small")[2].textContent}"`);
+
+  w.onLive(null, people(3)); await wait(400);
+  same("a short list fades", faded("jobs"), false);
+  w.onLive(null, people(60)); await wait(400);
+  same("a long list fades", faded("jobs"), true);
+  const box = $("jobs").closest(".panel"); box.scrollTop = box.scrollHeight; box.dispatchEvent(new Event("scroll")); await wait(400);
+  same("a long list fades at its end", faded("jobs"), false);
+
+  w.drawToday(day(2, 1)); await wait(400);
+  same("signs on one line, short list", signs()[0], signs()[1]);
+  w.drawToday(day(2, 40)); await wait(400);
+  same("signs on one line, long list", signs()[0], signs()[1]);
+  frame.height = 700; await wait(500);
+  same("signs on one line, short window", signs()[0], signs()[1]);
+})().catch(e => bad.push(String(e.stack || e))).finally(() => { out.textContent = (bad.join("\n") || "MAIN-OK") + "\nEND"; });
+</script>
+</body>
+</html>

@@ -16,6 +16,9 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 - With several pages open, a pop-up comes once, and not while you are looking at one of them
 - A job card no longer covers the character on a phone or in a small floating window: the character steps aside while the card is open
 - The names of the buttons show again when you point at them. They were cut off with the corners of the buttons
+- The numbers in the "Today" panel line up on the left, and so do their labels, however long a number gets
+- "Open jobs" and "Latest" fade at the bottom only when there is more below
+- The timeline says "under 1 min" instead of "0 min", and shows the last project instead of a button for just one more
 
 ## 0.1.6 (2026-12-25)
 

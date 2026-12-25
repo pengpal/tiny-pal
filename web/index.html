@@ -64,8 +64,10 @@
   .panel h2 { margin: 0 0 10px; font-family: "Anuphan", sans-serif; font-size: 14px; font-weight: 600; color: var(--cyan); display: flex; justify-content: space-between; gap: 8px; }
   .panel h2 span { color: var(--dim); font-weight: 400; font-size: 12.5px; }
   .grow { flex: 1; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-  /* a list longer than its panel fades out at the bottom instead of ending in half a line */
-  .grow::after { content: ""; display: block; position: sticky; bottom: -12px; height: 30px; margin: -18px 0 -12px; background: linear-gradient(transparent, #070E1F); pointer-events: none; }
+  .panel.grow { padding-right: max(0px, calc(var(--side, 14px) - var(--bar, 0px))); } /* the scroll bar stands in the side space, so the list keeps the line of the other panels */
+  /* a list with more below fades out at the bottom instead of ending in half a line */
+  .grow::after { content: ""; display: block; position: sticky; bottom: -12px; height: 30px; margin: -18px 0 -12px; background: linear-gradient(transparent, #070E1F); pointer-events: none; opacity: 0; }
+  .grow.below::after { opacity: 1; }
   .empty { color: var(--dim); font-size: 13px; margin: 0; }
 
   /* jobs: the ones doing something get two lines, waiting and resting ones one line each */
@@ -138,9 +140,13 @@
   .mid .win .ring { left: -32px; top: -32px; width: 64px; height: 64px; } /* the character is scaled up here, so a smaller frame keeps the waiting pulse inside the middle */
   .today { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: center; }
   .today #ring { width: 104px; height: 104px; }
-  .stats { display: grid; gap: 6px; }
-  .stats div { display: flex; align-items: baseline; gap: 8px; border-bottom: 1px dashed var(--line); padding-bottom: 3px; font-size: 12.5px; color: var(--dim); }
-  .stats b { color: #fff; font-size: 17px; font-family: "Chakra Petch", sans-serif; min-width: 3.2ch; text-align: right; }
+  /* numbers and labels each start on one line down the list, however long a number grows */
+  .stats { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 10px; }
+  .stats > * { grid-column: 1 / -1; }
+  .stats div { display: grid; grid-template-columns: subgrid; align-items: baseline; border-bottom: 1px dashed var(--line); padding-bottom: 3px; font-size: 12.5px; color: var(--dim); }
+  .stats div:last-child { border-bottom: 0; padding-bottom: 0; }
+  .stats i { font-style: normal; white-space: nowrap; } /* one word: a narrow panel breaks the line before it, not inside */
+  .stats b { color: #fff; font-size: 17px; font-family: "Chakra Petch", sans-serif; }
   .mood-line { margin: 10px 0 0; font-size: 13px; color: var(--dim); } .mood-line:empty { display: none; }
   .mood-line { text-wrap: pretty; }
   .mood-line b { display: block; color: #fff; font-weight: 600; }
@@ -183,10 +189,10 @@
   @media (min-width: 901px) and (max-height: 820px) {
     .hud-page { padding: 8px 14px 10px; gap: 10px; grid-template-rows: 46px minmax(0, 1fr) auto; }
     .col { gap: 10px; }
-    .panel { padding: 9px 12px; }
+    .panel { --side: 12px; padding: 9px 12px; }
     .panel h2 { margin-bottom: 6px; }
     .today { grid-template-columns: 78px 1fr; gap: 10px; } .today #ring { width: 78px; height: 78px; }
-    .stats { gap: 3px; }
+    .stats { row-gap: 3px; }
     .mood-line { margin-top: 6px; }
     .tl { gap: 3px 14px; } .tl-track { height: 10px; }
     .time { padding-bottom: 4px; }
@@ -304,7 +310,7 @@
 const $ = id => document.getElementById(id);
 document.querySelectorAll(".hint").forEach(h => h.innerHTML = icon("info"));
 const COLOR = DOT; // one set of state colours, from tiny-pal.js
-const fmt = sec => { const m = Math.round(sec / 60); return m >= 60 ? tr(`${Math.floor(m / 60)} ชม. ${m % 60} นาที`, `${Math.floor(m / 60)} h ${m % 60} min`) : `${m} ${tr("นาที", "min")}`; };
+const fmt = sec => { const m = Math.round(sec / 60); return m < 1 ? tr("ไม่ถึง 1 นาที", "under 1 min") : m >= 60 ? tr(`${Math.floor(m / 60)} ชม. ${m % 60} นาที`, `${Math.floor(m / 60)} h ${m % 60} min`) : `${m} ${tr("นาที", "min")}`; };
 
 // how long a job has been waiting or resting, one unit: "19 นาที", "2 ชม.", "3 วัน"; nothing under a minute
 const since = sec => sec < 60 ? "" : sec < 3600 ? `${Math.floor(sec / 60)} ${tr("นาที", "min")}` : sec < 86400 ? `${Math.floor(sec / 3600)} ${tr("ชม.", "h")}` : `${Math.floor(sec / 86400)} ${tr("วัน", "d")}`;
@@ -347,7 +353,7 @@ function drawFeed() {
   const html = rows.map(f => `<li class="${f.cls}${drawn && !drawn.has(id(f)) ? " new" : ""}"${liveDetail.has(f.key) ? ` data-key="${esc(f.key)}"` : ""}><time>${f.t}</time>${f.mk}<b title="${esc(f.who)}">${esc(f.who)}</b><small>${f.word}</small></li>`).join("")
     || `<li class="none"><p class="empty">${lastDay ? tr("วันนี้ยังไม่มีอะไรเกิดขึ้น", "Nothing has happened yet today") : READING_DAY}</p></li>`;
   if (rows.length) drawn = new Set(rows.map(id));
-  if (html !== drawFeed.last) $("feed").innerHTML = drawFeed.last = html;
+  if (html !== drawFeed.last) { $("feed").innerHTML = drawFeed.last = html; lookLists(); }
 }
 
 window.onLive = (_people, detail) => {
@@ -369,6 +375,7 @@ window.onLive = (_people, detail) => {
   const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${pinMark(p)}${esc(p.name)}</b><small class="ago">${since(p.age)}</small></li>`;
   $("jobs").innerHTML = !list.length ? `<p class="empty">${tr("ไม่มีงานเปิดอยู่ เปิด Claude Code แล้วงานจะขึ้นที่นี่", "No open jobs. Start Claude Code and your jobs show up here")}</p>`
     : busy.map(p => seenAs(p) === "sleeping" ? restRow(p) : row(p)).join("") + (rest.length ? `<li class="rest-head">${SAY.sleeping} ${rest.length}</li>` + rest.map(restRow).join("") : "") + '<li class="more"><button type="button"></button></li>';
+  lookLists();
   fitCalm();
   const waits = list.filter(p => p.st === "waiting").sort((a, b) => pinnedFirst(a, b) || b.age - a.age), clash = window.tinyPalConflicts || [], stuck = list.filter(p => (p.stuck || p.failed) && p.st !== "waiting"), full = list.filter(p => p.full);
   const config = window.tinyPalConfig || [];
@@ -429,6 +436,16 @@ $("alertBody").addEventListener("click", e => {
   if (b) goTo(b.dataset.key, t => { alertNote = { text: t, until: Date.now() + 8000 }; showNote(); });
 });
 
+// the lists: is there more below, and how wide is the scroll bar (0 where it floats over the list)
+function lookLists() {
+  document.querySelectorAll(".col > .grow").forEach(box => {
+    box.classList.toggle("below", box.scrollHeight - box.clientHeight - box.scrollTop > 4);
+    box.style.setProperty("--bar", `${box.offsetWidth - box.clientWidth - 2}px`); // 2: the borders
+  });
+}
+const listSizes = new ResizeObserver(lookLists);
+document.querySelectorAll(".col > .grow").forEach(box => { box.addEventListener("scroll", lookLists, { passive: true }); listSizes.observe(box); });
+
 // today's numbers come from the fetch tiny-pal.js already makes every few seconds; redraw on the first one, then every 30 s
 function drawToday(d) {
   if (!d) return;
@@ -443,7 +460,7 @@ function drawToday(d) {
     <text x="60" y="59" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="24" fill="#fff">${hours.toFixed(1)}</text>
     <text x="60" y="79" text-anchor="middle" font-family="Anuphan" font-size="16" fill="#7FA8BF">${tr("ชั่วโมง", "hours")}</text>`;
   const stat = (label, n) => `<div><b>${n}</b><span>${label}</span></div>`;
-  $("stats").innerHTML = stat(tr("งาน", d.sessions.length === 1 ? "job" : "jobs"), d.sessions.length) + stat(tr("ครั้งที่ใช้เครื่องมือ", "tool calls"), d.tools) + stat(tr("โปรเจค", d.places.length === 1 ? "project" : "projects"), d.places.length);
+  $("stats").innerHTML = stat(tr("งาน", d.sessions.length === 1 ? "job" : "jobs"), d.sessions.length) + stat(tr("ครั้งที่ใช้<i>เครื่องมือ</i>", "tool calls"), d.tools) + stat(tr("โปรเจค", d.places.length === 1 ? "project" : "projects"), d.places.length);
   $("start").textContent = d.carried ? tr("ทำต่อจากเมื่อคืน", "Continued from last night") : d.first ? tr(`เริ่มงาน ${d.first}`, `Started ${d.first}`) : tr("ยังไม่เริ่มงานวันนี้", "Not started yet today");
   // history lines for the log: start and stop of each job today, newest first (a job still running has no stop)
   const mins = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
@@ -494,7 +511,8 @@ function drawTimeline() {
   // projects with work in the stretch shown come first, then most time today
   const seen = new Set(d.sessions.filter(s => spansOf(s).some(([a, b]) => inView(a, b))).map(s => s.place));
   const places = [...d.places].sort((a, b) => seen.has(b.place) - seen.has(a.place) || b.active - a.active);
-  const limit = innerHeight <= 820 && innerWidth > 900 ? 3 : 5;
+  const few = innerHeight <= 820 && innerWidth > 900 ? 3 : 5;
+  const limit = places.length === few + 1 ? few + 1 : few; // a button for one more row is not worth a click
   const shown = tlAll ? places : places.slice(0, limit);
   // all projects together: merge every stretch of work into one line, so gaps are real breaks
   const spans = d.sessions.flatMap(spansOf).map(([a, b]) => [mins(a), mins(b)]).sort((x, y) => x[0] - y[0]);
@@ -532,6 +550,7 @@ function drawTimeline() {
   more.hidden = hidden <= 0;
   more.innerHTML = tlAll ? `${tr("ย่อ", "Show less")} ${icon("down")}` : `${tr(`อีก ${hidden} โปรเจค`, `${hidden} more`)} ${icon("up")}`;
   more.setAttribute("aria-expanded", String(tlAll));
+  lookLists(); // a taller timeline leaves the lists less room
 }
 $("tlRange").onclick = e => { const b = e.target.closest("button"); if (!b) return; tlRange = +b.dataset.h; try { localStorage.setItem("tinyPal.timelineRange", tlRange); } catch {} window.tinyPalBodies?.save({ timelineRange: tlRange }); drawTimeline(); };
 $("tlMore").onclick = () => { tlAll = !tlAll; try { localStorage.setItem("tinyPal.timelineAll", tlAll ? "1" : "0"); } catch {} window.tinyPalBodies?.save({ timelineAll: tlAll }); const from = $("timeline").offsetHeight; drawTimeline(); slideTimeline(from); };
