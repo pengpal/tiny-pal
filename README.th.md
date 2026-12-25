@@ -308,9 +308,9 @@ extension ของ VS Code ไม่ต้องอ่านไฟล์เพ�
 
 | ลองถึงไหน | กับอะไร |
 |---|---|
-| **ใช้จริงแล้ว** | macOS กับ Claude Code ใน T3 Code และแท็บ Code ของแอป Claude (Desktop) |
+| **ใช้จริงแล้ว** | macOS กับ Claude Code ใน T3 Code และแท็บ Code ของแอป Claude (Desktop) · ปุ่มอัปเดตกับ release จริง |
 | **ผ่านแค่เทสต์อัตโนมัติ** | Windows และ Linux |
-| **ยังไม่ได้ลอง** | Claude Code ใน terminal, VS Code, JetBrains และแอปอื่นอย่าง Orca · จอลอยใน Edge · สถานะรอกดอนุญาตกับคำขอจริง · ปุ่มอัปเดตกับ release จริง |
+| **ยังไม่ได้ลอง** | Claude Code ใน terminal, VS Code, JetBrains และแอปอื่นอย่าง Orca · จอลอยใน Edge · สถานะรอกดอนุญาตกับคำขอจริง |
 
 ถ้าใช้อย่างอื่นนอกจากแถวแรก อาจใช้ไม่ได้ ช่วย[บอกผลที่ลอง](https://github.com/pengpal/tiny-pal/issues/new?template=tried.yml)หน่อยนะ ทั้งที่ใช้ได้และใช้ไม่ได้
 

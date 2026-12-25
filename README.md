@@ -308,9 +308,9 @@ For the VS Code extension it reads nothing extra. The button opens the session's
 
 | How far | Where |
 |---|---|
-| **Used for real** | macOS, with Claude Code in T3 Code and in the Code tab of the Claude desktop app |
+| **Used for real** | macOS, with Claude Code in T3 Code and in the Code tab of the Claude desktop app · the update button with a real release |
 | **Automated tests only** | Windows and Linux |
-| **Not tried yet** | Claude Code in the terminal, VS Code, JetBrains and other apps such as Orca · the floating window in Edge · the "waiting for permission" state with a real request · the update button with a real release |
+| **Not tried yet** | Claude Code in the terminal, VS Code, JetBrains and other apps such as Orca · the floating window in Edge · the "waiting for permission" state with a real request |
 
 If you use something that isn't in the first row, it may not work. Please [tell us how it went](https://github.com/pengpal/tiny-pal/issues/new?template=tried.yml), whether it worked or not.
 
