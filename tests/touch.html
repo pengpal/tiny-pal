@@ -83,6 +83,22 @@ const stroke = (dirs, type) => { const [cx, cy] = place({ x: 0, y: 0 }), body = 
   hidden = false; document.dispatchEvent(new Event("visibilitychange")); await wait(50); same("waits for someone to look", !!el.querySelector(".fireworks"), true);
   openCard(el, liveDetail.get("b")); el.querySelector(".card .pin").click(); await wait(20); same("unpinned", localStorage.getItem("tinyPal.pins"), "[]"); el.querySelector(".card .x")?.click();
 
+  // a hand over what can be tapped or stroked; following a light is not stroking; a light opens right after a stroke
+  skip += 400000; people = [job("a", "working")]; await poll(); await wait(50);
+  const tap = (x, y, from = x) => { const s = el.querySelector(".stage"), ev = (type, x) => s.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 })); ev("pointerdown", from); ev("pointermove", x); ev("pointerup", x); };
+  const put = (x, y) => { const o = orbs.find(o => o.win === el); o.paused = true; o.dock = null; o.x = x; o.y = y; o.sc = 1; return place(o); };
+  let [ox, oy] = put(100, 0); const [mx, my] = place({ x: 0, y: 0 }), body = el.querySelector(".body");
+  move(body, mx, my); same("hand over the character", el.style.cursor, "grab");
+  move(body, ox, oy); same("hand over a light", el.style.cursor, "pointer");
+  move(document.body); same("no hand elsewhere", el.style.cursor, "");
+  [ox, oy] = put(0, 0); for (let n = 0; n < 6; n++) for (const d of [-12, 0, 12]) move(body, ox + (n % 2 ? -d : d), oy);
+  same("following a light", el.classList.contains("petted"), false);
+  put(100, 0); stroke([1, -1, 1]); same("stroked", el.classList.contains("petted"), true);
+  tap(mx, my); same("the character right after a stroke", !!el.querySelector(".card.pop"), false);
+  [ox, oy] = put(100, 0); tap(ox, oy, ox - 60); same("a stroke that ends on a light", !!el.querySelector(".card.pop"), false);
+  tap(ox, oy); same("a light right after a stroke", el.querySelector(".card.pop")?.dataset.key, "a");
+  el.querySelector(".card .x")?.click(); move(document.body); await wait(4100); el._petN = -1;
+
   // stroking
   skip += 400000; people = [job("a", "waiting")]; await poll(); await wait(50);
   const before = text();

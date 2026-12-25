@@ -1238,21 +1238,35 @@ const orbAt = (win, x, y) => {
     .filter(h => h.d < (h.o.r + 12) * h.o.sc)
     .sort((a, b) => a.d - b.d)[0]?.o;
 };
-const lookUnderPointer = () => { if (pointerAt) setPointed(orbAt(pointerAt.win, pointerAt.x, pointerAt.y)?.data.key || ""); };
+const onBody = (win, x, y) => { const [px, py] = onStage(win, x, y); return Math.abs(px) <= 60 && py >= -62 && py <= 66; };
+let handWin = null; // the window whose cursor is a hand: a pointing one over a light, an open one over the character, which can be stroked
+function setHand(win, cursor) {
+  if (handWin && handWin !== win) handWin.style.cursor = "";
+  handWin = win;
+  if (win && win.style.cursor !== cursor) win.style.cursor = cursor;
+}
+function lookUnderPointer() {
+  if (!pointerAt) return setHand(null);
+  const { win, x, y } = pointerAt, o = orbAt(win, x, y);
+  setPointed(o?.data.key || "");
+  setHand(win, o ? "pointer" : onBody(win, x, y) && !win.classList.contains("meeting") ? "grab" : "");
+}
 function onPoint(e) {
   const t = e.target, win = t.closest?.(".win"), free = win?.querySelector(".stage") && !t.closest(COVERS);
+  if (win?._press) win._press.far = Math.max(win._press.far, Math.hypot(e.clientX - win._press.x, e.clientY - win._press.y));
   if (free) rub(win, e); else if (win) win._rub = null;
   if (e.pointerType === "touch") return; // a finger does not hover
   pointerAt = free ? { win, x: e.clientX, y: e.clientY } : null;
-  if (free) lookUnderPointer();
-  else setPointed((t.closest?.("[data-key]") || t.closest?.(".ask")?.querySelector("[data-key]"))?.dataset.key || "");
+  lookUnderPointer();
+  if (!free) setPointed((t.closest?.("[data-key]") || t.closest?.(".ask")?.querySelector("[data-key]"))?.dataset.key || "");
 }
 
 // ---- stroking the character: back and forth over it, not just passing by. Each one enjoys it in its own way (bodies.js) ----
 const PET_MS = 4000;
 function rub(win, e) {
-  const [x, y] = onStage(win, e.clientX, e.clientY), now = Date.now();
-  if (Math.abs(x) > 60 || y < -62 || y > 66) { win._rub = null; return; }
+  const [x] = onStage(win, e.clientX, e.clientY), now = Date.now();
+  if (!onBody(win, e.clientX, e.clientY)) { win._rub = null; return; }
+  if (orbAt(win, e.clientX, e.clientY)) return; // following a light to tap it is not stroking
   const r = win._rub;
   if (!r || now - r.t > 2500) { win._rub = { x, dir: 0, turns: 0, t: now }; return; }
   if (Math.abs(x - r.x) < 10) return;
@@ -1292,14 +1306,16 @@ doc.addEventListener("click", e => {
 // Esc closes the job cards; an open chat or settings panel with the focus takes the key first (voice.js)
 doc.addEventListener("keydown", e => { if (e.key === "Escape") doc.querySelectorAll(".card.pop").forEach(c => c.remove()); });
 doc.addEventListener("pointermove", onPoint);
-doc.documentElement.addEventListener("pointerleave", () => { pointerAt = null; setPointed(""); });
+doc.documentElement.addEventListener("pointerleave", () => { pointerAt = null; setPointed(""); setHand(null); });
+doc.addEventListener("pointerdown", e => { const win = e.target.closest?.(".win"); if (win) win._press = { x: e.clientX, y: e.clientY, far: 0 }; });
 // orbs: hit-test on pointerup by position, so it works even while the orb moves between layers mid-press
 doc.addEventListener("pointerup", e => {
   if (e.button !== 0) return;
-  const win = e.target.closest(".win");
+  const win = e.target.closest(".win"), slid = win?._press?.far > 15;
+  if (win) win._press = null;
   if (!win || e.target.closest(".card.pop, .bubble, .jobs-side")) return;
-  if (win.classList.contains("petted")) return; // the end of a stroke is not a tap
   const hit = orbAt(win, e.clientX, e.clientY);
+  if (win.classList.contains("petted") && (slid || !hit)) return; // the end of a stroke is not a tap, but a light can be tapped right after one
   if (hit) openCard(win, win === live ? liveDetail.get(hit.data.key) || hit.data : hit.data);
   else {
     win.querySelector(".card.pop")?.remove();

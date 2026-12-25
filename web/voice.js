@@ -245,15 +245,15 @@
   const WISH = { "12-25": ["gift", "bells"], "01-01": ["year", "party"] }; // what is seen and heard with it
   let waitTold = 0, newsAt = 0, awaySeen = null, wished = null; // newsAt: when a job was done or someone came back
   const wishes = id => { let n = null; try { n = JSON.parse(localStorage.getItem(KEY + ".day")); } catch {} return [n, wished].find(x => x?.id === id) || null; };
-  function specialDay(v, why = "") { // why: "tap" on the character, or "midnight": now, whatever was said before
+  function specialDay(v, midnight = false) { // midnight: now, whatever was said before
     const d = new Date(), two = n => String(n).padStart(2, "0"), id = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, now = Date.now();
     const lines = palVoice().days[id.slice(5)];
     if (!lines) return false;
     if (document.hidden && !window.tinyPalFloating) { if (now - newsAt < NEWS_MS) newsAt = now; return false; } // the news keeps until the page is seen
     const note = wishes(id);
-    if (!why && note && !(now - note.at >= WISH_GAP_MS && now - newsAt < NEWS_MS)) return false;
+    if (!midnight && note && !(now - note.at >= WISH_GAP_MS && now - newsAt < NEWS_MS)) return false;
     if (!window.tinyPalCanWelcome()) return false; // something else is being said: on a later look
-    if (!why && v.sessions.some(s => s.st === "waiting")) {
+    if (!midnight && v.sessions.some(s => s.st === "waiting")) {
       waitTold ||= now;
       newsAt = newsAt && now; // still news after the wait
       if (now - waitTold < WAIT_FIRST_MS) return false;
@@ -264,10 +264,10 @@
     try { localStorage.setItem(KEY + ".day", JSON.stringify(wished)); } catch {}
     sayInPlace(lines[n % lines.length], "done", "proud", heard, seen === "gift" ? 1400 : 0); // the words come as the present opens. A happy wish, also on a quiet morning when the mood is lonely
     if (seen) window.tinyPalScene(seen);
-    if (seen === "year" && why !== "midnight") window.tinyPalParty(); // at midnight they are up already
+    if (seen === "year" && !midnight) window.tinyPalParty(); // at midnight they are up already
     return true;
   }
-  window.onNewYear = () => specialDay(null, "midnight");
+  window.onNewYear = () => specialDay(null, true);
 
   // first look of the day (from 05:00): how yesterday went, from the diary, and what is open now.
   // Like the rest nudge, it is marked as said only when the voice can speak.
@@ -394,7 +394,6 @@
   }
 
   window.onCharacterTap = win => {
-    if (win === window.tinyPalLive && specialDay(null, "tap")) return; // on a special day a tap brings the next wish; while it is up, a tap says it aloud
     const text = win.querySelector(".bubble .txt")?.textContent;
     const mood = { wait: "wait", done: "done", sleep: "sleep", work: "work", trouble: "stuck" }[win.dataset.state] || "work";
     speak(win, text, mood);

@@ -71,8 +71,7 @@ const silent = async what => { await poll(); await wait(300); if (/คริส�
   await finish(); await wished("a job done after an hour", "ได้ของขวัญคริสต์มาสหรือยังน้า เราเอาแสงอุ่น ๆ มาฝาก", "Any Christmas presents yet? I brought you some warm light");
   skip += 3600000; away = { id: "x", done: 0, waiting: [], failed: [] }; await wished("back at the machine", "คริสต์มาสทั้งที พักกอดผ้าห่มสักนิดน้า", "It's Christmas. Go hug a blanket for a bit");
   tab("/favicon-christmas.svg", TH ? "P.A.L. เมอร์รี่คริสต์มาส" : "P.A.L. Merry Christmas");
-  onCharacterTap(el); await wait(250); if (!/คริสต์มาส|Christmas/.test(text())) bad.push(`tap: "${text()}"`);
-  skip += 11000; await silent("after the tap");
+  onCharacterTap(el); await wait(250); if (el.querySelector(".scene")) bad.push("a tap brought the present"); await silent("a tap");
   people = [job("b", "waiting")]; await poll(); await wait(50); tab("/favicon-christmas.svg", TH ? "P.A.L. รอคน 1" : "P.A.L. 1 needs you"); people = [job("a", "sleeping")];
   setDay(2026, 11, 26, 9); await silent("the day after"); tab("/favicon.svg", "P.A.L.");
   if (el.querySelector(".snow")) bad.push("snow the day after");
@@ -110,7 +109,7 @@ const silent = async what => { await poll(); await wait(300); if (/คริส�
     ++year;
     for (const [date, at] of [["12-25", [year, 11, 25, 9]], ["01-01", [year + 1, 0, 1, 9]]]) {
       setDay(...at); if (days[date].length !== 3) bad.push(`${id} ${date}: ${days[date].length} lines`);
-      for (const line of days[date]) { await see(`${id} ${date}`, both(line), "work", false); skip += 11000; await poll(); await wait(50); onCharacterTap(el); }
+      for (const line of days[date]) { await see(`${id} ${date}`, both(line), "work", false); skip += 3600000; await poll(); await wait(50); if (line !== days[date].at(-1)) away = { id: `${id} ${date} ${line}`, done: 0, waiting: [], failed: [] }; }
       skip += 11000; await poll(); await wait(50);
     }
   }

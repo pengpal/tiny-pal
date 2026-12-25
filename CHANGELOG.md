@@ -6,9 +6,9 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 
 - Point at a job's name and its light gets a ring. Point at a light and the job's name lights up in the lists and on the timeline. A resting light is easier to see while you point at it
 - Pin a job from its card. Pinned jobs come first in the lists, also while they rest, and there are fireworks when one is done. If the page is out of view, the fireworks wait up to 5 minutes for you to come back
-- Stroke the character: move the pointer back and forth over it, or a finger on a touch screen. Each character likes it in its own way
+- Stroke the character: move the pointer back and forth over it, or a finger on a touch screen. Each character likes it in its own way. The cursor is an open hand over the character and a pointing hand over a light
 - Fireworks after an update, once in each browser
-- On Christmas and New Year's Day the character wishes you well more than once: when you come back or a job is done, at least an hour apart, with three lines for each character. Tap it for the next one
+- On Christmas and New Year's Day the character wishes you well more than once: when you come back or a job is done, at least an hour apart, with three lines for each character. Tapping it no longer repeats the wish: it reads out what is in the speech bubble, like on other days
 - The Christmas wish comes with a present that opens and a card with a tree, projected like the screen it reads from. The New Year wish comes with a card with the number of the year and fireworks, and the last ten seconds before midnight are counted down
 - With "reduce motion" turned on in the system, the lights are in their places around the character again instead of all in the middle
 
