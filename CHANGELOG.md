@@ -2,7 +2,7 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.1.7 (2026-12-25)
 
 - The guide is easier to read: bigger text, three steps to start with, the contents always at the side, and one row for each topic with a short answer. Click a row for the rest
 - The guide shows made-up jobs only, also at the top, and never alerts you. The introduction, the speaker, the settings and the chat are on the main page, which links to the guide from the settings
