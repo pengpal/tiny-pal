@@ -47,7 +47,7 @@ const see = async (what, want, state, button) => {
   }
   if (shown !== button) bad.push(`${what}: button ${shown}`);
 };
-const silent = async what => { await poll(); await wait(300); if (/คริสต์มาส|ปีใหม่|Christmas|New Year/.test(text())) bad.push(`${what}: said "${text()}"`); };
+const silent = async what => { await poll(); await wait(300); if (/คริสต์มาส|ปีใหม่|วาเลน|Christmas|New Year|Valentine/.test(text())) bad.push(`${what}: said "${text()}"`); };
 (async () => {
   await wait(100); el.classList.remove("aside"); el.dataset.hold = "0"; // past the greeting
   const who = id => { window.tinyPalSaved.character = id; window.tinyPalBodies.save({ character: id }); return window.tinyPalBodies.mine().voice.days; };
@@ -57,7 +57,7 @@ const silent = async what => { await poll(); await wait(300); if (/คริส�
   setDay(2026, 11, 25, 9); today = { idle: null, wall: 0 }; // a quiet morning: the mood of the day is lonely
   hidden = true; await silent("page not in view"); hidden = false;
   localStorage.setItem("tinyPal.voice.day", "2026-12-25"); // what 0.1.5 left there
-  await see("Christmas", ["เมอร์รี่คริสต์มาสน้า ขอให้วันนี้อบอุ่นน้า", "Merry Christmas! Stay warm and cozy today"], "done", false);
+  await see("Christmas", ["เมอร์รี่คริสต์มาสน้า วันนี้ขอกอดหน่อย", "Merry Christmas! Can I have a hug today?"], "done", false);
   if (!/พักอยู่|Resting/.test(el.querySelector(".hud .say").textContent)) bad.push(`label: ${el.querySelector(".hud .say").textContent}`);
   if (el.dataset.mood !== "proud") bad.push(`the wish comes with a ${el.dataset.mood} face`);
   skip += 11000; await silent("once a day"); if (el.dataset.mood === "proud") bad.push("the happy face stayed"); if (el.dataset.state !== "sleep") bad.push(`did not go back to sleep: ${el.dataset.state}`);
@@ -69,21 +69,21 @@ const silent = async what => { await poll(); await wait(300); if (/คริส�
   const finish = async () => { people = [job("a", "working")]; await poll(); await wait(50); people = [job("a", "sleeping")]; await poll(); await wait(50); clearTimeout(el._asideT); el.classList.remove("aside"); };
   await finish(); await silent("a job done within the hour");
   skip += 3600000; await silent("an hour later, nothing new");
-  await finish(); await wished("a job done after an hour", "ได้ของขวัญคริสต์มาสหรือยังน้า เราเอาแสงอุ่น ๆ มาฝาก", "Any Christmas presents yet? I brought you some warm light");
-  skip += 3600000; away = { id: "x", done: 0, waiting: [], failed: [] }; await wished("back at the machine", "คริสต์มาสทั้งที พักกอดผ้าห่มสักนิดน้า", "It's Christmas. Go hug a blanket for a bit");
+  await finish(); await wished("a job done after an hour", "คริสต์มาสปีนี้ได้อยู่ด้วยกัน ดีใจจัง", "We get to spend Christmas together. I'm so happy");
+  skip += 3600000; away = { id: "x", done: 0, waiting: [], failed: [] }; await wished("back at the machine", "คริสต์มาสนี้เราเก็บดาวมาฝากดวงนึงน้า", "I brought you a star for Christmas");
   tab("/favicon-christmas.svg", TH ? "P.A.L. เมอร์รี่คริสต์มาส" : "P.A.L. Merry Christmas");
   const at = () => JSON.parse(localStorage.getItem("tinyPal.voice.day") || "{}").at, was = at();
   onCharacterTap(el); await wait(250); if (!/คริสต์มาส|Christmas/.test(text())) bad.push(`tap: "${text()}"`);
   if (el.querySelector(".scene, .wish, .fireworks")) bad.push("a tap brought the present"); if (!was || at() !== was) bad.push(`a tap moved the next wish: ${was} ${at()}`);
   skip += 11000; await silent("after the tap");
-  people = [job("b", "waiting")]; await poll(); await wait(50); tab("/favicon-christmas.svg", TH ? "P.A.L. รอคน 1" : "P.A.L. 1 needs you"); people = [job("a", "sleeping")];
+  people = [job("b", "waiting")]; await poll(); await wait(50); tab("/favicon-christmas.svg", TH ? "P.A.L. รอคุณ 1" : "P.A.L. 1 needs you"); people = [job("a", "sleeping")];
   setDay(2026, 11, 26, 9); await silent("the day after"); tab("/favicon.svg", "P.A.L.");
   if (el.querySelector(".snow")) bad.push("snow the day after");
   // the tab in words: waiting first, then trouble, then what finished out of sight
   const says = async (jobs, th, en) => { people = jobs; await poll(); await wait(50); const want = `P.A.L. ${TH ? th : en}`.trim(); if (document.title !== want) bad.push(`tab: "${document.title}", want "${want}"`); };
   const cut = job("c", "sleeping", { failed: "rate_limit" });
-  await says([job("b", "waiting"), job("d", "waiting", { waiting_for: "approval" }), cut], "รอคน 2", "2 need you");
-  await says([cut, job("a", "working")], "น่าไปดู 1", "1 needs a look");
+  await says([job("b", "waiting"), job("d", "waiting", { waiting_for: "approval" }), cut], "รอคุณ 2", "2 need you");
+  await says([cut, job("a", "working")], "อาจมีปัญหา 1", "1 needs a look");
   await says([job("a", "working"), job("b", "working")], "", "");
   hidden = true; await says([job("a", "sleeping"), job("b", "working")], "เสร็จ 1", "1 done");
   await says([job("a", "sleeping"), job("b", "working")], "เสร็จ 1", "1 done");
@@ -100,23 +100,28 @@ const silent = async what => { await poll(); await wait(300); if (/คริส�
     if (!label.test(el.querySelector(".hud .say").textContent)) bad.push(`${what}: label ${el.querySelector(".hud .say").textContent}`);
   };
   const back = async (what, state) => { skip += 11000; await silent(what); if (el.dataset.state !== state || !el.querySelector(".bubble button")) bad.push(`${what}: ${el.dataset.state}, or no button`); };
-  happy("a wish with a job waiting", /รอตอบ|Needs a reply/);
+  happy("a wish with a job waiting", /รอคุณตอบ|Needs a reply/);
   await back("then the job again", "wait");
   people = [cut]; setDay(2027, 11, 25, 9); await poll(); // the first look tells about the job
-  await see("Christmas, with a job cut off", ["เมอร์รี่คริสต์มาสน้า ขอให้วันนี้อบอุ่นน้า", "Merry Christmas! Stay warm and cozy today"], "done", false);
-  happy("a wish with a job cut off", /น่าไปดู|Needs a look|look/);
+  await see("Christmas, with a job cut off", ["เมอร์รี่คริสต์มาสน้า วันนี้ขอกอดหน่อย", "Merry Christmas! Can I have a hug today?"], "done", false);
+  happy("a wish with a job cut off", /อาจมีปัญหา|Needs a look|look/);
   await back("then the cut off job again", "trouble");
   people = [job("a", "working")];
   let year = 2028;
   for (const id of ["ufo", "moon", "star", "rock"]) { // every line fits every size of the floating window
     const days = who(id);
     ++year;
-    for (const [date, at] of [["12-25", [year, 11, 25, 9]], ["01-01", [year + 1, 0, 1, 9]]]) {
+    for (const [date, at] of [["12-25", [year, 11, 25, 9]], ["01-01", [year + 1, 0, 1, 9]], ["02-14", [year + 1, 1, 14, 9]]]) {
       setDay(...at); if (days[date].length !== 3) bad.push(`${id} ${date}: ${days[date].length} lines`);
       for (const line of days[date]) { await see(`${id} ${date}`, both(line), "work", false); skip += 3600000; await poll(); await wait(50); if (line !== days[date].at(-1)) away = { id: `${id} ${date} ${line}`, done: 0, waiting: [], failed: [] }; }
       skip += 11000; await poll(); await wait(50);
     }
   }
+  // Valentine's Day: a heart on the card, small ones rising beside it, and neither after a tap
+  people = []; await poll(); await wait(50); who("rock"); setDay(2036, 1, 14, 9); clearTimeout(el._asideT); el.classList.remove("aside"); await poll(); await wait(250); skip += 2500; tick(performance.now());
+  if (!el.querySelector(".scene.love path") || el.querySelectorAll(".wish g g rect").length !== 11) bad.push("no heart"); if (!/วาเลน|Valentine/.test(text())) bad.push(`Valentine's Day: "${text()}"`);
+  skip += 11000; await silent("after the heart"); onCharacterTap(el); await wait(250); if (el.querySelector(".scene, .wish")) bad.push("a tap brought the heart");
+  skip += 11000; people = [job("a", "sleeping")]; await poll(); await wait(50);
   // a light that passes the wish card goes behind it
   { const o = orbs.find(o => o.win === el), was = [o.rx, o.ry, o.tilt, o.speed, o.phase, o.held];
     Object.assign(o, { rx: 80, ry: 0, tilt: 0, speed: 0, phase: 0, held: false });

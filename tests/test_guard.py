@@ -52,6 +52,16 @@ class Server(Case):
         assert self.ask("GET", "/pal.js", **{"Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "no-cors"})[0] == 200
         assert self.ask("GET", "/pal.js")[0] == 200, "browsers that do not say"
 
+    def test_marks_and_past_days(self):
+        ask = json.dumps({"place": "app", "do": "hide"})
+        assert self.ask("POST", "/mark", body=ask)[0] == 403
+        assert self.ask("POST", "/mark", body=ask, **OURS) == (200, b'{"ok": false}'), "no such row"
+        for bad in ("[]", "{", '{"place": "app", "do": "x"}', '{"do": "hide"}', '{"place": "app", "do": ["hide"]}', '{"place": "app", "do": "hide", "date": "x"}'):
+            assert self.ask("POST", "/mark", body=bad, **OURS)[0] == 400, bad
+        assert self.ask("GET", "/api/day?date=2020-01-01")[0] == 200
+        for bad in ("/api/day", "/api/day?date=../x", "/api/day?date=2999-01-01"):
+            assert self.ask("GET", bad)[0] == 400, bad
+
     def test_the_folder_is_not_in_a_script(self):
         folder = str(server.Path(server.__file__).resolve().parent)
         assert folder in server.START["command"].replace("'", "")

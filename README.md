@@ -91,7 +91,7 @@ Click a light to see what that job is doing.
   <img src="docs/light.webp" alt="A click on one of the lights around the character opens a card with that job's name, what it is doing and how full its context is" width="100%">
 </picture>
 
-The timeline shows which projects Claude worked on today, and when. If there are many, press the button to see them all.
+The timeline shows which projects Claude worked on today, and when. If there are many, press the button to see them all. Click a project's name to see each job, and use the arrows beside Today to look at past days.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/timeline-still.webp">
@@ -200,6 +200,8 @@ cp config.example.json config.json
 | `context_warn` | `80` | Warn when this percentage of the context is used |
 | `context_windows` | none | Context size for the models you name, by the start of the name. tiny-pal already knows the usual sizes (1M or 200K), so set this only when one is wrong |
 | `background_dirs` | `["~/.claude-mem"]` | Folders whose jobs are background work: no light, no alerts, not counted in today's time. Jobs in the system's temporary folders, such as `/tmp`, are always background work, unless your `workspace` is in there |
+| `hidden_dirs` | none | Projects without a row in the timeline. They still count and still alert you. The page writes this when you press "Hide this row" |
+| `not_counted_dirs` | none | Projects left out of the time, the alerts and the lights. The page writes this when you press "Don't count this project" |
 
 An example. Keep only the lines you want to change; the rest stay at their defaults.
 
@@ -285,6 +287,7 @@ Your browser keeps a copy of the settings until you clear the site data for `pal
 
 - **Read only.** tiny-pal reads files that Claude Code and the apps below already keep on your machine. It never edits or deletes them.
 - **Your logs stay on your machine.** Only two things go online: the hourly check for new versions on GitHub, which you can turn off, and fonts from Google Fonts.
+- **Past days are kept on your machine.** `days.json` in tiny-pal's folder holds job names, project folders and times, so you can look back after Claude Code deletes its logs. It never holds what was said. Delete the file to clear them.
 - **It knows when you are back, not what you type.** On macOS it asks the system how many seconds ago the mouse or keyboard was last used, and nothing else. That number stays on your machine and isn't saved.
 - **Only you can open it.** The server listens on 127.0.0.1, so other machines on your network can't reach it.
 
@@ -295,7 +298,7 @@ Your browser keeps a copy of the settings until you clear the site data for `pal
 |---|---|
 | `~/.claude/sessions/` | Which sessions are open, and whether they are in the middle of a turn |
 | `~/.claude/projects/` | What each session is doing, unanswered questions, subagents and background commands |
-| `~/.claude/settings.json` | How full a job's context can get before Claude Code compacts it (`autoCompactWindow`) |
+| `~/.claude/settings.json` | How full a job's context can get before Claude Code compacts it (`autoCompactWindow`), and how long logs are kept (`cleanupPeriodDays`) |
 | `~/.claude/ide/` | Which VS Code windows are open, and their folders |
 | T3 Code's database | Opening the right thread, and showing threads whose idle Claude process T3 has closed |
 | The Claude desktop app's session list | Opening the right session, and showing sessions that are not archived after the app closes their process |

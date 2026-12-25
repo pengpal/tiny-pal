@@ -14,6 +14,15 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 - Pages on other sites can no longer load files from tiny-pal. They could read your character's name and your settings, but not your jobs
 - When the character is tired or worn out, and when you ask it about a break, it says since when AI has been working. That count starts after your last long rest, so it can differ from the hours in "Today"
 - The guide opens from the chat too: it is first under "How to"
+- Past days: the arrows beside "Today" show the time, what happened and the timeline of another day. The character, the open jobs and what needs you stay with now. You can go back about 30 days, and from this version on every day is kept in `days.json`, also after Claude Code deletes its logs: job names, project folders and times, never what was said. The file stays on your machine
+- See where the time went: click the ring, or the line under it, for the hours of each project and job and how many messages you wrote
+- Click a project in the timeline to see a row for each of its jobs
+- Hide a project's row in the timeline, or leave the project out of the count: no time, no alerts and no light. Point at a row and press the three dots. The line under the timeline brings it back (#10)
+- Valentine's Day has its own wishes, a card with a heart, and hearts of light around the character
+- The words on the page are simpler, in Thai most of all: a job "waits for you", "tool calls" are now "steps", and two jobs on one file say so instead of "clashing"
+- All five characters have new lines, each closer to its own personality
+- The summary Claude Code writes when it compacts a conversation no longer counts as something you typed, so it doesn't feed the reminder to take a break
+- Jobs that run in the background no longer warn about two jobs editing one file
 
 ## 0.1.8 (2026-12-25)
 

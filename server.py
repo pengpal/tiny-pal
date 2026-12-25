@@ -20,12 +20,13 @@ import sys
 import threading
 import time
 import traceback
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 import agent_log
+import days
 import presence
 import updater
 
@@ -92,7 +93,7 @@ def today_json():
     t = agent_log.today_summary(now)
     hm = lambda d: d.astimezone().strftime("%H:%M")
     return {
-        "active": round(t["active"]), "tools": t["tools"],
+        "active": round(t["active"]), "tools": t["tools"], "typed": t["typed"],
         # for the mood of the day: clock time with any job at work, when today's work began and last moved, turns finished in the last hour
         "wall": round(t["wall"]), "first": t["first"] and hm(t["first"]),
         # work since the last long rest, across midnight: for the tired face and the break reminder
@@ -104,11 +105,37 @@ def today_json():
         "tokens": t["tokens"],  # per model: fresh input, cache read/written, output, messages
         "places": [{**p, "active": round(p["active"])} for p in t["places"]],
         "background": [{**b, "active": round(b["active"])} for b in t["background"]],  # not in active/tools above
+        "not_counted": [{**p, "active": round(p["active"])} for p in t["not_counted"]],  # nor are the projects a person left out
         "sessions": [{"key": r["key"], "name": r["title"] or r["key"][:8], "place": r["place"],
                       "active": round(r["active"]), "tools": r["tools"], "from": hm(r["first"]), "to": hm(r["last"]), "carried": r["carried"],
                       "spans": [[hm(a), hm(b)] for a, b in r["spans"]]}  # stretches of work, gaps over 5 min split them
                      for r in t["sessions"]],
     }
+
+
+def past_day(text):
+    """a day before today from "2026-12-24", or None"""
+    if not re.fullmatch(r"\d{4}-\d\d-\d\d", text or "", re.ASCII):
+        return None
+    try:
+        day = date.fromisoformat(text)
+    except ValueError:
+        return None
+    return day if date(2000, 1, 1) <= day < date.today() else None
+
+
+# ---------- a project without a row, or left out of the count: the page sends the name of its row ----------
+MARKS = {"hide": ("hidden_dirs", True), "show": ("hidden_dirs", False),
+         "skip": ("not_counted_dirs", True), "count": ("not_counted_dirs", False)}
+
+
+def mark_place(place, do, day=None):
+    """the row's folders are looked up here, in the day the person was looking at. False when there is no such row,
+    or config.json could not be written"""
+    key, on = MARKS[do]
+    rows = days.jobs_of(day) if day else agent_log.today_summary(datetime.now(timezone.utc))["rows"]
+    folders = {r["folder"] for r in rows if r["place"] == place and r["folder"] and not r["background"]}
+    return bool(folders) and agent_log.mark(key, folders, on)
 
 
 def start_again():
@@ -453,6 +480,15 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/diary" and DIARY_ON:  # ?days=2 for today and yesterday only
             n = parse_qs(urlparse(self.path).query).get("days", [""])[0]
             return self.send_json(diary_json(int(n) if n.isdigit() else DIARY_DAYS))
+        if path == "/api/day":  # ?date=2026-12-24
+            day = past_day(parse_qs(urlparse(self.path).query).get("date", [""])[0])
+            if not day:
+                return self.send_error(400)
+            try:
+                return self.send_json(days.view(day, date.today()))
+            except Exception:  # the page says it could not be read, and asks again
+                traceback.print_exc()
+                return self.send_error(500)
         if path in API:
             try:
                 data = API[path]()
@@ -499,6 +535,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.update()
         if url.path == "/pal":
             return self.pal()
+        if url.path == "/mark":
+            return self.mark()
         if url.path != "/open":
             return self.send_error(404)
         if self.headers.get("X-Tiny-Pal") != "1":  # same guard as /notify
@@ -554,6 +592,21 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(400)
         self.send_json(pal_save(data))
 
+    def mark(self):
+        # hide a project's row, or leave it out of the count: POST /mark {"place", "do", "date"}; same header guard as /notify
+        if self.headers.get("X-Tiny-Pal") != "1":
+            return self.send_error(403)
+        try:
+            data = json.loads(self.sent or b"{}")
+        except ValueError:
+            return self.send_error(400)
+        if not isinstance(data, dict) or not isinstance(data.get("do"), str) or data["do"] not in MARKS or not isinstance(data.get("place"), str):
+            return self.send_error(400)
+        day = past_day(str(data["date"])) if data.get("date") else None
+        if data.get("date") and not day:
+            return self.send_error(400)
+        self.send_json({"ok": mark_place(data["place"], data["do"], day)})
+
     def update(self):
         # install the newer release and restart: POST /update {"tag"}, or change how to update: {"mode"}; same header guard as /notify
         if self.headers.get("X-Tiny-Pal") != "1":
@@ -591,7 +644,13 @@ if __name__ == "__main__":
     updater.start(agent_log.CONFIG.get("update"), update_mode)
     try:
         httpd = ThreadingHTTPServer((HOST, PORT), Handler)
-        threading.Thread(target=today_json, daemon=True).start()  # read today's logs now, so a page opened after a restart waits less
+
+        def read_logs():  # today's now, so a page opened after a restart waits less; then the days not kept yet
+            try:
+                today_json()
+            finally:
+                days.start()
+        threading.Thread(target=read_logs, daemon=True).start()
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass

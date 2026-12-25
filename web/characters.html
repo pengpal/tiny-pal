@@ -65,11 +65,11 @@
 <script src="tiny-pal.js"></script>
 <script>
 const B = window.tinyPalBodies;
-const STATES = [["work", tr("ทำงาน", "Working")], ["wait", tr("รอตอบ", "Needs a reply")], ["done", tr("เสร็จ", "Done")], ["sleep", tr("พัก", "Resting")]];
+const STATES = [["work", tr("ทำงาน", "Working")], ["wait", tr("รอคุณตอบ", "Needs a reply")], ["done", tr("เสร็จ", "Done")], ["sleep", tr("พัก", "Resting")]];
 document.getElementById("all").innerHTML = B.CHARACTERS.map(c => `<section class="c-row">
   <h3>${esc(c.name)}<small>${esc(c.kind)}</small></h3>
   <p class="c-trait">${esc(c.trait)}</p>
-  <ul class="c-says">${c.says.map((t, i) => `<li><b>${tr(["เสร็จ", "รอตอบ", "ว่าง"], ["Done", "Needs a reply", "Resting"])[i]}</b><span>${esc(t)}</span></li>`).join("")}</ul>
+  <ul class="c-says">${c.says.map((t, i) => `<li><b>${tr(["เสร็จ", "รอคุณตอบ", "ว่าง"], ["Done", "Needs a reply", "Resting"])[i]}</b><span>${esc(t)}</span></li>`).join("")}</ul>
   <div class="c-states">${STATES.map(([s, label]) => `<div class="c-pod" style="--k:${BEAM[s]}">${c.draw(s, c.id + s)}<span>${label}</span></div>`).join("")}</div>
 </section>`).join("");
 

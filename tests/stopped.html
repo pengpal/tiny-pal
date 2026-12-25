@@ -24,10 +24,10 @@ const after = more => { wasWorking.clear(); doneAt.clear(); liveView(job()); con
 try {
   same("the page's language", document.documentElement.lang, asked);
   same("finished", after({}), "done done");
-  same("cut off", after({ failed: "rate_limit" }), `trouble trouble ${tr("หยุดกลางทาง ชนลิมิต", "Cut off (usage limit)")}`);
+  same("cut off", after({ failed: "rate_limit" }), `trouble trouble ${tr("หยุดกลางทาง ใช้ครบลิมิตแล้ว", "Cut off (usage limit)")}`);
   same("cut off by something new", after({ failed: "other" }), `trouble trouble ${tr("หยุดกลางทาง เจอ error", "Cut off (error)")}`);
   same("a command that has not ended", after({ stuck: { tool: "Bash", sec: 725 } }).replace(/^\w+ \w+ /, ""), tr("รันคำสั่งมา 12 นาทีแล้ว", "Running for 12 min"));
-  same("a reply that takes long", stuckText({ tool: null, sec: 3 * 86400 }), tr("รอตอบมา 3 วัน", "waiting for a reply for 3 days"));
+  same("a reply that takes long", stuckText({ tool: null, sec: 3 * 86400 }), tr("รอคุณตอบมา 3 วัน", "waiting for a reply for 3 days"));
   same("stopped by a person", after({ interrupted: true }), "sleep sleeping");
   same("a tool with nothing to add", taskText("AskUserQuestion"), tr("ถามคำถาม", "Asking a question"));
   same("the same in a list", taskHTML("AskUserQuestion").replace(/<[^>]*>/g, ""), tr("ถามคำถาม", "Asking a question"));

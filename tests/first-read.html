@@ -36,7 +36,7 @@ const same = (what, got, want) => { if (got !== want) bad.push(`${what}: ${got},
   document.body.append(frame); await new Promise(r => frame.onload = r); await wait(300);
   const says = id => frame.contentDocument.getElementById(id).textContent.replace(/\s+/g, " ").trim(), tell = detail => frame.contentWindow.dispatchEvent(new CustomEvent("tinypal:reading", { detail }));
   const is = (id, want) => { if (!want.test(says(id))) bad.push(`${id}: "${says(id)}", want ${want}`); };
-  is("stats", /^–(jobs|งาน)–(tool calls|ครั้งที่ใช้เครื่องมือ)–(projects|โปรเจค)$/); is("timeline", /^(All|รวม).*00:00.*24:00$/);
+  is("stats", /^–(jobs|งาน)–(steps|ขั้นตอน)–(projects|โปรเจค)$/); is("timeline", /^(All|รวม).*00:00.*24:00$/);
   tell({ read: 12, of: 40 }); is("ring", /^12\/40 (files|ไฟล์)$/); is("readLine", /^(Reading today's logs|กำลังอ่าน log ของวันนี้)$/);
   tell({ read: 0, of: 0 }); is("ring", /^–$/);
   tell({ failed: true }); is("readLine", /^(Can't read today's logs yet|ยังอ่าน log ของวันนี้ไม่ได้)/); is("ring", /^–$/);

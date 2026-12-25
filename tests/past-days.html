@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Past days on the main page</title>
+<!-- The buttons for another day, where the time went, and the rows of the timeline, with a server made up here. Run by test_past_days.py. -->
+</head>
+<body>
+<pre id="out">running...</pre>
+<script>
+localStorage.clear();
+const TH = location.search === "?th", bad = [], out = document.getElementById("out"), wait = ms => new Promise(r => setTimeout(r, ms));
+const same = (what, got, want) => { if (got !== want) bad.push(`${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+const like = (what, got, want) => { if (!want.test(got)) bad.push(`${what}: ${JSON.stringify(got)}, want ${want}`); };
+// ---- the server: today has two projects, yesterday one, the day before nothing and is the oldest ----
+const job = (key, place, from, to, active) => ({ key, name: `Job ${key}`, place, active, tools: 3, from, to, carried: false, spans: [[from, to]], ends: [to] });
+const DAYS = [
+  [...Array.from({ length: 8 }, (_, i) => job(`a${i}`, "shop", "00:00", "00:01", 600 - i)), job("b", "blog", "00:00", "00:01", 300)],
+  [job("c", "notes", "09:00", "10:30", 5400)], []];
+const hidden = new Set(), skipped = new Set(), asked = [], saved = [];
+let failDay = false, failMark = false, slowDay = 0;
+const two = n => String(n).padStart(2, "0"), dayId = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
+const answer = n => {
+  const all = DAYS[n] || [], mine = all.filter(s => !skipped.has(s.place)), sum = list => list.reduce((t, s) => t + s.active, 0);
+  const group = list => [...new Set(list.map(s => s.place))].map(place => ({ place, active: sum(list.filter(s => s.place === place)) }));
+  return { date: dayId(n), oldest: n >= 2, wall: sum(mine), active: sum(mine), tools: mine.length * 3, typed: mine.length, first: mine[0]?.from || null, last: mine.at(-1)?.to || null, carried: false, background: [],
+    places: group(mine).map(p => ({ ...p, hidden: hidden.has(p.place) })), not_counted: group(all.filter(s => skipped.has(s.place))), sessions: mine };
+};
+window.serve = async (url, how) => {
+  const u = new URL(url, "http://x"), ok = data => ({ ok: true, json: async () => data });
+  if (u.pathname.endsWith("/api/day")) {
+    asked.push(u.searchParams.get("date"));
+    const n = DAYS.findIndex((_, i) => dayId(i) === u.searchParams.get("date"));
+    if (slowDay) await wait(slowDay);
+    return failDay || n < 1 ? { ok: false } : ok(answer(n));
+  }
+  if (u.pathname.endsWith("/mark")) {
+    const m = JSON.parse(how.body); saved.push(`${m.do} ${m.place} ${m.date}`);
+    if (how.headers["X-Tiny-Pal"] !== "1") bad.push("mark without the header");
+    if (failMark) return ok({ ok: false });
+    ({ hide: () => hidden.add(m.place), show: () => hidden.delete(m.place), skip: () => skipped.add(m.place), count: () => skipped.delete(m.place) })[m.do]();
+    return ok({ ok: true });
+  }
+  if (u.pathname.endsWith("/api/today")) return ok(answer(0));
+  return ok({ people: [], conflicts: [], closed: [], background: [], pal: {} });
+};
+(async () => {
+  const frame = document.createElement("iframe");
+  frame.width = 1400; frame.height = 900; localStorage.setItem("tinyPal.voice.met", "1");
+  document.body.append(frame);
+  const page = (await (await fetch("../web/index.html")).text());
+  frame.srcdoc = page.replace("<head>", `<head><base href="${new URL("../web/", location.href)}">` + "<script>window.fetch = (u, o) => parent.serve(String(u), o); window.tinyPalSaved = " + JSON.stringify({ lang: TH ? "th" : "en", character: "nebula", met: true, sound: false }) + ";<\/script>");
+  await new Promise(r => frame.onload = r); await wait(500);
+  const w = frame.contentWindow, doc = frame.contentDocument, $ = id => doc.getElementById(id), t = s => doc.querySelector(s)?.textContent.trim();
+  const click = async (el, ms = 60) => { el.click(); await wait(ms); };
+  const names = () => [...doc.querySelectorAll(".tl-name:not(.all):not(.job) b")].map(b => b.textContent).join();
+  const open = place => [...doc.querySelectorAll(".tl-open")].find(b => b.dataset.place === place), dots = place => [...doc.querySelectorAll(".tl-dots")].find(b => b.dataset.menu === place);
+  w.drawToday(answer(0));
+  doc.documentElement.classList.remove("first-visit");
+
+  // ---- today ----
+  same("today's title", $("dayName").textContent, TH ? "วันนี้" : "Today");
+  same("no day after today", $("dayNext").disabled, true); same("no way back needed", $("dayBack").hidden, true); same("the day before can be opened", $("dayPrev").disabled, false);
+  same("today's rows", names(), "shop,blog");
+
+  // ---- the day before ----
+  const start = $("start").textContent, latest = $("latestName").firstChild.nodeValue;
+  await click($("dayPrev"));
+  same("asked for", asked.join(), dayId(1)); same("its rows", names(), "notes"); same("no line for now", doc.querySelectorAll("#timeline .now, #timeline .now-t").length, 0);
+  same("the day is marked", doc.documentElement.classList.contains("past-day"), true);
+  same("its Latest", [...doc.querySelectorAll("#feed time")].map(x => x.textContent).join(), "10:30,09:00");
+  like("from when to when", $("pastLine").textContent, /09:00.*10:30/); same("today's start stays at the clock", $("start").textContent, start);
+  like("its name", $("latestName").textContent, TH ? /มีอะไรบ้าง/ : /^What happened/);
+  w.drawToday(answer(0)); same("news of today stays out", names(), "notes");
+  same("the range buttons are away", w.getComputedStyle($("tlRange")).display, "none");
+  // ---- an empty day, the oldest ----
+  await click($("dayPrev"));
+  same("no further back", $("dayPrev").disabled, true); like("an empty day", t("#timeline"), TH ? /วันนั้นไม่มีงาน/ : /No jobs that day/); same("nothing to add up", $("whyTime").hidden, true);
+  await click($("dayNext")); same("forward again", names(), "notes");
+  // ---- a slow day, left before it answers ----
+  slowDay = 400; await click($("dayPrev"), 250);
+  same("it says it reads", !!$("readLine").textContent && doc.documentElement.classList.contains("now-reading"), true);
+  await click($("dayBack"), 600);
+  same("back to today", names(), "shop,blog"); same("a late answer changes nothing", $("dayName").textContent, TH ? "วันนี้" : "Today");
+  same("reading is over", doc.documentElement.classList.contains("now-reading") || !!$("readLine").textContent, false); same("Latest has its name back", $("latestName").firstChild.nodeValue, latest);
+  slowDay = 0;
+  // ---- a day that cannot be read, then can ----
+  failDay = true; await click($("dayPrev")); like("it could not be read", $("readLine").textContent, TH ? /ลองใหม่ให้เอง/ : /tries again/);
+  failDay = false; await wait(5300); same("it tried again", names(), "notes"); same("and says no more", $("readLine").textContent, "");
+  await click($("dayBack"));
+
+  // ---- where the time went ----
+  const shown = id => w.getComputedStyle($(id)).display !== "none";
+  same("closed at first", shown("spent"), false);
+  await click($("whyTime")); same("in place of Latest", `${shown("spent")} ${shown("latest")} ${$("whyTime").hidden}`, "true false true");
+  like("the messages", t(".spent-sum"), TH ? /9 ข้อความ/ : /9 messages/); same("each job", doc.querySelectorAll("#spentBody li li").length, 9);
+  await click($("dayPrev")); same("of the day in view", doc.querySelectorAll("#spentBody li li").length, 1); like("one message", t(".spent-sum"), TH ? /1 ข้อความ/ : /1 message$/); await click($("dayBack"));
+  $("spentClose").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); same("Escape closes it", shown("latest"), true);
+  $("ring").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter", bubbles: true })); same("the ring opens it", shown("spent"), true); await click($("spentClose")); same("the cross closes it", shown("spent"), false);
+
+  // ---- a row for each job ----
+  await click(open("shop")); same("its jobs, and how many more", `${doc.querySelectorAll(".tl-name.job").length} ${t(".tl-rest")}`, TH ? "6 อีก 2 งาน" : "6 2 more jobs");
+  open("shop").focus(); w.drawToday(answer(0)); same("the focus stays when it is drawn again", doc.activeElement.dataset.place, "shop"); same("and so do the jobs", doc.querySelectorAll(".tl-name.job").length, 6);
+  await click(open("shop")); same("folded", doc.querySelectorAll(".tl-name.job").length, 0);
+
+  // ---- hide, leave out, and back ----
+  const pick = async (place, what) => { await click(dots(place)); await click(doc.querySelector(`.row-menu [data-do="${what}"]`), 150); };
+  const hours = () => $("ring").querySelector("text").textContent, before = hours();
+  await click(dots("blog")); same("the menu", doc.querySelectorAll(".row-menu button").length, 2); await click(dots("blog")); same("the dots close it", doc.querySelector(".row-menu"), null);
+  await pick("blog", "hide"); same("hidden", names(), "shop"); same("still counted", hours(), before);
+  await click(doc.querySelector('.tl-again[data-do="show"]'), 150); same("shown again", names(), "shop,blog");
+  await pick("shop", "skip"); same("left out", `${names()} ${hours()}`, "blog 0.1");
+  await pick("blog", "skip"); same("nothing left, but the way back is", doc.querySelectorAll('.tl-again[data-do="count"]').length, 2);
+  for (const _ of [1, 2]) await click(doc.querySelector('.tl-again[data-do="count"]'), 150);
+  same("counted again", `${names()} ${hours()}`, `shop,blog ${before}`);
+  await click($("dayPrev")); await pick("notes", "hide"); same("on a past day", `${names()} ${saved.at(-1)}`, ` hide notes ${dayId(1)}`); await click(doc.querySelector(".tl-again"), 150); same("and back", names(), "notes"); await click($("dayBack"));
+  failMark = true; await pick("blog", "hide"); same("not saved: the row stays", names(), "shop,blog"); like("and it says so", t(".tl-note") || "", /config\.json/);
+})().catch(e => bad.push(String(e.stack || e))).finally(() => { out.textContent = (bad.join("\n") || "PAST-OK") + "\nEND"; });
+</script>
+</body>
+</html>

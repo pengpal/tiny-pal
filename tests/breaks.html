@@ -42,7 +42,7 @@ const says = async (what, want) => { pal._said = ""; await tick(); if (want ? !p
 const day = o => { today = { sit: 0, sit_start: "a", since_rest: 0, rest_start: "r", wall: 0, ...o }; };
 new MutationObserver(() => { if (txt.textContent) pal._said = txt.textContent; }).observe(txt, { childList: true, characterData: true, subtree: true });
 const kept = k => JSON.parse(localStorage.getItem("tinyPal.voice"))[k];
-const BREAK = (th, en) => TH ? `ต่อเนื่องมา ${th}แล้ว` : `for ${en}.`, LATE = TH ? "ถึงเวลาเลิกที่ตั้งไว้แล้ว" : "past the time you set to stop", LONG = TH ? "AI ทำงานมา 9 ชั่วโมงแล้ว" : "AI has worked for 9 hours";
+const BREAK = (th, en) => TH ? `คุยกับ AI มา ${th}ติดกันแล้ว` : `for ${en}.`, LATE = TH ? "ถึงเวลาเลิกงานที่ตั้งไว้แล้ว" : "past the time you set to stop", LONG = TH ? "AI ทำงานมา 9 ชั่วโมงแล้ว" : "AI has worked for 9 hours";
 (async () => {
   document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); await new Promise(r => setTimeout(r, 30));
   at(1, "14:00"); day({}); await tick(); await tick();

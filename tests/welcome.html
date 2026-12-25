@@ -46,27 +46,27 @@ const see = async (what, want, state, button) => {
   if (shown !== button) bad.push(`${what}: button ${shown}`);
 };
 const back = (id, done, waiting = [], failed = []) => { away = { id, done, waiting, failed }; };
-const silent = async what => { await poll(); await wait(300); if (/ระหว่างที่ไม่อยู่|While you/.test(text())) bad.push(`${what}: said "${text()}"`); };
+const silent = async what => { await poll(); await wait(300); if (/ตอนที่คุณไม่อยู่|While you/.test(text())) bad.push(`${what}: said "${text()}"`); };
 (async () => {
   await wait(100); skip += 7000; el.classList.remove("aside"); // past the greeting
   people = [job("a", "sleeping"), job("b", "sleeping")]; await silent("nothing yet");
   hidden = true; back("1", 2); await silent("page not in view");
-  hidden = false; await see("all done", ["ระหว่างที่ไม่อยู่ เสร็จ 2 งาน ไม่มีงานรอตอบ", "While you were away: 2 jobs finished, none waiting"], "done", false);
+  hidden = false; await see("all done", ["ตอนที่คุณไม่อยู่ เสร็จ 2 งาน ไม่มีอะไรต้องห่วง", "While you were away: 2 jobs finished, none waiting"], "done", false);
   skip += 11000; await silent("once only"); if (el.dataset.state !== "sleep") bad.push(`did not go back to sleep: ${el.dataset.state}`);
 
   people = [job("a", "sleeping"), job("b", "waiting"), job("c", "working")]; back("2", 1, ["b"]);
   await poll(); // the new question speaks for itself first
-  await see("one waits, one reads a file", ["ระหว่างที่ไม่อยู่ เสร็จ 1 งาน รอตอบ 1 งาน", "While you were away: 1 job finished, 1 needs a reply"], "wait", true);
+  await see("one waits, one reads a file", ["ตอนที่คุณไม่อยู่ เสร็จ 1 งาน รอคุณตอบ 1 งาน", "While you were away: 1 job finished, 1 needs a reply"], "wait", true);
   if (el.querySelector(".bubble button").dataset.key !== "b") bad.push("the button goes to another job");
   skip += 11000; await silent("then the status again");
 
   people = [job("b", "waiting", { waiting_for: "approval" }), job("d", "waiting")]; await poll(); back("3", 0, ["b", "d"]);
-  await see("two wait, one for permission", ["ระหว่างที่ไม่อยู่ รอคน 2 งาน", "While you were away: 2 need you"], "wait", true); skip += 11000;
+  await see("two wait, one for permission", ["ตอนที่คุณไม่อยู่ รอคุณ 2 งาน", "While you were away: 2 need you"], "wait", true); skip += 11000;
   people = [job("e", "sleeping", { failed: "rate_limit" })]; await poll(); back("4", 0, ["b"], ["e"]);
-  await see("cut off, and b was answered since", ["ระหว่างที่ไม่อยู่ หยุดกลางทาง 1 งาน", "While you were away: 1 cut off"], "trouble", true); skip += 11000;
+  await see("cut off, and b was answered since", ["ตอนที่คุณไม่อยู่ หยุดกลางทาง 1 งาน", "While you were away: 1 cut off"], "trouble", true); skip += 11000;
   people = [job("b", "working")]; back("5", 0, ["b"]); await silent("nothing left to tell");
   people = [job("a", "working")]; await poll(); back("6", 1);
-  await see("others still working", ["ระหว่างที่ไม่อยู่ เสร็จ 1 งาน ไม่มีงานรอตอบ", "While you were away: 1 job finished, none waiting"], "work", false);
+  await see("others still working", ["ตอนที่คุณไม่อยู่ เสร็จ 1 งาน ไม่มีอะไรต้องห่วง", "While you were away: 1 job finished, none waiting"], "work", false);
 })().catch(e => bad.push(String(e.stack || e))).finally(() => { out.textContent = (bad.join("\n") || "WELCOME-OK") + "\nEND"; });
 }
 </script>

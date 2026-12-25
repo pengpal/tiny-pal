@@ -51,7 +51,7 @@ The rules above still apply: leave everything under `~/.claude/` alone.
 
 1. **Find the folder.** On macOS, `launchctl print gui/$(id -u)/com.tiny-pal.server` shows it as `working directory` if tiny-pal starts at login. Otherwise look at the process listening on port 8743, then at `~/tiny-pal`. If you still can't find it, ask the person. Check that it is tiny-pal: it has `server.py`, `agent_log.py` and `launchd/install.sh`.
 
-2. **Show what will be deleted, and ask.** List the folder's full path and the log file from step 5. The folder also holds the person's settings (`config.json`) and the character's name (`pal.json`). If `git status --short` shows local edits, or `git log --branches --not --remotes --oneline` shows commits that are not on GitHub, say so. Wait for a yes.
+2. **Show what will be deleted, and ask.** List the folder's full path and the log file from step 5. The folder also holds the person's settings (`config.json`), the character's name (`pal.json`), and the summaries of past days (`days.json`), which can't be made again once Claude Code has deleted the logs. If `git status --short` shows local edits, or `git log --branches --not --remotes --oneline` shows commits that are not on GitHub, say so. Wait for a yes.
 
 3. **Stop the server, before deleting the folder.**
    - macOS, if it starts at login: `sh <folder>/launchd/install.sh remove`. If the folder is already gone: `launchctl bootout gui/$(id -u)/com.tiny-pal.server; rm -f ~/Library/LaunchAgents/com.tiny-pal.server.plist`.

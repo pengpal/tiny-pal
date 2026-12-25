@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 import agent_log
+import days
 import server
 import updater
 
@@ -16,7 +17,7 @@ class Case(unittest.TestCase):
     """gives each test an empty home in self.tmp, and puts the modules back the way they were afterwards"""
 
     def setUp(self):
-        for module in (agent_log, server, updater):
+        for module in (agent_log, days, server, updater):
             before = dict(vars(module))
             self.addCleanup(vars(module).update, before)
         folder = tempfile.TemporaryDirectory()
@@ -25,7 +26,7 @@ class Case(unittest.TestCase):
         agent_log.CONFIG = copy.deepcopy(agent_log.DEFAULT_CONFIG)
         agent_log.WORKSPACE, agent_log.BACKGROUND_DIRS = None, []
         agent_log.CLOSE_COMMANDS = agent_log.CLOSE_TAGS = ()
-        agent_log._cache, agent_log._day_cache = {}, {}
+        agent_log._cache, agent_log._day_cache, agent_log._began = {}, {}, {}
         agent_log.CONFIG_FILE = self.tmp / "config.json"
         agent_log.PROJECTS = self.tmp / "projects"
         agent_log.LIVE_DIR = self.tmp / "sessions"
@@ -36,5 +37,6 @@ class Case(unittest.TestCase):
         server.IDE_DIR = self.tmp / "ide"
         server.PAL = self.tmp / "pal.json"
         server.DIARY = self.tmp / "diary.json"
+        days.DAYS, days._kept = self.tmp / "days.json", None
         agent_log.PROJECTS.mkdir()
         server.IDE_DIR.mkdir()

@@ -8,7 +8,7 @@
 <script src="lang.js"></script>
 <script>if (window.tinyPalSaved?.calm) document.documentElement.classList.add("calm"); // before anything is drawn, so the panels do not blink</script>
 <script>if (!window.tinyPalSaved?.met) document.documentElement.classList.add("first-visit"); // the page waits behind the choice of a character (meet.js)</script>
-<meta name="description" data-en-content="See what every Claude Code job on this machine is doing: which are done and which need a reply" content="ดูว่า Claude Code ทุกงานในเครื่องนี้ทำอะไรอยู่ งานไหนเสร็จ งานไหนรอตอบ">
+<meta name="description" data-en-content="See what every Claude Code job on this machine is doing: which are done and which need a reply" content="ดูว่า Claude Code ทุกงานในเครื่องนี้ทำอะไรอยู่ งานไหนเสร็จ งานไหนรอคุณตอบ">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tiny-pal.css">
@@ -196,7 +196,70 @@
   .tl-axis { position: relative; height: 16px; font-family: "Chakra Petch", sans-serif; font-size: 11px; color: var(--dim); }
   .tl-axis span { position: absolute; transform: translateX(-50%); }
 
-  @media (prefers-reduced-motion: reduce) { .rings .r1, .rings .r2 { animation: none; } }
+  /* another day: the buttons are in the title of the first panel, and the three panels of that day carry a violet mark */
+  .day-nav { display: flex; align-items: center; gap: 4px; margin: -4px 0 6px -6px; min-height: 28px; }
+  .day-nav h2 { margin: 0; display: block; white-space: nowrap; }
+  .day-nav button { font: 600 12.5px "Anuphan", sans-serif; color: var(--cyan); background: none; border: 1px solid transparent; height: 28px; cursor: pointer; }
+  .day-nav .step { width: 28px; padding: 0; display: grid; place-items: center; font-size: 16px; }
+  .day-nav button:hover:not(:disabled) { border-color: var(--cyan); }
+  .day-nav button:disabled { color: var(--dim); opacity: .4; cursor: default; }
+  .day-nav .back { margin-left: auto; padding: 0 9px; background: var(--cyan); color: #04101E; white-space: nowrap; border: 0; clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+  .day-nav .back:hover { background: #fff; }
+  .day-nav .back[hidden] { display: none; }
+  .day-nav .hint { margin-left: auto; }
+  .past-day .of-day::before { background: var(--violet); box-shadow: 0 0 8px var(--violet); }
+  .past-day .of-day h2 { color: #fff; }
+  .past-day :is(#mood, #tlRange, .of-day .hint) { display: none; }
+  .past-line { margin: 10px 0 0; font-size: 13px; color: var(--dim); } .past-line:empty, .now-reading .past-line { display: none; }
+  :is(.day-nav button, .why-time, .spent-close, .tl-open, .tl-dots, .tl-again, .row-menu button, .today #ring):focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  .day-nav .back:focus-visible { outline-offset: -3px; outline-color: #04101E; } /* its corners are cut, and an outline outside with them */
+
+  /* where the time went: takes the place of Latest, so the character stays in view */
+  .today #ring { cursor: pointer; } .today #ring:hover { filter: brightness(1.25); }
+  .why-time { margin: 8px 0 0; padding: 0; font: 600 13px "Anuphan", sans-serif; color: var(--cyan); background: none; border: 0; cursor: pointer; }
+  .why-time:hover { color: #fff; }
+  .spent-on #latest, html:not(.spent-on) #spent { display: none; }
+  #spent h2 .w { color: inherit; font: inherit; }
+  .spent-close { width: 26px; height: 26px; margin: -4px -4px -4px 0; padding: 0; display: grid; place-items: center; font-size: 15px; color: var(--cyan); background: none; border: 1px solid transparent; cursor: pointer; }
+  .spent-close:hover { border-color: var(--cyan); }
+  .spent-sum { margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: var(--dim); } .spent-sum b { color: #fff; font-weight: 600; }
+  #spent ul { list-style: none; margin: 0; padding: 0; }
+  #spentBody > ul > li { margin-bottom: 11px; font-size: 13px; }
+  #spent .line { display: flex; justify-content: space-between; gap: 10px; }
+  #spent .line b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #fff; }
+  #spent .line span { color: var(--dim); white-space: nowrap; }
+  #spent .share { height: 4px; margin: 4px 0 5px; background: rgba(0, 229, 255, .12); }
+  #spent .share i { display: block; height: 100%; background: var(--cyan); } .past-day #spent .share i { background: var(--violet); }
+  #spent li li .line { padding: 1px 0 1px 12px; font-size: 12.5px; } #spent li li .line b { font-weight: 400; color: #B9D6E4; }
+  .spent-note { margin: 4px 0 0; font-size: 12px; color: var(--dim); }
+
+  /* timeline: a project's name opens a row for each of its jobs; three dots on the row hide it or leave it out */
+  .tl-name { position: relative; }
+  .tl-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; padding: 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+  .tl-open .ic { flex: none; width: 11px; height: 11px; color: var(--cyan); transition: rotate .18s; }
+  .tl-open[aria-expanded="true"] .ic { rotate: 90deg; }
+  .tl-open:hover b { color: var(--cyan); }
+  .tl-open:focus-visible { outline-offset: -2px; } /* the row clips what stands out of it */
+  .tl-dots { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: 26px; height: 18px; padding: 0; display: grid; place-items: center; background: #0A2438; border: 1px solid var(--line); cursor: pointer; opacity: 0; }
+  .tl-dots::before { content: ""; width: 3px; height: 3px; background: var(--cyan); box-shadow: -5px 0 var(--cyan), 5px 0 var(--cyan); }
+  .tl-name:hover .tl-dots, .tl-dots:focus-visible, .tl-dots[aria-expanded="true"] { opacity: 1; }
+  .tl-dots:focus-visible { outline-offset: -2px; }
+  @media (hover: hover) { .tl-name:hover small:has(+ .tl-dots), small:has(+ .tl-dots:focus-visible), small:has(+ .tl-dots[aria-expanded="true"]) { visibility: hidden; } }
+  @media (hover: none) { .tl-dots { position: static; translate: none; opacity: 1; flex: none; width: 24px; } }
+  .tl-name.job { padding-left: 16px; } .tl-name.job b { font-weight: 400; color: #B9D6E4; }
+  .tl-track.job { height: 12px; }
+  .tl-rest { grid-column: 1 / -1; padding-left: 16px; font-size: 12px; color: var(--dim); }
+  .tl-kept { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 12px; color: var(--dim); }
+  .tl-again { padding: 0; margin-left: 6px; font: 600 12px "Anuphan", sans-serif; color: var(--cyan); background: none; border: 0; cursor: pointer; }
+  .tl-again:hover { color: #fff; }
+  .tl-note { color: var(--wait); }
+  .row-menu { position: fixed; z-index: 30; width: 270px; padding: 4px; background: #0A1B2E; border: 1px solid var(--cyan); }
+  .row-menu button { display: block; width: 100%; padding: 8px 10px; text-align: left; font: 600 13.5px "Anuphan", sans-serif; color: #fff; background: none; border: 0; cursor: pointer; }
+  .row-menu button:hover { background: rgba(0, 229, 255, .14); }
+  .row-menu small { display: block; margin-top: 2px; font-weight: 400; font-size: 12px; line-height: 1.45; color: #9FC4D6; }
+  @media (max-width: 600px) { .tl-name:not(.all) small { display: none; } } /* room for the names; the time of each is in "where the time went" */
+
+  @media (prefers-reduced-motion: reduce) { .rings .r1, .rings .r2 { animation: none; } .tl-open .ic { transition: none; } }
   /* short screens (a laptop with the browser bar, a small window): tighter spacing, smaller ring, fewer timeline rows */
   @media (min-width: 901px) and (max-height: 820px) {
     .hud-page { padding: 8px 14px 10px; gap: 10px; grid-template-rows: 46px minmax(0, 1fr) auto; }
@@ -301,14 +364,16 @@
   </main>
 
   <aside class="col right">
-    <section class="panel"><h2 data-en="Today">วันนี้<span class="hint" tabindex="0" data-en-tip="How long AI has worked today, by the clock: jobs running at the same time count once. The ring is full at 8 hours, and the white line outside it counts on from there" data-tip="เวลาที่ AI ทำงานวันนี้ นับตามนาฬิกา งานที่ทำพร้อมกันนับครั้งเดียว วงเต็มเมื่อครบ 8 ชั่วโมง เส้นขาวรอบนอกคือส่วนที่เกิน" data-en-label="About today" aria-label="เกี่ยวกับวันนี้"></span></h2>
-      <div class="today"><svg viewBox="0 0 120 120" id="ring"></svg><div class="stats" id="stats"></div></div>
-      <p class="mood-line" id="mood"></p><p class="read-line" id="readLine" role="status"></p>
+    <section class="panel of-day"><div class="day-nav"><button type="button" class="step" id="dayPrev" disabled></button><h2 id="dayName" aria-live="polite" data-en="Today">วันนี้</h2><button type="button" class="step" id="dayNext" disabled></button><button type="button" class="back" id="dayBack" data-en="Today" hidden>กลับวันนี้</button><span class="hint" tabindex="0" data-en-tip="How long AI has worked today, by the clock: jobs running at the same time count once. The ring is full at 8 hours, and the white line outside it counts on from there" data-tip="วันนี้ AI ทำงานไปกี่ชั่วโมงแล้ว ทำหลายงานพร้อมกันก็นับครั้งเดียว ครบ 8 ชั่วโมงวงจะเต็ม ถ้าเกินจะเห็นเส้นขาวรอบนอก" data-en-label="About today" aria-label="เกี่ยวกับวันนี้"></span></div>
+      <div class="today"><svg viewBox="0 0 120 120" id="ring" role="button" tabindex="0" data-en-label="See where the time went" aria-label="ใช้เวลากับอะไรบ้าง"></svg><div class="stats" id="stats"></div></div>
+      <p class="mood-line" id="mood"></p><p class="past-line" id="pastLine"></p><p class="read-line" id="readLine" role="status"></p>
+      <button type="button" class="why-time" id="whyTime" data-en="See where the time went" hidden>ใช้เวลากับอะไรบ้าง</button>
     </section>
-    <section class="panel grow"><h2 data-en="Latest">ล่าสุด<span class="hint" tabindex="0" data-en-tip="What happened today, newest on top: jobs that started, stopped, finished or needed a reply. Click an open job to see its card" data-tip="เรื่องที่เกิดขึ้นวันนี้ ใหม่อยู่บน: งานที่เริ่ม หยุด เสร็จ หรือรอตอบ กดงานที่ยังเปิดอยู่เพื่อดูการ์ด" data-en-label="About the latest" aria-label="เกี่ยวกับล่าสุด"></span></h2><ul class="feed" id="feed"><li class="none"><p class="empty" data-en="Reading today's logs…">กำลังอ่าน log ของวันนี้</p></li></ul></section>
+    <section class="panel grow of-day" id="latest"><h2 data-en="Latest" id="latestName">ล่าสุด<span class="hint" tabindex="0" data-en-tip="What happened today, newest on top: jobs that started, stopped, finished or needed a reply. Click an open job to see its card" data-tip="วันนี้มีอะไรเกิดขึ้นบ้าง เรื่องใหม่อยู่บนสุด กดงานที่ยังเปิดอยู่เพื่อดูรายละเอียด" data-en-label="About the latest" aria-label="เกี่ยวกับล่าสุด"></span></h2><ul class="feed" id="feed"><li class="none"><p class="empty" data-en="Reading today's logs…">ขอดูแป๊บนึงว่าวันนี้ทำอะไรไปบ้าง</p></li></ul></section>
+    <section class="panel grow of-day" id="spent"><h2><span class="w" data-en="Where the time went">ใช้เวลากับอะไรบ้าง</span><button type="button" class="spent-close" id="spentClose" data-en-label="Close" aria-label="ปิด"></button></h2><div id="spentBody"></div></section>
   </aside>
 
-  <section class="panel time"><h2 data-en="Today's timeline">วันนี้ทำอะไรตอนไหน<span class="tl-tools"><span class="tl-step" id="tlRange" role="group" aria-label="ช่วงเวลาที่แสดง" data-en-label="Time shown"><button type="button" data-h="2" data-en="2 h">2 ชม.</button><button type="button" data-h="6" data-en="6 h">6 ชม.</button><button type="button" data-h="12" data-en="12 h">12 ชม.</button><button type="button" data-h="24" data-en="All day">ทั้งวัน</button></span><span class="hint" tabindex="0" data-en-tip="A bar is a stretch of AI work, and a bright bar is a job that is still open. The top row is all projects together. The white line is now. Click the bar of an open job to see its card" data-tip="แถบคือช่วงที่ AI ทำงาน แถบสว่างคืองานที่ยังเปิดอยู่ แถวบนสุดรวมทุกโปรเจค เส้นขาวคือตอนนี้ กดแถบของงานที่เปิดอยู่เพื่อดูการ์ด" data-en-label="About the timeline" aria-label="เกี่ยวกับไทม์ไลน์"></span></span></h2><div class="tl" id="timeline"></div><button type="button" class="tl-tab" id="tlMore" hidden></button></section>
+  <section class="panel time of-day"><h2 data-en="Today's timeline" id="timeName">ไทม์ไลน์วันนี้<span class="tl-tools"><span class="tl-step" id="tlRange" role="group" aria-label="ช่วงเวลาที่แสดง" data-en-label="Time shown"><button type="button" data-h="2" data-en="2 h">2 ชม.</button><button type="button" data-h="6" data-en="6 h">6 ชม.</button><button type="button" data-h="12" data-en="12 h">12 ชม.</button><button type="button" data-h="24" data-en="All day">ทั้งวัน</button></span><span class="hint" tabindex="0" data-en-tip="A bar is a stretch of AI work, and a bright bar is a job that is still open. The top row is all projects together. The white line is now. Click the bar of an open job to see its card" data-tip="แถบสีคือช่วงที่ AI ทำงาน สีสว่างคืองานที่ยังเปิดอยู่ แถวบนสุดรวมทุกโปรเจค เส้นขาวคือเวลาตอนนี้ กดแถบสว่างเพื่อดูรายละเอียดงาน" data-en-label="About the timeline" aria-label="เกี่ยวกับไทม์ไลน์"></span></span></h2><div class="tl" id="timeline"></div><button type="button" class="tl-tab" id="tlMore" hidden></button></section>
 </div>
 <script src="bodies.js"></script>
 <script src="tiny-pal.js"></script>
@@ -323,7 +388,7 @@
 const $ = id => document.getElementById(id);
 document.querySelectorAll(".hint").forEach(h => h.innerHTML = icon("info"));
 const COLOR = DOT; // one set of state colours, from tiny-pal.js
-const fmt = sec => { const m = Math.round(sec / 60); return m < 1 ? tr("ไม่ถึง 1 นาที", "under 1 min") : m >= 60 ? tr(`${Math.floor(m / 60)} ชม. ${m % 60} นาที`, `${Math.floor(m / 60)} h ${m % 60} min`) : `${m} ${tr("นาที", "min")}`; };
+const fmt = sec => { const m = Math.round(sec / 60); return m < 1 ? tr("ไม่ถึง 1 นาที", "under 1 min") : m >= 60 ? tr(`${Math.floor(m / 60)} ชม.${m % 60 ? ` ${m % 60} นาที` : ""}`, `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`) : `${m} ${tr("นาที", "min")}`; };
 
 // how long a job has been waiting or resting, one unit: "19 นาที", "2 ชม.", "3 วัน"; nothing under a minute
 const since = sec => sec < 60 ? "" : sec < 3600 ? `${Math.floor(sec / 60)} ${tr("นาที", "min")}` : sec < 86400 ? `${Math.floor(sec / 3600)} ${tr("ชม.", "h")}` : `${Math.floor(sec / 86400)} ${tr("วัน", "d")}`;
@@ -338,9 +403,11 @@ tickClock(); setInterval(tickClock, 10000);
 
 // Latest: only what happened (started, stopped, finished, needs a reply); what each job is doing now is in Open jobs
 const feed = [], states = new Map();
+let viewing = "", pastDay = null; // the day in view: "" is today, else its date; what the server said about it, null until it answers
+const dayInView = () => viewing ? pastDay : lastDay;
 let lastDay = null; // the latest answer from /api/today; until the first one, the panels say it is still being read instead of showing an empty day
 const COMES_LATER = tr("จะขึ้นเมื่ออ่านเสร็จ", "Shows up when the logs are read");
-const STATS = [tr("งาน", "jobs"), tr("ครั้งที่ใช้<i>เครื่องมือ</i>", "tool calls"), tr("โปรเจค", "projects")];
+const STATS = [tr("งาน", "jobs"), tr("ขั้นตอน", "steps"), tr("โปรเจค", "projects")];
 function drawWaiting() {
   document.documentElement.classList.add("now-reading");
   $("stats").innerHTML = STATS.map(w => `<div><b>–</b><span>${w}</span></div>`).join("");
@@ -353,17 +420,18 @@ function drawWaiting() {
 }
 // how far the reading is: { read, of } files, { failed: true }, or null while there is nothing to say yet
 function drawReading(r) {
-  if (lastDay) return;
+  if (viewing ? pastDay && !pastDay.failed : lastDay) return;
   const share = r?.of ? Math.min(1, r.read / r.of) : 0, C = 2 * Math.PI * 48;
   document.documentElement.classList.toggle("reading-on", !!r && !r.failed);
   $("ring").innerHTML = `<circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="3" opacity=".18"/>`
     + (share ? `<circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="3" stroke-dasharray="${C * share} ${C}" transform="rotate(-90 60 60)"/>` : "")
     + (r?.of ? `<text x="60" y="60" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="${r.of > 99 ? 17 : 22}" fill="#fff">${Math.min(r.read, r.of)}/${r.of}</text>
       <text x="60" y="80" text-anchor="middle" font-family="Anuphan" font-size="15" fill="#7FA8BF">${tr("ไฟล์", "files")}</text>` : `<text x="60" y="67" text-anchor="middle" font-size="22" fill="#7FA8BF">–</text>`);
-  const line = r?.failed ? tr("ยังอ่าน log ของวันนี้ไม่ได้ เดี๋ยวลองใหม่ให้เอง", "Can't read today's logs yet. It tries again by itself") : r && window.tinyPalLive?._busy?.key !== "logs" ? tr("กำลังอ่าน log ของวันนี้", "Reading today's logs") : ""; // the character says it, unless a job needs a person
+  const line = viewing ? (r?.failed ? tr("ยังดูของวันนั้นไม่ได้ เดี๋ยวลองใหม่ให้เอง", "Can't read that day yet. It tries again by itself") : tr("ขอดูแป๊บนึงว่าวันนั้นทำอะไรไปบ้าง", "Reading that day's logs"))
+    : r?.failed ? tr("ยังอ่าน log ของวันนี้ไม่ได้ เดี๋ยวลองใหม่ให้เอง", "Can't read today's logs yet. It tries again by itself") : r && window.tinyPalLive?._busy?.key !== "logs" ? tr("ขอดูแป๊บนึงว่าวันนี้ทำอะไรไปบ้าง", "Reading today's logs") : ""; // the character says it, unless a job needs a person
   if ($("readLine").textContent !== line) $("readLine").textContent = line;
 }
-addEventListener("tinypal:reading", e => drawReading(e.detail));
+addEventListener("tinypal:reading", e => { if (!viewing) drawReading(e.detail); });
 drawWaiting();
 let history = []; // from /api/today: when each job started and stopped today
 let drawn = null; // lines already on the page, so only a new one slides in
@@ -382,14 +450,24 @@ function logChanges(list) {
   drawFeed();
 }
 function drawFeed() {
+  if (viewing) return drawPastFeed();
   const today = new Date().toDateString(), live = feed.filter(f => f.day === today);
   // a job that finished or asked something also goes quiet: one line for both
   const past = history.filter(h => !h.stop || !live.some(f => f.key === h.key && Math.abs(minOf(f.t) - minOf(h.t)) <= 6));
   const rows = [...live, ...past].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 30);
   const id = f => `${f.key}|${f.t}|${f.word}`;
   const html = rows.map(f => `<li class="${f.cls}${drawn && !drawn.has(id(f)) ? " new" : ""}"${liveDetail.has(f.key) ? ` data-key="${esc(f.key)}"` : ""}><time>${f.t}</time>${f.mk}<b title="${esc(f.who)}">${esc(f.who)}</b><small>${f.word}</small></li>`).join("")
-    || `<li class="none"><p class="empty">${lastDay ? tr("วันนี้ยังไม่มีอะไรเกิดขึ้น", "Nothing has happened yet today") : COMES_LATER}</p></li>`;
+    || `<li class="none"><p class="empty">${lastDay ? tr("วันนี้ยังไม่มีอะไรเลย", "Nothing has happened yet today") : COMES_LATER}</p></li>`;
   if (rows.length) drawn = new Set(rows.map(id));
+  if (html !== drawFeed.last) { $("feed").innerHTML = drawFeed.last = html; lookLists(); }
+}
+// a past day has two lines for each job, when it began and when it last finished: every round would be long and say the same
+function drawPastFeed() {
+  const rows = (pastDay?.sessions || []).flatMap(s => [
+    { t: s.from, o: 0, mk: icon("start"), word: s.carried ? tr("ทำต่อ", "Continued") : tr("เริ่ม", "Started"), cls: "start", who: s.name },
+    ...s.ends.slice(-1).map(t => ({ t, o: 1, mk: mark("done"), word: tr("เสร็จ", "Done"), cls: "done", who: s.name }))]).sort((a, b) => b.t.localeCompare(a.t) || b.o - a.o);
+  const html = rows.map(f => `<li class="${f.cls}"><time>${f.t}</time>${f.mk}<b title="${esc(f.who)}">${esc(f.who)}</b><small>${f.word}</small></li>`).join("")
+    || `<li class="none"><p class="empty">${pastDay?.sessions ? tr("วันนั้นไม่มีอะไรเลย", "Nothing happened that day") : COMES_LATER}</p></li>`;
   if (html !== drawFeed.last) { $("feed").innerHTML = drawFeed.last = html; lookLists(); }
 }
 
@@ -399,7 +477,7 @@ window.onLive = (_people, detail) => {
   const openSig = list.filter(p => p.st !== "sleeping").map(p => p.key).sort().join();
   if (openSig !== lastOpen) { lastOpen = openSig; drawTimeline(); } // which bars are lit follows the live jobs, not the 30 s day poll
   const count = st => list.filter(p => seenAs(p) === st).length;
-  $("status").innerHTML = [["working", SAY.working], ["waiting", tr("รอคน", "Waiting")], ...(count("trouble") ? [["trouble", SAY.trouble]] : []), ["done", SAY.done], ["sleeping", SAY.sleeping]].map(([st, label]) =>
+  $("status").innerHTML = [["working", SAY.working], ["waiting", tr("รอคุณ", "Waiting")], ...(count("trouble") ? [["trouble", SAY.trouble]] : []), ["done", SAY.done], ["sleeping", SAY.sleeping]].map(([st, label]) =>
     `<span class="st" aria-label="${label} ${tr(`${count(st)} งาน`, nOf(count(st), "job"))}"><b>${mark(st)}${count(st)}</b><small>${label}</small></span>`).join("");
   $("jobsN").textContent = tr(`${list.length} งาน`, nOf(list.length, "job"));
   const up = p => p.pin || seenAs(p) !== "sleeping"; // a pinned job stays on top while it rests
@@ -410,7 +488,7 @@ window.onLive = (_people, detail) => {
       <small>${p.subs ? `<span class="sub" data-tip="${tr(`ตัวช่วย ${p.subs} ตัว`, nOf(p.subs, "helper"))}">${icon("agent")}${p.subs}</span>` : ""}${p.full ? `<span class="sub" data-tip="${tr("ความจำใช้ไป", "Context used:")} ${p.atp}%">${p.atp}%</span>` : ""}${p.st === "waiting" ? `<span class="ask-t">${sayOf(p)}</span>` : ""}</small>
       ${p.st === "waiting" ? "" : `<span class="task">${p.task ? taskHTML(p.task) : "-"}</span>`}${why ? `<span class="task why" title="${esc(p.trouble)}">${esc(p.trouble)}</span>` : ""}</li>`; };
   const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${pinMark(p)}${esc(p.name)}</b><small class="ago">${since(p.age)}</small></li>`;
-  $("jobs").innerHTML = !list.length ? `<p class="empty">${tr("ไม่มีงานเปิดอยู่ เปิด Claude Code แล้วงานจะขึ้นที่นี่", "No open jobs. Start Claude Code and your jobs show up here")}</p>`
+  $("jobs").innerHTML = !list.length ? `<p class="empty">${tr("ตอนนี้ยังไม่มีงาน เปิด Claude Code แล้วงานจะโผล่มาตรงนี้", "No open jobs. Start Claude Code and your jobs show up here")}</p>`
     : busy.map(p => seenAs(p) === "sleeping" ? restRow(p) : row(p)).join("") + (rest.length ? `<li class="rest-head">${SAY.sleeping} ${rest.length}</li>` + rest.map(restRow).join("") : "") + '<li class="more"><button type="button"></button></li>';
   lookLists();
   fitCalm();
@@ -421,9 +499,9 @@ window.onLive = (_people, detail) => {
   $("alert").classList.toggle("other", config.length > 0);
   $("alertN").textContent = n ? tr(`${n} เรื่อง`, nOf(n, "thing")) : tr("ไม่มี", "None");
   // a conflict: two or more open jobs edited the same file lately; the button opens the one that edited it last
-  const clashRow = c => `<div class="ask job"><span title="${esc(c.path)}">${tr(`แก้ ${esc(c.file)} ชนกัน`, `Clash on ${esc(c.file)}`)}<small>${esc(c.names.join(tr(" กับ ", " and ")))}</small></span><button type="button" data-key="${esc(c.keys[0])}">${tr("ไปดู", "View")}</button></div>`;
+  const clashRow = c => `<div class="ask job"><span title="${esc(c.path)}">${tr(`แก้ไฟล์เดียวกัน ${esc(c.file)}`, `Same file: ${esc(c.file)}`)}<small>${esc(c.names.join(tr(" กับ ", " and ")))}</small></span><button type="button" data-key="${esc(c.keys[0])}">${tr("ไปดู", "View")}</button></div>`;
   const stuckRow = p => `<div class="ask job"><span title="${esc(p.name)}">${esc(p.name)}<small>${esc(p.trouble)}</small></span><button type="button" data-key="${esc(p.key)}">${tr("ไปดู", "View")}</button></div>`;
-  const fullRow = p => `<div class="ask job"><span title="${esc(p.name)}">${esc(p.name)}<small>${tr(`ความจำใกล้เต็ม ใช้ไป ${p.atp}% สั่ง /compact ได้`, `Context ${p.atp}% used. Run /compact`)}</small></span><button type="button" data-key="${esc(p.key)}">${tr("ไปดู", "View")}</button></div>`;
+  const fullRow = p => `<div class="ask job"><span title="${esc(p.name)}">${esc(p.name)}<small>${tr(`ความจำเต็ม ${p.atp}% แล้ว พิมพ์ /compact นะ`, `Context ${p.atp}% used. Run /compact`)}</small></span><button type="button" data-key="${esc(p.key)}">${tr("ไปดู", "View")}</button></div>`;
   // a setting in config.json the server could not use: nothing to open, so no button, and the text wraps
   const configRow = (c, i, all) => `<div class="ask cfg"><span>${c.kind === "unreadable" ? tr("อ่าน config.json ไม่ได้", "Can't read config.json") : `config.json: ${esc(c.key)}`}<small>${
     c.kind === "unreadable" ? tr(`${c.line ? `ดูแถวบรรทัด ${c.line} ` : ""}มักเป็นเครื่องหมาย , หรือ " ที่ขาดหรือเกิน ตอนนี้ใช้ค่าตั้งต้น และหยุดเช็กรุ่นใหม่ไว้ก่อน`, `${c.line ? `Look near line ${c.line}. ` : ""}It is often a missing or extra , or ". The defaults are used for now, and the check for new versions is paused`)
@@ -487,18 +565,7 @@ document.querySelectorAll(".col > .grow").forEach(box => { box.addEventListener(
 function drawToday(d) {
   if (!d) return;
   lastDay = d;
-  document.documentElement.classList.remove("now-reading", "reading-on");
-  const hours = (d.wall ?? d.active) / 3600, frac = Math.min(1, hours / 8), over = Math.min(1, Math.max(0, hours - 8) / 8);
-  const C = 2 * Math.PI * 48, O = 2 * Math.PI * 56;
-  $("ring").innerHTML = `
-    <circle cx="60" cy="60" r="56" fill="none" stroke="#00E5FF" stroke-width="1" stroke-dasharray="1 4" opacity=".6"/>
-    <circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="8" opacity=".12"/>
-    <circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="8" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 60 60)" style="filter:drop-shadow(0 0 4px #00E5FF)"/>
-    ${over ? `<circle cx="60" cy="60" r="56" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="${O * over} ${O}" transform="rotate(-90 60 60)" style="filter:drop-shadow(0 0 3px #fff)"/>` : ""}
-    <text x="60" y="59" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="24" fill="#fff">${hours.toFixed(1)}</text>
-    <text x="60" y="79" text-anchor="middle" font-family="Anuphan" font-size="16" fill="#7FA8BF">${tr("ชั่วโมง", "hours")}</text>`;
-  const stat = (label, n) => `<div><b>${n}</b><span>${label}</span></div>`;
-  $("stats").innerHTML = stat(tr("งาน", d.sessions.length === 1 ? "job" : "jobs"), d.sessions.length) + stat(tr("ครั้งที่ใช้<i>เครื่องมือ</i>", "tool calls"), d.tools) + stat(tr("โปรเจค", d.places.length === 1 ? "project" : "projects"), d.places.length);
+  $("dayPrev").disabled = viewing ? !!pastDay?.oldest : false; // past days wait for today's numbers: the server reads one day at a time
   $("start").textContent = d.carried ? tr("ทำต่อจากเมื่อคืน", "Continued from last night") : d.first ? tr(`เริ่มงาน ${d.first}`, `Started ${d.first}`) : tr("ยังไม่เริ่มงานวันนี้", "Not started yet today");
   // history lines for the log: start and stop of each job today, newest first (a job still running has no stop)
   const mins = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
@@ -510,12 +577,31 @@ function drawToday(d) {
     if (nowM - mins(s.to) > 5 && s.to !== s.from) ev.push({ t: s.to, key: s.key, stop: true, mk: icon("stop"), word: tr("หยุด", "Stopped"), cls: "stop", who: s.name });
   });
   history = ev.sort((a, b) => b.t.localeCompare(a.t)).slice(0, 20);
+  if (!viewing) drawDay(d);
+}
+// the panels of the day in view
+function drawDay(d) {
+  document.documentElement.classList.remove("now-reading", "reading-on");
+  const hours = (d.wall ?? d.active) / 3600, frac = Math.min(1, hours / 8), over = Math.min(1, Math.max(0, hours - 8) / 8);
+  const C = 2 * Math.PI * 48, O = 2 * Math.PI * 56;
+  $("ring").innerHTML = `
+    <circle cx="60" cy="60" r="56" fill="none" stroke="#00E5FF" stroke-width="1" stroke-dasharray="1 4" opacity=".6"/>
+    <circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="8" opacity=".12"/>
+    <circle cx="60" cy="60" r="48" fill="none" stroke="#00E5FF" stroke-width="8" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 60 60)" style="filter:drop-shadow(0 0 4px #00E5FF)"/>
+    ${over ? `<circle cx="60" cy="60" r="56" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="${O * over} ${O}" transform="rotate(-90 60 60)" style="filter:drop-shadow(0 0 3px #fff)"/>` : ""}
+    <text x="60" y="59" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="24" fill="#fff">${hours.toFixed(1)}</text>
+    <text x="60" y="79" text-anchor="middle" font-family="Anuphan" font-size="16" fill="#7FA8BF">${tr("ชั่วโมง", "hours")}</text>`;
+  const stat = (label, n) => `<div><b>${n}</b><span>${label}</span></div>`;
+  $("stats").innerHTML = stat(tr("งาน", d.sessions.length === 1 ? "job" : "jobs"), d.sessions.length) + stat(tr("ขั้นตอน", d.tools === 1 ? "step" : "steps"), d.tools) + stat(tr("โปรเจค", d.places.length === 1 ? "project" : "projects"), d.places.length);
   drawFeed();
 
   // timeline: a row for all work together, then one row per project (most time first), jobs as bars across 24 hours
   drawTimeline();
+  drawSpent();
 }
 let tlAll = false, lastOpen = "";
+let tlOpened = "", rowMenu = null, tlNote = 0; // the project with its jobs listed · the open menu of a row · until when "couldn't save" shows
+const JOB_ROWS = 6; // jobs listed under a project; the rest are a number
 let tlRange = 24; // hours shown: the last 2, 6 or 12, or the whole day
 function readTimeline() { // both are shared by every browser (bodies.js)
   try {
@@ -530,13 +616,14 @@ addEventListener("storage", e => { if (/^tinyPal\.(timeline|calm)/.test(e.key ||
 // minutes between the times below, closest first; the first that has room is used
 const TICK_STEPS = { 2: [15, 30, 60], 6: [30, 60, 120], 12: [60, 120, 180, 360], 24: [180, 360, 720] };
 function drawTimeline() {
-  const d = lastDay;
-  if (!d) return;
+  const d = dayInView(), past = !!viewing;
+  if (!d?.sessions) return;
   const mins = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
   const nowM = mins(new Date().toTimeString().slice(0, 5));
-  const open = new Set([...liveDetail.values()].filter(p => p.st !== "sleeping").map(p => p.key));
+  const isLive = key => !past && liveDetail.has(key); // a past day opens no cards
+  const open = new Set(past ? [] : [...liveDetail.values()].filter(p => p.st !== "sleeping").map(p => p.key));
   // the stretch shown ends now; early in the day it starts at midnight instead
-  const start = tlRange === 24 ? 0 : Math.max(0, nowM - tlRange * 60), end = start + tlRange * 60;
+  const range = past ? 24 : tlRange, start = range === 24 ? 0 : Math.max(0, nowM - range * 60), end = start + range * 60;
   const pct = m => (m - start) / (end - start) * 100, nowPct = pct(nowM);
   const inView = (a, b) => mins(b) >= start && mins(a) <= end;
   const bar = (a, b, extra = "") => {
@@ -544,11 +631,11 @@ function drawTimeline() {
     const from = pct(Math.max(start, mins(a))), to = pct(Math.min(end, mins(b)));
     return `<i ${extra} style="left:${from}%;width:${Math.max(.2, to - from)}%"></i>`;
   };
-  const nowLine = `<span class="now" style="left:${nowPct}%"></span>`;
+  const nowLine = past ? "" : `<span class="now" style="left:${nowPct}%"></span>`;
   const spansOf = s => s.spans || [[s.from, s.to]];
   // projects with work in the stretch shown come first, then most time today
   const seen = new Set(d.sessions.filter(s => spansOf(s).some(([a, b]) => inView(a, b))).map(s => s.place));
-  const places = [...d.places].sort((a, b) => seen.has(b.place) - seen.has(a.place) || b.active - a.active);
+  const places = d.places.filter(p => !p.hidden).sort((a, b) => seen.has(b.place) - seen.has(a.place) || b.active - a.active);
   const few = innerHeight <= 820 && innerWidth > 900 ? 3 : 5;
   const limit = places.length === few + 1 ? few + 1 : few; // a button for one more row is not worth a click
   const shown = tlAll ? places : places.slice(0, limit);
@@ -559,22 +646,36 @@ function drawTimeline() {
   const hm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const allRow = merged.length ? `<span class="tl-name all"><b>${tr("รวม", "All")}</b><small>${fmt(d.wall ?? d.active)}</small></span><div class="tl-track all">${merged.map(([a, b]) => bar(hm(a), hm(b), `title="${hm(a)}–${hm(b)}"`)).join("")}${nowLine}</div>` : "";
   const rows = shown.map(p => {
-    const jobs = d.sessions.filter(s => s.place === p.place);
-    const bars = jobs.flatMap(s => spansOf(s).map(([a, b]) =>
-      bar(a, b, `class="${open.has(s.key) ? "on" : ""}" ${liveDetail.has(s.key) ? `data-key="${esc(s.key)}"` : ""} title="${esc(s.name)} ${a}–${b}"`))).join("");
-    return `<span class="tl-name"><b title="${esc(p.place)}">${esc(p.place)}</b><small>${fmt(p.active)}</small></span><div class="tl-track">${bars}${nowLine}</div>`;
+    const jobs = d.sessions.filter(s => s.place === p.place), unfolded = p.place === tlOpened, more = jobs.length - JOB_ROWS;
+    const barsOf = list => list.flatMap(s => spansOf(s).map(([a, b]) =>
+      bar(a, b, `class="${open.has(s.key) ? "on" : ""}" ${isLive(s.key) ? `data-key="${esc(s.key)}"` : ""} title="${esc(s.name)} ${a}–${b}"`))).join("");
+    return `<span class="tl-name"><button type="button" class="tl-open" data-place="${esc(p.place)}" aria-expanded="${unfolded}">${icon("next")}<b title="${esc(p.place)}">${esc(p.place)}</b></button><small>${fmt(p.active)}</small><button type="button" class="tl-dots" data-menu="${esc(p.place)}" aria-haspopup="menu" aria-expanded="${rowMenu?.dataset.place === p.place}" aria-label="${tr("ตัวเลือกของแถว", "Options for")} ${esc(p.place)}"></button></span><div class="tl-track">${barsOf(jobs)}${nowLine}</div>`
+      + (unfolded ? jobs.slice(0, JOB_ROWS).map(s => `<span class="tl-name job"><b title="${esc(s.name)}">${esc(s.name)}</b><small>${fmt(s.active)}</small></span><div class="tl-track job">${barsOf([s])}${nowLine}</div>`).join("")
+        + (more > 0 ? `<span class="tl-rest">${tr(`อีก ${more} งาน`, nOf(more, "more job"))}</span>` : "") : "");
   }).join("");
   // tools' own sessions (claude-mem observer and the like): one quiet line, not counted above
   const bgName = { headless: tr("สคริปต์", "scripts"), temp: tr("โฟลเดอร์ชั่วคราว", "temporary folders") };
   const bg = (d.background || []).map(b => `${esc(bgName[b.background] || b.background)} ${tr(`${b.sessions} งาน`, nOf(b.sessions, "job"))} ${fmt(b.active)}`).join(" · ");
-  const bgRow = bg ? `<span class="tl-name" style="grid-column: 1 / -1"><small title="${tr("งานที่เครื่องมือรันเอง ไม่ได้นับรวมด้านบน", "Jobs that tools run by themselves, not counted above")}">${tr("เบื้องหลัง", "Background")}: ${bg}</small></span>` : "";
-  const axis = `<span></span><div class="tl-axis"><span class="now-t">${hm(nowM)}</span></div>`;
-  $("timeline").style.setProperty("--tl-hours", tlRange);
+  const bgRow = bg ? `<span class="tl-name" style="grid-column: 1 / -1"><small title="${tr("งานที่โปรแกรมรันเอง ไม่ได้รวมในเวลาข้างบน", "Jobs that tools run by themselves, not counted above")}">${tr("เบื้องหลัง", "Background")}: ${bg}</small></span>` : "";
+  // what a person put away stays in reach: one line with a button for each
+  const again = (word, p, act, label) => `<span>${word}: ${esc(p.place)}${act === "count" ? ` ${fmt(p.active)}` : ""}<button type="button" class="tl-again" data-do="${act}" data-place="${esc(p.place)}">${label}</button></span>`;
+  const note = Date.now() < tlNote ? `<span class="tl-note" role="status">${tr("ยังบันทึกไม่ได้ ลองเช็กไฟล์ config.json ดูนะ", "Couldn't save that. Please check config.json")}</span>` : "";
+  const kept = d.places.filter(p => p.hidden).map(p => again(tr("ซ่อนอยู่", "Hidden"), p, "show", tr("เอากลับมา", "Bring it back"))).join("")
+    + (d.not_counted || []).map(p => again(tr("ไม่ได้นับ", "Not counted"), p, "count", tr("กลับมานับ", "Count it again"))).join("") + note;
+  const keptRow = kept ? `<div class="tl-kept">${kept}</div>` : "";
+  const axis = past ? '<span></span><div class="tl-axis"></div>' : `<span></span><div class="tl-axis"><span class="now-t">${hm(nowM)}</span></div>`;
+  const focus = document.activeElement?.closest?.("#timeline button"); // the rows are drawn again: a button in use keeps the focus
+  $("timeline").style.setProperty("--tl-hours", range);
   $("timeline").style.setProperty("--tl-off", `${pct(Math.ceil(start / 60) * 60)}%`); // the lines stand on whole hours
-  $("timeline").innerHTML = rows ? allRow + rows + bgRow + axis : `<p class="empty">${tr("วันนี้ยังไม่มีงาน", "No jobs yet today")}</p>`;
+  $("timeline").innerHTML = allRow ? allRow + rows + bgRow + keptRow + axis : `<p class="empty">${past ? tr("วันนั้นไม่มีงาน", "No jobs that day") : tr("วันนี้ยังไม่มีงาน", "No jobs yet today")}</p>${keptRow}`;
+  if (focus) [...$("timeline").querySelectorAll(`.${focus.classList[0]}`)].find(b => b.dataset.place === focus.dataset.place && b.dataset.menu === focus.dataset.menu)?.focus({ preventScroll: true });
   $("tlRange").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.h === tlRange)));
   // the times stay inside the track, and one that would touch the time now is left out (measured, so any width works)
   const ax = $("timeline").querySelector(".tl-axis"), nowT = ax?.querySelector(".now-t");
+  if (past && ax) {
+    const w = ax.clientWidth;
+    ax.innerHTML = Array.from({ length: 9 }, (_, i) => i * 3).filter(h => w > 420 || h % 6 === 0).map(h => `<span style="left:${Math.min(w - 16, Math.max(16, w * h / 24))}px">${String(h).padStart(2, "0")}:00</span>`).join("");
+  }
   if (nowT) {
     const w = ax.clientWidth, half = nowT.offsetWidth / 2, at = m => Math.min(w - half, Math.max(half, w * pct(m) / 100)), nowX = at(nowM);
     nowT.style.left = `${nowX}px`;
@@ -601,6 +702,124 @@ function slideTimeline(from) {
   const slide = box.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 380, easing: "cubic-bezier(.3, 0, .2, 1)" });
   slide.onfinish = () => box.classList.remove("sliding");
 }
+// ---- a row's menu: hide it, or leave the project out. Kept by the server, so it holds in every browser ----
+async function markRow(place, act) {
+  const date = viewing;
+  try {
+    const r = await fetch("/mark", { method: "POST", headers: { "Content-Type": "application/json", "X-Tiny-Pal": "1" }, body: JSON.stringify({ place, do: act, date }) });
+    if (!(await r.json()).ok) throw new Error("not saved");
+    const now = await fetch("/api/today", { cache: "no-store" });
+    if (now.ok) drawToday(today = await now.json());
+    if (date && date === viewing) await loadPast();
+    window.tinyPalPoll?.(); // the lights around the character
+  } catch {
+    tlNote = Date.now() + 8000; drawTimeline(); setTimeout(drawTimeline, 8100);
+  }
+}
+function closeRowMenu() { rowMenu?.remove(); rowMenu = null; document.querySelectorAll(".tl-dots").forEach(b => b.setAttribute("aria-expanded", "false")); }
+function openRowMenu(dots) {
+  const place = dots.dataset.menu, was = rowMenu?.dataset.place, r = dots.getBoundingClientRect();
+  closeRowMenu();
+  if (was === place) return;
+  rowMenu = document.createElement("div"); rowMenu.className = "row-menu"; rowMenu.dataset.place = place; rowMenu.setAttribute("role", "menu");
+  rowMenu.innerHTML = `<button type="button" role="menuitem" data-do="hide">${tr("ซ่อนแถวนี้", "Hide this row")}<small>${tr("แค่ไม่โชว์ตรงนี้ ยังนับเวลาและเตือนตามปกติ", "Just out of sight. It still counts and still alerts you")}</small></button>
+    <button type="button" role="menuitem" data-do="skip">${tr("ไม่นับโปรเจคนี้", "Don't count this project")}<small>${tr("ไม่รวมเวลา ไม่เตือน และไม่มีลูกแสง", "I won't count its time or alert you, and it has no light")}</small></button>`;
+  document.body.append(rowMenu); dots.setAttribute("aria-expanded", "true");
+  rowMenu.style.left = `${Math.max(8, Math.min(innerWidth - 286, r.right + 6))}px`;
+  rowMenu.style.top = `${Math.max(8, Math.min(innerHeight - rowMenu.offsetHeight - 8, r.top - rowMenu.offsetHeight / 2))}px`;
+  const items = [...rowMenu.querySelectorAll("button")];
+  items[0].focus();
+  rowMenu.onclick = e => { const b = e.target.closest("[data-do]"); if (b) { closeRowMenu(); markRow(place, b.dataset.do); } };
+  rowMenu.onkeydown = e => {
+    if (e.key === "Escape") { closeRowMenu(); [...document.querySelectorAll(".tl-dots")].find(b => b.dataset.menu === place)?.focus(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(items.indexOf(document.activeElement) + 1) % items.length].focus(); }
+  };
+}
+addEventListener("pointerdown", e => { if (rowMenu && !rowMenu.contains(e.target) && !e.target.closest(".tl-dots")) closeRowMenu(); });
+addEventListener("scroll", closeRowMenu, { passive: true });
+$("timeline").addEventListener("click", e => {
+  const go = e.target.closest(".tl-open"), dots = e.target.closest(".tl-dots"), again = e.target.closest(".tl-again");
+  if (go) { tlOpened = tlOpened === go.dataset.place ? "" : go.dataset.place; const from = $("timeline").offsetHeight; drawTimeline(); slideTimeline(from); }
+  if (dots) openRowMenu(dots);
+  if (again) markRow(again.dataset.place, again.dataset.do);
+});
+
+// ---- where the time went: the ring or the line under it opens the list in place of Latest ----
+$("spentClose").innerHTML = icon("close");
+function openSpent(on) {
+  document.documentElement.classList.toggle("spent-on", on);
+  drawSpent();
+  (on ? $("spentClose") : $("whyTime")).focus({ preventScroll: true });
+}
+function drawSpent() {
+  const d = dayInView(), on = document.documentElement.classList.contains("spent-on");
+  $("whyTime").hidden = on || !d?.sessions?.length; // while it is open, only the cross closes it
+  if (!on) return;
+  const most = Math.max(1, ...(d?.places || []).map(p => p.active));
+  const html = d?.sessions?.length ? `
+    <p class="spent-sum">${tr("AI ทำงาน", "AI worked")} <b>${fmt(d.wall)}</b><br>${tr(`คุณพิมพ์คุยไป <b>${d.typed}</b> ข้อความ`, `You wrote <b>${d.typed}</b> message${d.typed === 1 ? "" : "s"}`)}</p>
+    <ul>${d.places.map(p => `<li><div class="line"><b title="${esc(p.place)}">${esc(p.place)}</b><span>${fmt(p.active)}</span></div><div class="share"><i style="width:${p.active / most * 100}%"></i></div>
+      <ul>${d.sessions.filter(s => s.place === p.place).map(s => `<li><div class="line"><b title="${esc(s.name)}">${esc(s.name)}</b><span>${fmt(s.active)}</span></div></li>`).join("")}</ul></li>`).join("")}</ul>
+    <p class="spent-note">${tr("บางงานทำพร้อมกัน บวกรวมแล้วเลยอาจเกินเวลาข้างบนได้นะ", "Jobs that ran at the same time count separately, so they can add up to more than the time above")}</p>`
+    : `<p class="empty">${!d?.sessions ? COMES_LATER : viewing ? tr("วันนั้นไม่มีงาน", "No jobs that day") : tr("วันนี้ยังไม่มีงาน", "No jobs yet today")}</p>`;
+  if (html !== drawSpent.last) { $("spentBody").innerHTML = drawSpent.last = html; lookLists(); }
+}
+const toggleSpent = () => openSpent(!document.documentElement.classList.contains("spent-on"));
+$("whyTime").onclick = $("ring").onclick = toggleSpent;
+$("ring").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleSpent(); } };
+$("spentClose").onclick = () => openSpent(false);
+$("spent").addEventListener("keydown", e => { if (e.key === "Escape") openSpent(false); });
+
+// ---- another day: the panels of the day change; the character, what needs you and the open jobs stay with now ----
+$("dayPrev").innerHTML = icon("prev"); $("dayNext").innerHTML = icon("next");
+$("dayPrev").setAttribute("aria-label", tr("วันก่อนหน้า", "Previous day")); $("dayNext").setAttribute("aria-label", tr("วันถัดไป", "Next day"));
+const dateId = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayFrom = (id, n) => { const d = id ? new Date(`${id}T12:00`) : new Date(); d.setDate(d.getDate() + n); return dateId(d); };
+const wordOf = id => [...$(id).childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim()); // the words of a title, not the sign after them
+const plainNames = { latestName: wordOf("latestName").nodeValue, timeName: wordOf("timeName").nodeValue, dayName: wordOf("dayName").nodeValue };
+let pastT;
+function showDay(id) {
+  if (id >= dateId(new Date())) id = "";
+  if (!lastDay) return;
+  closeRowMenu();
+  viewing = id; pastDay = null; drawFeed.last = drawSpent.last = null;
+  document.documentElement.classList.toggle("past-day", !!id);
+  const d = new Date(`${id}T12:00`), name = id && `${d.toLocaleDateString(LOCALE, { weekday: "short" })} ${d.toLocaleDateString(LOCALE, { day: "numeric", month: "short", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "2-digit" }) })}`;
+  $("dayName").textContent = name || plainNames.dayName;
+  wordOf("latestName").nodeValue = name ? tr(`${name} มีอะไรบ้าง`, `What happened ${name}`) : plainNames.latestName;
+  wordOf("timeName").nodeValue = name ? tr(`ไทม์ไลน์ ${name}`, `Timeline ${name}`) : plainNames.timeName;
+  $("dayBack").hidden = $("dayNext").disabled = !id;
+  $("dayPrev").disabled = false;
+  $("pastLine").textContent = $("readLine").textContent = "";
+  clearTimeout(pastT);
+  if (!id) return drawDay(lastDay);
+  loadPast();
+}
+async function loadPast(again = false) {
+  const id = viewing;
+  // a day that is kept answers at once; one read from the logs takes a second or more, and then the panels say so
+  const slow = pastDay || again === true ? 0 : setTimeout(() => { if (id === viewing) { drawWaiting(); drawReading({}); drawFeed(); drawSpent(); $("tlMore").hidden = true; } }, 150);
+  let d = { failed: true };
+  try {
+    const r = await fetch(`/api/day?date=${id}`, { cache: "no-store" });
+    if (r.ok) d = await r.json();
+  } catch {}
+  clearTimeout(slow);
+  if (id !== viewing) return; // on to another day meanwhile
+  if (d.failed) {
+    if (!pastDay) { drawWaiting(); drawReading(d); drawFeed(); drawSpent(); $("tlMore").hidden = true; }
+    pastT = setTimeout(() => loadPast(true), 5000);
+    return;
+  }
+  pastDay = d;
+  $("dayPrev").disabled = d.oldest;
+  $("readLine").textContent = "";
+  $("pastLine").textContent = d.first ? tr(`ทำตั้งแต่ ${d.first} ถึง ${d.last}`, `Started ${d.first}, last job stopped ${d.last}`) : "";
+  drawDay(d);
+}
+$("dayPrev").onclick = () => showDay(dayFrom(viewing, -1));
+$("dayNext").onclick = () => showDay(dayFrom(viewing, 1));
+$("dayBack").onclick = () => { showDay(""); $("dayPrev").focus({ preventScroll: true }); };
 // a bar of a job that is still open opens the same card as its orb
 $("timeline").addEventListener("click", e => {
   const i = e.target.closest("i[data-key]");
@@ -608,7 +827,7 @@ $("timeline").addEventListener("click", e => {
 });
 addEventListener("tinypal:today", e => { if (!lastDay) drawToday(e.detail); });
 drawToday(today); setInterval(() => drawToday(today), 30000);
-let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => drawToday(today), 300); fitCalm(); }); // timeline rows follow the window height
+let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { drawToday(today); if (viewing) drawTimeline(); }, 300); fitCalm(); closeRowMenu(); }); // timeline rows follow the window height
 
 // the panels around the character, shown or put away; the same in every browser (bodies.js)
 const calmBtn = $("calmBtn");

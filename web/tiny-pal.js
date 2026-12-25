@@ -14,7 +14,7 @@ const DIARY_ON = !!window.tinyPalDiaryOn; // the switch is DIARY_ON in server.py
 
 // where tiny-pal has been tried: written once here, shown by the guide and the chat
 // (README.md and INSTALL.md say it in their own words and are updated by hand)
-const TESTED_WITH = tr("ลองแล้วบน Mac กับ Claude Code ใน T3 Code และในแท็บ Code ของแอป Claude (Desktop) · ยังไม่ได้ลอง ไม่รับรองว่าใช้ได้: Claude Code ใน terminal, Windows, Linux, VS Code, JetBrains, แอปอื่นอย่าง Orca, จอลอยใน Edge และสถานะรอกดอนุญาตจากคำขอจริง ใครใช้อยู่ช่วยลองแล้วบอกผลที่ Issues ได้เลย · เห็นเฉพาะ Claude Code ในเครื่องนี้ แชทธรรมดาในแอป Claude, Claude Code บนเว็บ (claude.ai/code) และ AI ตัวอื่น เช่น Codex หรือ Cursor จะไม่ขึ้น",
+const TESTED_WITH = tr("ลองแล้วบน Mac กับ Claude Code ใน T3 Code และในแท็บ Code ของแอป Claude (Desktop) · ยังไม่ได้ลอง ไม่รับรองว่าใช้ได้: Claude Code ใน terminal, Windows, Linux, VS Code, JetBrains, แอปอื่นอย่าง Orca, จอลอยใน Edge และสถานะรอคุณอนุญาตจากคำขอจริง ใครใช้อยู่ช่วยลองแล้วบอกผลที่ Issues ได้เลย · เห็นเฉพาะ Claude Code ในเครื่องนี้ แชทธรรมดาในแอป Claude, Claude Code บนเว็บ (claude.ai/code) และ AI ตัวอื่น เช่น Codex หรือ Cursor จะไม่ขึ้น",
   "Tried on a Mac with Claude Code in T3 Code and in the Code tab of the Claude desktop app. Not tried yet, so it may not work: Claude Code in the terminal, Windows, Linux, VS Code, JetBrains, other apps such as Orca, the floating window in Edge, and the \"Needs permission\" status with a real request. If you use one of these, please tell us how it went in Issues. Only Claude Code on this machine shows up here: not regular chats in the Claude app, Claude Code on the web (claude.ai/code), or other AI agents such as Codex or Cursor.");
 document.querySelectorAll("[data-fill='tested']").forEach(el => { el.textContent = TESTED_WITH; });
 
@@ -155,24 +155,24 @@ function moodOf(sessions, conflicts = []) {
   const waits = sessions.filter(s => s.st === "waiting"), long = waits.find(s => s.age >= 600);
   const working = sessions.filter(s => s.st === "working").length, rate = livePace?.rate || 0;
   if (stuck || cut || conflicts.length || full)
-    return m("worried", tr("กังวล", "Worried"), tr("กังวลนิดหน่อย", "A little worried."), [cut && tr(`มีงานหยุดกลางทาง ${cut} งาน`, `${nOf(cut, "job")} cut off`), stuck && tr(`มีงานติดอยู่นาน ${stuck} งาน`, `${nOf(stuck, "job")} stuck`),
-      conflicts.length && tr("มีงานแก้ไฟล์ชนกัน", "Jobs editing the same file"), full && tr("มีงานความจำใกล้เต็ม", "A job is nearly out of context")].filter(Boolean).join(tr(" ", ". ")));
+    return m("worried", tr("กังวล", "Worried"), tr("กังวลนิดหน่อย", "A little worried."), [cut && tr(`มี ${cut} งานหยุดกลางทาง`, `${nOf(cut, "job")} cut off`), stuck && tr(`มี ${stuck} งานน่าจะติดอยู่`, `${nOf(stuck, "job")} stuck`),
+      conflicts.length && tr("มีงานแก้ไฟล์เดียวกันอยู่", "Jobs editing the same file"), full && tr("มีงานความจำใกล้เต็ม", "A job is nearly out of context")].filter(Boolean).join(tr(" ", ". ")));
   if (long || waits.length >= 2)
-    return m("impatient", tr("ใจร้อน", "Impatient"), tr("ใจร้อนแล้ว", "Getting impatient."), long ? tr(`${long.name} รอตอบมา ${long.age < 3600 ? `${Math.floor(long.age / 60)} นาที` : long.age < 172800 ? `${Math.floor(long.age / 3600)} ชั่วโมง` : `${Math.floor(long.age / 86400)} วัน`}`,
-      `${long.name} has needed a reply for ${long.age < 3600 ? `${Math.floor(long.age / 60)} min` : long.age < 172800 ? nOf(Math.floor(long.age / 3600), "hour") : nOf(Math.floor(long.age / 86400), "day")}`) : tr(`มีงานรอตอบ ${waits.length} งาน`, `${waits.length} jobs need a reply`));
+    return m("impatient", tr("ใจร้อน", "Impatient"), tr("ใจร้อนแล้ว", "Getting impatient."), long ? tr(`${long.name} รอคุณตอบมา ${long.age < 3600 ? `${Math.floor(long.age / 60)} นาที` : long.age < 172800 ? `${Math.floor(long.age / 3600)} ชั่วโมง` : `${Math.floor(long.age / 86400)} วัน`}`,
+      `${long.name} has needed a reply for ${long.age < 3600 ? `${Math.floor(long.age / 60)} min` : long.age < 172800 ? nOf(Math.floor(long.age / 3600), "hour") : nOf(Math.floor(long.age / 86400), "day")}`) : tr(`มี ${waits.length} งานรอคุณตอบ`, `${waits.length} jobs need a reply`));
   const run = (T.since_rest || 0) / 3600, worked = tr(`AI ทำงานมา ${Math.floor(run)} ชั่วโมงแล้ว${sinceRest(T)}`, `AI has worked for ${Math.floor(run)} hours${sinceRest(T)}`);
   // before sleepy: that many hours are mostly reached late at night
   if (run >= SPENT_HOURS) return m("spent", tr("หมดแรง", "Worn out"), tr("หมดแรงแล้ว", "Worn out."), worked);
   if ((hour >= 23 || hour < 5) && h > 0) return m("sleepy", tr("ง่วง", "Sleepy"), tr("ง่วงแล้ว", "Getting sleepy."), tr("ดึกแล้วยังมีงานอยู่", "It's late and there is still work"));
   if (run >= TIRED_HOURS) return m("tired", tr("เหนื่อย", "Tired"), tr("เหนื่อยแล้ว", "Tired now."), worked);
-  if (T.done_hour >= 3) return m("proud", tr("ภูมิใจ", "Proud"), tr("ภูมิใจ", "Proud."), tr(`ชั่วโมงที่ผ่านมาทำเสร็จไป ${T.done_hour} รอบ`, `${T.done_hour} requests finished in the past hour`));
-  if (working >= 3 || rate >= 30) return m("excited", tr("ตื่นเต้น", "Excited"), tr("ตื่นเต้น", "Excited."), working >= 3 ? tr(`ทำพร้อมกัน ${working} งาน`, `${working} jobs at once`) : tr(`ใช้เครื่องมือ ${rate} ครั้งต่อนาที`, `${rate} tool calls a minute`));
+  if (T.done_hour >= 3) return m("proud", tr("ภูมิใจ", "Proud"), tr("ภูมิใจ", "Proud."), tr(`ชั่วโมงเดียวเสร็จไปตั้ง ${T.done_hour} รอบ`, `${T.done_hour} requests finished in the past hour`));
+  if (working >= 3 || rate >= 30) return m("excited", tr("ตื่นเต้น", "Excited"), tr("ตื่นเต้น", "Excited."), working >= 3 ? tr(`ทำพร้อมกัน ${working} งาน`, `${working} jobs at once`) : tr(`นาทีเดียวทำไป ${rate} ขั้นตอน`, `${rate} steps a minute`));
   if (T.first && !T.carried) {  // carried on past midnight: not a fresh start
     const [fh, fm] = T.first.split(":").map(Number), since = hour * 60 + new Date().getMinutes() - (fh * 60 + fm);
-    if (since >= 0 && since < 60) return m("fresh", tr("สดชื่น", "Fresh"), tr("สดชื่น", "Feeling fresh."), tr(`เพิ่งเริ่มงานแรกของวันตอน ${T.first}`, `The day's first job started at ${T.first}`));
+    if (since >= 0 && since < 60) return m("fresh", tr("สดชื่น", "Fresh"), tr("สดชื่น", "Feeling fresh."), tr(`เพิ่งเริ่มงานแรกของวันเมื่อ ${T.first}`, `The day's first job started at ${T.first}`));
   }
   if (today && !newHere() && hour >= 8 && hour < 20 && (T.idle == null || T.idle >= 7200))
-    return m("lonely", tr("เหงา", "Lonely"), tr("เหงาจัง", "A bit lonely."), T.idle == null ? tr("วันนี้ยังไม่มีงานเลย", "No jobs yet today") : tr(`ไม่มีงานมา ${Math.floor(T.idle / 3600)} ชั่วโมงแล้ว`, `Nothing has moved for ${nOf(Math.floor(T.idle / 3600), "hour")}`));
+    return m("lonely", tr("เหงา", "Lonely"), tr("เหงาจัง", "A bit lonely."), T.idle == null ? tr("วันนี้ยังไม่มีงานเลย", "No jobs yet today") : tr(`เงียบมา ${Math.floor(T.idle / 3600)} ชั่วโมงแล้ว`, `Nothing has moved for ${nOf(Math.floor(T.idle / 3600), "hour")}`));
   return m("calm", tr("สบาย ๆ", "Calm"), tr("สบาย ๆ", "Calm."), h > 0 ? tr(`วันนี้ AI ทำงานไป ${hrs}`, `AI has worked ${hrs} today`) : tr("วันนี้ยังไม่มีงาน", "No jobs yet today"));
 }
 
@@ -270,7 +270,7 @@ const DOT = { working: "#39FF9E", waiting: "#FF7A3D", done: "#FFE45C", sleeping:
 // a state mark that differs by shape as well as colour, so people who cannot tell orange from green or yellow still can:
 // working diamond · waiting triangle · done circle · resting short bar · worth a look cross
 const mark = st => `<i class="mk mk-${st}" style="--k:${DOT[st] || DOT.sleeping}" aria-hidden="true"></i>`;
-const SAY = tr({ working: "กำลังทำ", waiting: "รอตอบ", done: "เพิ่งเสร็จ", sleeping: "พัก", trouble: "น่าไปดู" },
+const SAY = tr({ working: "กำลังทำ", waiting: "รอคุณตอบ", done: "เพิ่งเสร็จ", sleeping: "พัก", trouble: "อาจมีปัญหา" },
   { working: "Working", waiting: "Needs a reply", done: "Just finished", sleeping: "Resting", trouble: "Needs a look" });
 // a job stuck on a tool or editing the same file as another keeps its own state (st) and says why in `trouble`;
 // everything drawn uses this: worth a look, unless a person has to answer it anyway or it has only just finished
@@ -279,9 +279,9 @@ const seenAs = o => o.trouble && o.st !== "waiting" && !(o.st === "done" && o.fr
 // it lasts 90 seconds, while a shared file can stay worth a look for 30 minutes and would hide it
 const rankOf = o => ({ waiting: 0, done: o.fresh === false ? 4 : 1, trouble: 2, working: 3, sleeping: 5 })[seenAs(o)];
 // waiting comes in two kinds: a question to answer, or a tool call to allow (wf = "approval")
-const sayOf = s => s.st === "waiting" && s.wf === "approval" ? tr("รอกดอนุญาต", "Needs permission") : SAY[seenAs(s)];
+const sayOf = s => s.st === "waiting" && s.wf === "approval" ? tr("รอคุณอนุญาต", "Needs permission") : SAY[seenAs(s)];
 // tool names in plain words, shared by the card, the full screen and the voice
-const VERB = tr({ Read: "อ่าน", Grep: "ค้น", Glob: "หาไฟล์", Edit: "แก้", Write: "เขียน", Bash: "รันคำสั่ง", WebFetch: "เปิดเว็บ", WebSearch: "ค้นเว็บ", Task: "ส่งตัวช่วย", Agent: "ส่งตัวช่วย", TodoWrite: "จดรายการงาน", Skill: "ใช้ skill", AskUserQuestion: "ถามคำถาม", ToolSearch: "หาเครื่องมือ" },
+const VERB = tr({ Read: "อ่าน", Grep: "ค้น", Glob: "หาไฟล์", Edit: "แก้", Write: "เขียน", Bash: "รันคำสั่ง", WebFetch: "เปิดเว็บ", WebSearch: "ค้นเว็บ", Task: "เรียกตัวช่วย", Agent: "เรียกตัวช่วย", TodoWrite: "จดรายการงาน", Skill: "ใช้ skill", AskUserQuestion: "ถามคำถาม", ToolSearch: "หาเครื่องมือ" },
   { Read: "Reading", Grep: "Searching", Glob: "Finding files", Edit: "Editing", Write: "Writing", Bash: "Running", WebFetch: "Opening", WebSearch: "Web search:", Task: "Sending a helper:", Agent: "Sending a helper:", TodoWrite: "Updating the to-do list", Skill: "Using skill", AskUserQuestion: "Asking a question", ToolSearch: "Looking for a tool:" });
 // in English, the same with nothing after it
 const VERB_ALONE = tr({}, { Read: "Reading a file", Grep: "Searching files", Edit: "Editing a file", Write: "Writing a file", Bash: "Running a command", WebFetch: "Opening a web page", WebSearch: "Searching the web", Skill: "Using a skill" });
@@ -304,7 +304,7 @@ const ICON_PATHS = {
   chat: "M7 4h13v11h-9l-5 4v-4H4V7zM8 9h8M8 12h5",
   info: "M12 3l9 9-9 9-9-9zM12 11v5M12 7.5v1",
   close: "M6 6l12 12M18 6L6 18",
-  down: "M6 9l6 6 6-6", up: "M6 15l6-6 6 6",
+  down: "M6 9l6 6 6-6", up: "M6 15l6-6 6 6", next: "M9 6l6 6-6 6", prev: "M15 6l-6 6 6 6",
   jobs: "M4 6h16M4 12h16M4 18h10",
   bolt: "M13 3L5 14h6l-1 7 8-11h-6z",
   folder: "M3 6h6l2 2h10v11H3z",
@@ -364,8 +364,8 @@ addEventListener("storage", e => { if (e.key === PIN_KEY) { pins = readPins(); r
 
 // bottom strip: what the character is busy with in words, then a count per state with its shape mark
 // (the small window keeps only the counts, and names the most urgent one)
-const STRIP = { wait: s => s?.wf === "approval" ? tr("รอกดอนุญาต", "Needs permission") : tr("รอตอบ", "Needs a reply"), done: () => SAY.done, work: () => SAY.working, sleep: () => tr("พักอยู่", "Resting"), trouble: () => SAY.trouble };
-const SHORT = tr({ waiting: "รอตอบ", done: "เสร็จ", working: "ทำอยู่", sleeping: "พัก", trouble: "น่าไปดู" },
+const STRIP = { wait: s => s?.wf === "approval" ? tr("รอคุณอนุญาต", "Needs permission") : tr("รอคุณตอบ", "Needs a reply"), done: () => SAY.done, work: () => SAY.working, sleep: () => tr("พักอยู่", "Resting"), trouble: () => SAY.trouble };
+const SHORT = tr({ waiting: "รอคุณตอบ", done: "เสร็จ", working: "ทำอยู่", sleeping: "พัก", trouble: "อาจมีปัญหา" },
   { waiting: "Waiting", done: "Done", working: "Working", sleeping: "Resting", trouble: "Needs a look" });
 function paintStrip(win, sessions) {
   const hud = win.querySelector(".hud");
@@ -399,8 +399,8 @@ function paintSide(win, sessions) {
   const row = o => `<li class="${o.st === "waiting" || seenAs(o) === "trouble" ? "w" : o.st === "sleeping" ? "r" : ""}" data-key="${esc(o.key)}" title="${esc(o.name)}">${mark(seenAs(o))}<b>${pinMark(o)}${esc(o.name)}</b><span class="t">${seenAs(o) === "trouble" ? esc(o.trouble) : o.st === "waiting" ? sayOf(o) : o.st === "sleeping" ? SAY.sleeping : o.task ? taskHTML(o.task) : SAY[o.st]}</span></li>`;
   // nothing busy: list the resting jobs instead of leaving the panel empty
   const shown = busy.length ? busy : resting;
-  side.innerHTML = `<h3>${busy.length ? tr("งานที่เปิดอยู่", "Open jobs") : tr("พักอยู่ทั้งหมด", "All resting")}<span>${tr(`${sessions.length} งาน`, nOf(sessions.length, "job"))}</span></h3>`
-    + (shown.length ? `<ul>${shown.slice(0, MAX).map(row).join("")}</ul>${shown.length > MAX ? `<div class="more">${tr(`อีก ${shown.length - MAX} งาน`, `${shown.length - MAX} more`)}</div>` : ""}` : `<div class="more none">${tr("ไม่มีงานเปิดอยู่ เปิด Claude Code แล้วงานจะขึ้นที่นี่", "No open jobs. Start Claude Code and your jobs show up here")}</div>`)
+  side.innerHTML = `<h3>${busy.length ? tr("งานที่เปิดอยู่", "Open jobs") : tr("ทุกงานพักอยู่", "All resting")}<span>${tr(`${sessions.length} งาน`, nOf(sessions.length, "job"))}</span></h3>`
+    + (shown.length ? `<ul>${shown.slice(0, MAX).map(row).join("")}</ul>${shown.length > MAX ? `<div class="more">${tr(`อีก ${shown.length - MAX} งาน`, `${shown.length - MAX} more`)}</div>` : ""}` : `<div class="more none">${tr("ตอนนี้ยังไม่มีงาน เปิด Claude Code แล้วงานจะโผล่มาตรงนี้", "No open jobs. Start Claude Code and your jobs show up here")}</div>`)
     + (busy.length && resting.length ? `<div class="rest">${mark("sleeping")} ${tr(`พัก ${resting.length} งาน`, `${resting.length} resting`)}</div>` : "");
   markOpenRow(win);
 }
@@ -423,11 +423,11 @@ const PLAIN_VOICE = {
   ...tr({
     hello: "สวัสดี", rest: "ไม่มีงานเหลือ พักก่อนนะ", restAfter: n => `${n} เสร็จไปแล้ว พักก่อนนะ`,
     done: n => `${n} เสร็จแล้ว!`, wait: (n, what) => `${n} ${what}อยู่`, waitSay: (n, what) => `${n} ${what}อยู่นะ`,
-    days: { "12-25": ["เมอร์รี่คริสต์มาส", "ขอให้เป็นคริสต์มาสที่ดีนะ", "สุขสันต์วันคริสต์มาส"], "01-01": ["สวัสดีปีใหม่", "ขอให้เป็นปีใหม่ที่ดีนะ", "สุขสันต์วันปีใหม่"] }, pets: ["สบายจัง", "ขอบคุณนะ"],
+    days: { "12-25": ["เมอร์รี่คริสต์มาส", "ขอให้เป็นคริสต์มาสที่ดีนะ", "สุขสันต์วันคริสต์มาส"], "01-01": ["สวัสดีปีใหม่", "ขอให้เป็นปีใหม่ที่ดีนะ", "สุขสันต์วันปีใหม่"], "02-14": ["สุขสันต์วันวาเลน\u2060ไทน์", "ขอให้เป็นวันวาเลน\u2060ไทน์ที่ดีนะ", "วันนี้บอกรักใครหรือยัง"] }, pets: ["สบายจัง", "ขอบคุณนะ"],
   }, {
     hello: "Hi!", rest: "No jobs left. Time for a rest", restAfter: n => `${n} is done. Time for a rest`,
     done: n => `${n} is done!`, wait: (n, what) => `${n} ${what}`, waitSay: (n, what) => `${n} ${what}`,
-    days: { "12-25": ["Merry Christmas!", "Have a lovely Christmas", "Enjoy your Christmas Day"], "01-01": ["Happy New Year!", "Have a great New Year", "All the best for the New Year"] }, pets: ["That feels nice", "Thank you"],
+    days: { "12-25": ["Merry Christmas!", "Have a lovely Christmas", "Enjoy your Christmas Day"], "01-01": ["Happy New Year!", "Have a great New Year", "All the best for the New Year"], "02-14": ["Happy Valentine's Day!", "Have a lovely Valentine's Day", "Told anyone you love them yet today?"] }, pets: ["That feels nice", "Thank you"],
   }),
 };
 const palId = () => palChar()?.id || "nebula";
@@ -521,9 +521,9 @@ window.tinyPalParty = () => { if (document.hidden && !window.tinyPalFloating) pa
 document.addEventListener("visibilitychange", () => { if (!document.hidden && partyDue && Date.now() - partyDue < DONE_ORB_SEC * 1000) startParty(); });
 
 // the wish on a special day comes with something to see: a present that opens (Christmas), the number of the new year,
-// and the last ten seconds of the old one. Drawn from the clock like the fireworks
-const SCENE_MS = 7000, OPENS = 1.4, CARD_AT = { gift: 2.1, year: .2 }; // OPENS: when the lid flies off, just as the bells end and the character speaks
-let scene = null, sceneEl = null; // { kind: "gift" | "year" | "count", at }
+// a heart (Valentine's Day), and the last ten seconds of the old one. Drawn from the clock like the fireworks
+const SCENE_MS = 7000, OPENS = 1.4, CARD_AT = { gift: 2.1, year: .2, love: .2 }; // OPENS: when the lid flies off, just as the bells end and the character speaks
+let scene = null, sceneEl = null; // { kind: "gift" | "year" | "love" | "count", at }
 const GIFT_COLORS = ["#FFE45C", "#00E5FF", "#FF3DCB", "#FFFDF2"];
 const STAR = Array.from({ length: 10 }, (_, k) => { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? .45 : 1; return `${(Math.cos(a) * r).toFixed(2)},${(Math.sin(a) * r).toFixed(2)}`; }).join(" ");
 const popIn = t => { const k = Math.min(1, Math.max(0, t)) - 1; return 1 + 2.7 * k * k * k + 1.7 * k * k; }; // a little too big, then back
@@ -551,6 +551,19 @@ function giftAt(t) {
     <g transform="translate(${(-15 * open).toFixed(1)} ${(-7 * open).toFixed(1)}) rotate(${(-38 * open).toFixed(1)} 0 -24)">${pane(-17.5, -28, 35, 7)}
       <path d="M0,-28C-4,-38 -14,-37 -11,-31C-9,-28 -4,-28 0,-28C4,-38 14,-37 11,-31C9,-28 4,-28 0,-28Z" fill="#FFE45C" fill-opacity=".2" stroke="#FFE45C" stroke-width="1.6" stroke-linejoin="round"/></g>${stars}</g>`;
 }
+// hearts of light rising on both sides of the character
+const HEART = "M0,3.6C-6,-1 -4.6,-5.4 -2.2,-5.4C-.9,-5.4 0,-4.2 0,-3.4C0,-4.2 .9,-5.4 2.2,-5.4C4.6,-5.4 6,-1 0,3.6Z";
+const HEART_COLORS = ["#FF3DCB", "#FF8BDD", "#A78BFF"];
+function heartsAt(t) {
+  const out = Math.min(1, (SCENE_MS / 1000 - t) / .8);
+  return Array.from({ length: 12 }, (_, k) => {
+    const s = t - k * .28; // one after another
+    if (s < 0) return "";
+    const up = (s % 4) / 4, right = k % 2 === 1, c = HEART_COLORS[k % 3];
+    const x = (right ? 132 + chance(k) * 10 : -48 - chance(k) * 40) + Math.sin(s * 1.6 + k) * 5; // on the right, past the card
+    return `<path d="${HEART}" transform="translate(${x.toFixed(1)} ${(62 - up * 128).toFixed(1)}) rotate(${(Math.sin(s + k) * 12).toFixed(0)}) scale(${(1.1 + chance(k + .3) * 1.5).toFixed(2)})" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width=".9" opacity="${Math.max(0, out * Math.min(1, up * 6, (1 - up) * 3)).toFixed(2)}" style="filter:drop-shadow(0 0 2px ${c})"/>`;
+  }).join("");
+}
 // between the speech bubble and the top of the character, smaller where there is less room
 function numberSpot(most) {
   const st = live.querySelector(".stage").getBoundingClientRect(), b = live.querySelector(".bubble")?.getBoundingClientRect();
@@ -559,14 +572,17 @@ function numberSpot(most) {
 }
 const bigNumber = (n, most, scale, opacity, [mid, size] = numberSpot(most)) => `<g transform="translate(0 ${mid.toFixed(1)}) scale(${scale.toFixed(3)})" opacity="${Math.max(0, opacity).toFixed(2)}" font-family="Chakra Petch" font-weight="700" font-size="${size}" text-anchor="middle" letter-spacing="2">
     <text y="${size * .35}" fill="#FFF3B0" style="filter:drop-shadow(0 0 1.5px #FFE45C) drop-shadow(0 0 7px #FFB52E)">${n}</text></g>`;
-// the character projects a card, like the screen it reads from: a tree made of lines of text, or the number of the year.
+// the character projects a card, like the screen it reads from: a tree or a heart made of lines of text, or the number of the year.
 // A beam goes down once and leaves the picture behind it. t: seconds since it was switched on
 const TREE = [5, 12, 20, 10, 20, 30, 16, 28, 40];
+const HEART_LINES = [[[-12, 9], [3, 9]], [[-16, 14], [2, 14]], [[-18, 36]], [[-18, 36]], [[-16, 32]], [[-13, 26]], [[-10, 20]], [[-6, 12]], [[-3, 6]]]; // [start, length] of each line
+const heartCard = t => `<g transform="translate(154 78) scale(${(1 + .045 * Math.max(0, Math.sin(t * 5)) ** 3).toFixed(3)})">${HEART_LINES.flatMap((line, k) => line.map(([x, w]) =>
+  `<rect x="${x}" y="${k * 4 - 18}" width="${w}" height="2.4" fill="${k % 3 === 1 ? "#FF8BDD" : "#FF3DCB"}" opacity="${(.72 + .28 * Math.sin(t * 3 + k)).toFixed(2)}"/>`)).join("")}</g>`;
 function wishCard(kind, t) {
   if (t < 0) return "";
   const rim = BEAM.done, wide = Math.min(1, t / .3), beam = 48 + 58 * Math.min(1, Math.max(0, (t - .3) / 1.1)), out = Math.min(1, (SCENE_MS / 1000 - CARD_AT[kind] - t) / .6);
   const twinkle = k => (.65 + .35 * Math.sin(t * 3 + k * 2)).toFixed(2);
-  const picture = kind === "gift"
+  const picture = kind === "love" ? heartCard(t) : kind === "gift"
     ? `<polygon points="${STAR}" transform="translate(154 55) scale(4)" fill="#FFE45C"/>` + TREE.map((w, k) => `<rect x="${154 - w / 2}" y="${60 + k * 4}" width="${w}" height="2" fill="#39FF88" opacity=".85"/><circle cx="${(154 + (w / 2 - 2) * (k % 2 ? 1 : -1) * (.3 + chance(k) * .6)).toFixed(1)}" cy="${61 + k * 4}" r="1.7" fill="${["#FFE45C", "#FF3DCB", "#00E5FF"][k % 3]}" opacity="${twinkle(k)}"/>`).join("") + '<rect x="151" y="96.5" width="6" height="5" fill="#FFE45C" opacity=".7"/>'
     : [[138, 62, 8, "#FF3DCB"], [169, 60, 9, "#00E5FF"], [154, 57, 6, "#A78BFF"]].map(([x, y, r, c], k) => `<g transform="translate(${x} ${y})" stroke="${c}" stroke-width="1.1" stroke-linecap="round" opacity="${twinkle(k)}">${Array.from({ length: 12 }, (_, q) => `<path d="M0,${-r * .4}V${-r * (q % 2 ? .75 : 1)}" transform="rotate(${q * 30})"/>`).join("")}</g>`).join("")
       + `<text x="154" y="93" text-anchor="middle" font-family="Chakra Petch" font-size="21" font-weight="700" fill="#FFF3B0" style="filter:drop-shadow(0 0 2px #FFB52E)">${yearNow()}</text><rect x="132" y="98.5" width="44" height="1.4" fill="#FFE45C" opacity=".6"/>`;
@@ -586,8 +602,9 @@ function drawScene() {
   const t = (Date.now() - scene.at) / 1000;
   if (scene.kind !== "count" && t * 1000 > SCENE_MS) { scene = null; placeScene(); return; }
   if (cardEl) { cardEl.innerHTML = wishCard(scene.kind, reduce ? 2 : t - CARD_AT[scene.kind]); live.classList.toggle("projecting", !!cardEl.innerHTML); }
-  if (reduce) sceneEl.innerHTML = scene.kind === "gift" ? giftAt(3) : scene.kind === "count" ? bigNumber(Math.ceil(left / 1000), 40, 1, 1) : "";
+  if (reduce) sceneEl.innerHTML = scene.kind === "gift" ? giftAt(3) : scene.kind === "love" ? heartsAt(4) : scene.kind === "count" ? bigNumber(Math.ceil(left / 1000), 40, 1, 1) : "";
   else if (scene.kind === "gift") sceneEl.innerHTML = giftAt(t);
+  else if (scene.kind === "love") sceneEl.innerHTML = heartsAt(t);
   else if (scene.kind === "count") { const part = 1 - (left % 1000) / 1000; sceneEl.innerHTML = bigNumber(Math.ceil(left / 1000), 40, 1 + .35 * (1 - Math.min(1, part * 5)), part > .75 ? (1 - part) * 4 : 1); }
 }
 function placeScene() { // the present stands in front of the character, the seconds float above it, the card is part of its drawing
@@ -682,7 +699,7 @@ function setup(win, wi) {
     <ellipse class="rev" cx="0" cy="69" rx="42" ry="8.1" fill="none" stroke="${c}" stroke-width="1.6" pathLength="100" stroke-dasharray="9 3.5" opacity=".9"/>
     <ellipse cx="0" cy="68" rx="30" ry="5.8" fill="${c}" opacity=".85" filter="url(#pglow${wi})"/>
     <ellipse cx="0" cy="68" rx="18" ry="3.2" fill="#fff" opacity=".85"/>
-    <text class="rate" x="-80" y="90" text-anchor="end" font-family="Chakra Petch" font-size="10" fill="${c}" opacity=".7">${win.dataset.rate ? `${win.dataset.rate} ${tr("ครั้ง/นาที", "calls/min")}` : ""}</text>`;
+    <text class="rate" x="-80" y="90" text-anchor="end" font-family="Chakra Petch" font-size="10" fill="${c}" opacity=".7">${win.dataset.rate ? `${win.dataset.rate} ${tr("ขั้นตอน/นาที", "steps/min")}` : ""}</text>`;
   stage.prepend(pad);
   if (isChristmas()) pad.after(snow()); // in the light, behind the character
   if (win.id === "live" && Date.now() - partyAt < PARTY_MS) { pad.after(fireworks()); drawParty(); }
@@ -764,12 +781,12 @@ const leadHeld = () => !!live && (!!live.querySelector(".bubble:hover, .bubble b
 const longFor = sec => sec < 3600 ? `${Math.floor(sec / 60)} ${tr("นาที", "min")}` : sec < 48 * 3600 ? tr(`${(sec / 3600).toFixed(1)} ชม.`, `${(sec / 3600).toFixed(1)} h`)
   : tr(`${Math.floor(sec / 86400)} วัน`, nOf(Math.floor(sec / 86400), "day"));
 const FAILED = tr(
-  { rate_limit: "ชนลิมิต", billing_error: "ติดเรื่องการชำระเงิน", authentication_failed: "ต้องล็อกอินใหม่", server_error: "server ของ Claude มีปัญหา", other: "เจอ error" },
+  { rate_limit: "ใช้ครบลิมิตแล้ว", billing_error: "ติดเรื่องจ่ายเงิน", authentication_failed: "ต้องล็อกอินใหม่", server_error: "server ของ Claude มีปัญหา", other: "เจอ error" },
   { rate_limit: "usage limit", billing_error: "billing problem", authentication_failed: "sign in again", server_error: "Claude server problem", other: "error" });
 const failedText = code => code ? FAILED[code] || FAILED.other : "";
-const stuckText = s => !s ? null : !s.tool ? tr(`รอตอบมา ${longFor(s.sec)}`, `waiting for a reply for ${longFor(s.sec)}`)
-  : tr(`ใช้ ${s.tool} มา ${longFor(s.sec)} ยังไม่จบ (อาจยังรันอยู่ หรือรอกดอนุญาต)`, `${s.tool} has not ended for ${longFor(s.sec)} (still running, or needs permission)`);
-const taskOf = p => p.in_background ? tr("รอผลคำสั่งเบื้องหลัง", "Waiting for a background command") : p.task || "";
+const stuckText = s => !s ? null : !s.tool ? tr(`รอคุณตอบมา ${longFor(s.sec)}`, `waiting for a reply for ${longFor(s.sec)}`)
+  : tr(`ใช้ ${s.tool} มา ${longFor(s.sec)} ยังไม่จบ (อาจยังทำอยู่ หรือรอคุณอนุญาต)`, `${s.tool} has not ended for ${longFor(s.sec)} (still running, or needs permission)`);
+const taskOf = p => p.in_background ? tr("รอคำสั่งที่รันค้างไว้", "Waiting for a background command") : p.task || "";
 
 // why a job is worth a look: an error cut it off, a tool that has not ended for long, or a file another open job edited too
 function troubleOf(p, conflicts) {
@@ -782,7 +799,7 @@ function troubleOf(p, conflicts) {
   const c = conflicts.find(c => c.keys.includes(p.key));
   if (!c) return "";
   const other = c.names[c.keys[0] === p.key ? 1 : 0], many = c.names.length - 1;
-  return tr(`แก้ ${c.file} ชนกับ${many > 1 ? `อีก ${many} งาน` : ` ${other}`}`, `Editing ${c.file} at the same time as ${many > 1 ? `${many} other jobs` : other}`);
+  return tr(`แก้ ${c.file} ไฟล์เดียวกับ${many > 1 ? `อีก ${many} งาน` : ` ${other}`}`, `Editing ${c.file} at the same time as ${many > 1 ? `${many} other jobs` : other}`);
 }
 
 // nothing going on: a character that praises the day says something else while the day has had no work
@@ -846,7 +863,7 @@ function paintLive(v) {
   // the reason can change while the mood stays (more hours, today's numbers just loaded): update it every poll
   window.tinyPalMood = v.mood;
   const moodLine = document.getElementById("mood"); // full screen: shown under today's numbers
-  if (moodLine && v.mood) moodLine.innerHTML = `<b>${tr("อารมณ์ตอนนี้", "Mood right now")}: ${esc(v.mood.name)}</b> ${esc(v.mood.why)}`;
+  if (moodLine && v.mood) moodLine.innerHTML = `<b>${tr("ตอนนี้รู้สึก", "Mood right now: ")}${esc(v.mood.name)}</b> ${esc(v.mood.why)}`;
   const openKey = live.querySelector(".card.pop")?.dataset.key;
   if (v.sig === lastSig) {
     setScan(live, v.scanning, lead?.task, lead?.name);
@@ -1015,7 +1032,7 @@ function setPace(win, p) {
   win.style.setProperty("--pace", p.pace.toFixed(2));
   win.dataset.rate = p.rate;
   const t = win.querySelector(".pad .rate");
-  if (t) t.textContent = `${p.rate} ${tr("ครั้ง/นาที", "calls/min")}`;
+  if (t) t.textContent = `${p.rate} ${tr("ขั้นตอน/นาที", "steps/min")}`;
 }
 let dayFails = 0;
 let askingToday = false; // with many logs the first answer after a restart takes a while: one request at a time
@@ -1037,7 +1054,7 @@ async function pollPace() {
     if (readingDay) { readingDay = null; repaint(); tellReading(); }
     dispatchEvent(new CustomEvent("tinypal:today", { detail: d })); // pages that show today's numbers draw from this one fetch
     const moodLine = document.getElementById("mood"); // today's numbers just came in: give the mood line its real reason now, not on the next poll
-    if (moodLine && liveDetail.size) { const m = moodOf([...liveDetail.values()], window.tinyPalConflicts || []); window.tinyPalMood = m; moodLine.innerHTML = `<b>${tr("อารมณ์ตอนนี้", "Mood right now")}: ${esc(m.name)}</b> ${esc(m.why)}`; }
+    if (moodLine && liveDetail.size) { const m = moodOf([...liveDetail.values()], window.tinyPalConflicts || []); window.tinyPalMood = m; moodLine.innerHTML = `<b>${tr("ตอนนี้รู้สึก", "Mood right now: ")}${esc(m.name)}</b> ${esc(m.why)}`; }
     const now = Date.now();
     toolSamples.push([now, d.tools]);
     while (toolSamples.length > 2 && now - toolSamples[1][0] >= 60000) toolSamples.shift();
@@ -1209,7 +1226,7 @@ window.tinyPalPoll = () => { poll(); pollPace(); }; // float.js runs this from t
 // ---- tap an orb: detail card, or a one-line note in the bubble on a narrow screen ----
 const NARROW = 300, WIDE = 500;
 async function goTo(key, note) {
-  if (!key) { note(tr("นี่คือตัวอย่าง ไม่มีงานจริงให้เปิด", "This is an example, so there is no real job to open")); return; }
+  if (!key) { note(tr("อันนี้แค่ตัวอย่าง เลยไม่มีงานให้เปิด", "This is an example, so there is no real job to open")); return; }
   try {
     const r = await (await fetch(`/open?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "X-Tiny-Pal": "1" } })).json();
     if (r.opened) { note({ desktop: tr("เปิดในแอป Claude แล้ว", "Opened in the Claude app"), vscode: tr("เปิดใน VS Code แล้ว", "Opened in VS Code") }[r.app] || tr("เปิดใน T3 แล้ว", "Opened in T3")); return; }
@@ -1269,7 +1286,7 @@ function openCard(win, s, keep = false) {
   card.innerHTML = `<button class="x" type="button" aria-label="${tr("ปิด", "Close")}">×</button>
     <h3>${esc(s.name)}<span>${sayOf(s)}</span></h3>
     <dl><dt>${tr("ทำอยู่", "Doing")}</dt><dd class="wrap">${esc(taskText(s.task)) || "-"}</dd><dt>${tr("ตัวช่วย", "Helpers")}</dt><dd>${s.subs ? tr(`${s.subs} ตัว`, s.subs) : tr("ไม่มี", "None")}</dd><dt>${tr("แอป", "App")}</dt><dd>${esc(appName(s.app)) || "-"}</dd><dt>${tr("ความจำ", "Context")}</dt><dd class="wrap">${s.at ? tr(`ใช้ไป ${s.atp}% (${kTok(s.tok)} จาก ${kTok(s.at)})${s.full ? " ใกล้เต็ม" : ""}`, `${s.atp}% used (${kTok(s.tok)} of ${kTok(s.at)})${s.full ? ", nearly full" : ""}`) : "-"}</dd></dl>
-    <div class="acts"><button class="go" type="button">${goLabel(s)}</button>${win === live ? `<button class="pin" type="button" title="${tr("งานที่ปักหมุดขึ้นก่อนเสมอ เสร็จแล้วมีพลุ", "Pinned jobs come first, with fireworks when done")}">${icon("pin")}${s.pin ? tr("เลิกปัก", "Unpin") : tr("ปักหมุด", "Pin")}</button>` : ""}</div><div class="msg"></div>`;
+    <div class="acts"><button class="go" type="button">${goLabel(s)}</button>${win === live ? `<button class="pin" type="button" title="${tr("ปักหมุดแล้วงานนี้จะอยู่บนสุด เสร็จเมื่อไรมีพลุ", "Pinned jobs come first, with fireworks when done")}">${icon("pin")}${s.pin ? tr("เลิกปัก", "Unpin") : tr("ปักหมุด", "Pin")}</button>` : ""}</div><div class="msg"></div>`;
   card.querySelector(".pin")?.addEventListener("click", e => { e.stopPropagation(); togglePin(s.key); });
   card.querySelector(".x").onclick = e => { e.stopPropagation(); shutCards(win); };
   // callout: the card opens beside the orb that was tapped, a leader line follows the orb as it circles

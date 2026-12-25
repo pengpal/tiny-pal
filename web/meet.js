@@ -138,7 +138,7 @@
     try { localStorage.setItem("tinyPal.metOn", new Date().toDateString()); } catch {}
     root.classList.add("arriving");
     // still glad on the page, it says what it will do, and then come the jobs
-    if (window.tinyPalWelcome(tr("ฝากตัวด้วยนะ มีงานไหนเสร็จหรือรอตอบ เดี๋ยวเราบอกเอง", "Nice to meet you! I'll tell you when a job is done or needs a reply"), 6000, "excited", true)) setTimeout(window.tinyPalPoll, 6050);
+    if (window.tinyPalWelcome(tr("ฝากตัวด้วยนะ มีงานไหนเสร็จหรือรอคุณตอบ เดี๋ยวเราบอกเอง", "Nice to meet you! I'll tell you when a job is done or needs a reply"), 6000, "excited", true)) setTimeout(window.tinyPalPoll, 6050);
     window.tinyPalPoll();
     const wait = ms => new Promise(r => setTimeout(r, ms)), live = window.tinyPalLive,
       // where the drawing's feet are on the screen, and how large one unit of it is, and how far it leans: the same drawing in both places

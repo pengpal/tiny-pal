@@ -36,7 +36,7 @@ const seen = e => { const c = e.cloneNode(true); c.querySelector(".to-come")?.re
   if (!(await told({ rest_start: five.toISOString() })).startsWith("ควรพักนะ AI ทำงานมา 8 ชั่วโมง 23 นาที ตั้งแต่ 00:05 เกิน")) bad.push(`since: ${await told({ rest_start: five.toISOString() })}`);
   same("since, for the mood", sinceRest(today), " ตั้งแต่ 00:05");
   if (!(await told({ rest_start: new Date(five - 3600e3).toISOString() })).includes("ตั้งแต่เมื่อวาน 23:05")) bad.push("since yesterday");
-  if (!(await told({ rest_start: five.toISOString(), since_rest: 7200 })).startsWith("ยังไหว AI ทำงานมา 2 ชั่วโมง ตั้งแต่ 00:05 จาก")) bad.push("since, not tired yet");
+  if (!(await told({ rest_start: five.toISOString(), since_rest: 7200 })).startsWith("ยังไหวอยู่ AI ทำงานมา 2 ชั่วโมง ตั้งแต่ 00:05 ครบ")) bad.push("since, not tired yet");
   for (const [hours, key] of [[8, "tired"], [10, "spent"]]) {
     today = { wall: 3600, since_rest: hours * 3600, rest_start: five.toISOString(), carried: true, idle: 60 };
     const RealDate = Date; window.Date = class extends RealDate { getHours() { return this.getTime() === five.getTime() ? super.getHours() : 14; } };

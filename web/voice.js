@@ -159,15 +159,15 @@
       const was = prev.get(s.key);
       if (s.st === "waiting" && was?.st !== "waiting") { events.push([palVoice().waitSay(s.name, inLine(sayOf(s))), "wait", 0]); popup("wait", sayOf(s), s); }
       else if (s.st === "done" && s.fresh && was?.st !== "done") { events.push([palVoice().done(s.name), "done", 1, s.pin ? "party" : true]); if (s.pin) window.tinyPalParty(); newsAt = Date.now(); }
-      if (s.full && was && !was.full) { events.push([tr(`${s.name} ความจำใกล้เต็มแล้ว ใช้ไป ${s.atp}% สั่ง /compact ได้`, `${s.name} is nearly out of context, ${s.atp}% used. You can run /compact`), "wait", 0, true, true]); popup("full", tr(`ความจำใกล้เต็ม ${s.atp}%`, `Nearly out of context, ${s.atp}%`), s); }
+      if (s.full && was && !was.full) { events.push([tr(`${s.name} ความจำใกล้เต็มแล้ว (${s.atp}%) พิมพ์ /compact ช่วยได้นะ`, `${s.name} is nearly out of context, ${s.atp}% used. You can run /compact`), "wait", 0, true, true]); popup("full", tr(`ความจำใกล้เต็ม ${s.atp}%`, `Nearly out of context, ${s.atp}%`), s); }
       if (s.failed && !was?.failed) { events.push([`${s.name}${tr(" ", ": ")}${inLine(s.trouble)}`, "stuck", 0]); popup("failed", s.trouble, s); }
-      if (s.stuck && !was?.stuck) { events.push([tr(`${s.name} ติดอยู่นาน ${s.stuck}`, `${s.name} may be stuck: ${s.stuck}`), "stuck", 0]); popup("stuck", tr(`ติดอยู่นาน ${s.stuck}`, `May be stuck: ${s.stuck}`), s); }
+      if (s.stuck && !was?.stuck) { events.push([tr(`${s.name} น่าจะติดอยู่ ${s.stuck}`, `${s.name} may be stuck: ${s.stuck}`), "stuck", 0]); popup("stuck", tr(`น่าจะติดอยู่ ${s.stuck}`, `May be stuck: ${s.stuck}`), s); }
     }
-    for (const c of v.closed || []) if (prev.has(c.key) && !now.has(c.key)) events.push([tr(`${c.name} ปิดงานแล้ว`, `${c.name} is closed`), "done", 1, true, true]);
+    for (const c of v.closed || []) if (prev.has(c.key) && !now.has(c.key)) events.push([tr(`ปิดงาน ${c.name} แล้ว`, `${c.name} is closed`), "done", 1, true, true]);
     for (const c of v.conflicts || []) if (!prevClash.has(c.path)) {
-      events.push([tr(`${clashWho(c)} แก้ ${c.file} ชนกัน`, `${clashWho(c)} are both editing ${c.file}`.replace(/^(\d+ jobs) are both/, "$1 are")), "stuck", 0]);
+      events.push([tr(`${clashWho(c)} แก้ ${c.file} อยู่ทั้งคู่ ระวังเขียนทับกันนะ`, `${clashWho(c)} are both editing ${c.file}`.replace(/^(\d+ jobs) are both/, "$1 are")), "stuck", 0]);
       const s = now.get(c.keys[0]);
-      if (s) popup("clash", tr(`แก้ ${c.file} ชนกับงานอื่น`, `Editing ${c.file} at the same time as another job`), s);
+      if (s) popup("clash", tr(`มีอีกงานแก้ ${c.file} อยู่เหมือนกัน`, `Editing ${c.file} at the same time as another job`), s);
     }
     prevClash = new Set((v.conflicts || []).map(c => c.path));
     prev = now;
@@ -218,7 +218,7 @@
     if (!window.tinyPalCanWelcome()) return false; // the greeting, an answer or a job card is up: on a later look
     const ask = waits.every(s => s.wf !== "approval"), n = waits.length, calm = !n && !cut && !v.sessions.some(s => s.st === "waiting");
     const whole = t => t && t.replaceAll(" ", "\u00a0"); // a line break never parts a number from its word
-    const text = tr(["ระหว่างที่ไม่อยู่", a.done && `เสร็จ ${a.done} งาน`, n && `${ask ? "รอตอบ" : "รอคน"} ${n} งาน`, cut && `หยุดกลางทาง ${cut} งาน`, calm && "ไม่มีงานรอตอบ"].filter(Boolean).map(whole).join(" "),
+    const text = tr(["ตอนที่คุณไม่อยู่", a.done && `เสร็จ ${a.done} งาน`, n && `${ask ? "รอคุณตอบ" : "รอคุณ"} ${n} งาน`, cut && `หยุดกลางทาง ${cut} งาน`, calm && "ไม่มีอะไรต้องห่วง"].filter(Boolean).map(whole).join(" "),
       `While you were away: ${[a.done && `${nOf(a.done, "job")} finished`, n && `${n} need${n > 1 ? "" : "s"} ${ask ? "a reply" : "you"}`, cut && `${cut} cut off`, calm && "none waiting"].filter(Boolean).map(whole).join(", ")}`);
     welcomeBack.id = a.id;
     try { localStorage.setItem(KEY + ".away", a.id); } catch {}
@@ -241,7 +241,7 @@
   // page is seen that day, then when someone is back at the machine or a job is done, an hour apart at least, each time the
   // next line. A job that waits for a person is told first, for WAIT_FIRST_MS
   const WAIT_FIRST_MS = 12000, WISH_GAP_MS = 3600000, NEWS_MS = 120000;
-  const WISH = { "12-25": ["gift", "christmas"], "01-01": ["year", "newyear"] }; // what is seen and heard with it
+  const WISH = { "02-14": ["love", "party"], "12-25": ["gift", "christmas"], "01-01": ["year", "newyear"] }; // what is seen and heard with it
   let waitTold = 0, newsAt = 0, awaySeen = null, wished = null; // newsAt: when a job was done or someone came back
   const wishes = id => { let n = null; try { n = JSON.parse(localStorage.getItem(KEY + ".day")); } catch {} return [n, wished].find(x => x?.id === id) || null; };
   function specialDay(v, why = "") { // why: "tap" on the character: only the words, as often as you like; "midnight": now, whatever was said before
@@ -282,7 +282,7 @@
     morningBusy = false;
     try { localStorage.setItem(KEY + ".morning", day); } catch {}
     const open = v.sessions.length, waits = v.sessions.filter(s => s.st === "waiting").length;
-    const now = open ? `ตอนนี้เปิดอยู่ ${open} งาน${waits ? ` รอตอบ ${waits} งาน` : ""}` : "";
+    const now = open ? `ตอนนี้เปิดอยู่ ${open} งาน${waits ? ` รอคุณตอบ ${waits} งาน` : ""}` : "";
     speak(live, ["อรุณสวัสดิ์", past, now].filter(Boolean).join(" "), waits ? "wait" : "done", { must: true });
   }
 
@@ -313,7 +313,7 @@
     if (h < TIRED_HOURS || !canTell(live)) return false;
     const run = today.rest_start; // when this run of work began: midnight does not make it a new one
     try { if (localStorage.getItem(KEY + ".rest") === run) return false; localStorage.setItem(KEY + ".rest", run); } catch {}
-    speak(live, tr(`AI ทำงานมา ${Math.floor(h)} ชั่วโมงแล้ว วันนี้พอแค่นี้ก่อนไหม ไปนอนหรือไปทำอย่างอื่นก่อน แล้วค่อยกลับมาทำต่อ`,
+    speak(live, tr(`AI ทำงานมา ${Math.floor(h)} ชั่วโมงแล้ว วันนี้พอแค่นี้ก่อนไหม ไปพักให้เต็มที่ แล้วค่อยกลับมาลุยต่อนะ`,
       `AI has worked for ${Math.floor(h)} hours. Shall we call it a day? Get some sleep or do something else, and come back to it later`), "sleep", { must: true });
     markSit(); // one reminder at a time
     return true;
@@ -336,7 +336,7 @@
     if (live?.classList.contains("aside") || window.tinyPalGreets?.()) return true; // the greeting or another line is still up: wait for it to end
     try { if (localStorage.getItem(KEY + ".late") === at.id) return true; localStorage.setItem(KEY + ".late", at.id); } catch { return true; }
     const clock = new Date().toTimeString().slice(0, 5);
-    const text = tr(`ตอนนี้ ${clock} น. ถึงเวลาเลิกที่ตั้งไว้แล้ว จดเรื่องที่ค้างไว้ พักก่อนแล้วค่อยกลับมาทำต่อนะ`,
+    const text = tr(`ตอนนี้ ${clock} น. ถึงเวลาเลิกงานที่ตั้งไว้แล้ว จดเรื่องที่ค้างไว้ก่อน แล้วไปพักกันนะ`,
       `It's ${clock}, past the time you set to stop. Write down what is left, get some rest, and come back to it later`);
     speak(live, text, "sleep", { must: true });
     notify("stop", tr("ถึงเวลาเลิกที่ตั้งไว้แล้ว", "Time to stop for the day"), tr("จดเรื่องที่ค้างไว้ แล้วค่อยกลับมาทำต่อ", "Write down what is left and come back to it later"), "tiny-pal-stop");
@@ -354,7 +354,7 @@
   function stretch(live) {
     if (sitTurns() < 1 || !canTell(live) || !markSit()) return false;
     const mins = sitTurns() * cfg.breakEvery, h = mins / 60;
-    speak(live, tr(`คุยกับ AI ต่อเนื่องมา ${h < 1 ? `${mins} นาที` : `${Math.floor(h)} ชั่วโมง${h % 1 ? "ครึ่ง" : ""}`}แล้ว ลุกยืดเส้นยืดสาย พักสายตาสัก 10 นาทีนะ`,
+    speak(live, tr(`คุยกับ AI มา ${h < 1 ? `${mins} นาที` : `${Math.floor(h)} ชั่วโมง${h % 1 ? "ครึ่ง" : ""}`}ติดกันแล้ว ลุกไปยืดเส้น พักตาสัก 10 นาทีนะ`,
       `You have been writing to the AI for ${h < 1 ? `${mins} minutes` : nOf(h, "hour")}. Get up, stretch, and rest your eyes for 10 minutes`), "sleep", { must: true });
     return true;
   }
@@ -369,7 +369,7 @@
     for (const k of unseen) if (inView() || !["done", "sleeping"].includes(now.get(k))) unseen.delete(k);
     const waits = v.sessions.filter(s => s.st === "waiting").length, done = unseen.size;
     const look = v.sessions.filter(s => s.st !== "waiting" && (s.stuck || s.failed || s.full)).length + (v.conflicts || []).length;
-    window.tinyPalTab(waits ? tr(`รอคน ${waits}`, `${waits} need${waits > 1 ? "" : "s"} you`) : look ? tr(`น่าไปดู ${look}`, `${look} need${look > 1 ? "" : "s"} a look`)
+    window.tinyPalTab(waits ? tr(`รอคุณ ${waits}`, `${waits} need${waits > 1 ? "" : "s"} you`) : look ? tr(`อาจมีปัญหา ${look}`, `${look} need${look > 1 ? "" : "s"} a look`)
       : done ? tr(`เสร็จ ${done}`, `${done} done`) : "");
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && unseen.size) { unseen.clear(); window.tinyPalPoll(); } });
@@ -502,7 +502,7 @@
   let btn = null;
   function paintButton(needTap = false) {
     if (!btn) return;
-    const tip = { all: tr("เสียงทั้งหมด กดเพื่อเหลือเฉพาะแจ้งเตือน", "All sounds. Click for alerts only"), alerts: tr("เฉพาะแจ้งเตือน กดเพื่อปิดเสียง", "Alerts only. Click to mute"), off: tr("ปิดเสียงอยู่ กดเพื่อเปิดเสียงทั้งหมด", "Muted. Click for all sounds") }[cfg.sound]
+    const tip = { all: tr("เปิดเสียงทั้งหมดอยู่ กดเพื่อให้เหลือแค่เสียงเตือน", "All sounds. Click for alerts only"), alerts: tr("เปิดแค่เสียงเตือน กดเพื่อปิดเสียง", "Alerts only. Click to mute"), off: tr("ปิดเสียงอยู่ กดเพื่อเปิดเสียงทั้งหมด", "Muted. Click for all sounds") }[cfg.sound]
       + (cfg.on && !ready() ? tr(" · เสียงจะมาหลังแตะหน้าเว็บหนึ่งครั้ง", ". Sound starts after you click the page once") : "");
     // swap the icon only when it changes: replacing it mid-press (unlock runs on pointerdown) cancels the click
     const ic = { all: "sound", alerts: "alerts", off: "mute" }[cfg.sound];
@@ -511,7 +511,7 @@
     btn.classList.toggle("need", cfg.on && !ready());
     btn.classList.toggle("off", !cfg.on);
     document.querySelectorAll(".voice-panel .vol").forEach(v => { // what the volume is for now; with the sound off it does nothing
-      v.querySelector("input").disabled = !cfg.on; const s = v.querySelector("small"); s.hidden = cfg.sound === "all"; s.textContent = cfg.on ? tr("เฉพาะแจ้งเตือน", "Alerts only") : tr("ปิดเสียงอยู่", "Muted");
+      v.querySelector("input").disabled = !cfg.on; const s = v.querySelector("small"); s.hidden = cfg.sound === "all"; s.textContent = cfg.on ? tr("แค่เสียงเตือน", "Alerts only") : tr("ปิดเสียงอยู่", "Muted");
     });
     if (needTap) btn.classList.add("nudge"), setTimeout(() => btn.classList.remove("nudge"), 1200);
   }
@@ -605,14 +605,14 @@
         </div>
         <div class="set" role="group" aria-label="${tr("การเตือน", "Alerts")}"><h3>${tr("การเตือน", "Alerts")}</h3>
           <label><span>${tr("ความดัง", "Volume")}</span><span class="vol"><input type="range" min="0" max="1" step=".05" data-k="volume"><small hidden></small></span></label>
-          <label><span>${tr("ป๊อปอัป", "Pop-ups")}</span><span class="tick"><input type="checkbox" data-k="popup"> ${tr("เมื่อมีเรื่องต้องไปดู", "When you're needed")}</span></label>
+          <label><span>${tr("เด้งเตือน", "Pop-ups")}</span><span class="tick"><input type="checkbox" data-k="popup"> ${tr("เวลามีเรื่องต้องไปดู", "When you're needed")}</span></label>
           <label><span>${tr("ชวนพักทุก", "Suggest breaks")}</span><select data-k="breakEvery">${[[30, "30 นาที", "Every 30 min"], [60, "1 ชั่วโมง", "Every hour"], [90, "1 ชั่วโมงครึ่ง", "Every 1.5 hours"], [120, "2 ชั่วโมง", "Every 2 hours"], [0, "ปิด", "Off"]].map(([v, th, en]) => `<option value="${v}">${tr(th, en)}</option>`).join("")}</select></label>
           <label><span>${tr("ชวนเลิกงาน", "Suggest stopping")}</span><select data-k="stopAt"><option value="8h">${tr(`AI ทำงานครบ ${TIRED_HOURS} ชม.`, `${TIRED_HOURS} h of AI work`)}</option>${Array.from({ length: 24 }, (_, i) => `${String((i + 17) % 24).padStart(2, "0")}:00`).map(t => `<option value="${t}">${t}${tr(" น.", "")}</option>`).join("")}<option value="">${tr("ปิด", "Off")}</option></select></label>
         </div>
         <div class="set" role="group" aria-label="${tr("ทั่วไป", "General")}"><h3>${tr("ทั่วไป", "General")}</h3>
           <div class="row"><span>${tr("ภาษา", "Language")}</span><div class="pal-lang" role="group" aria-label="ภาษา Language"><button type="button" data-lang="th" lang="th">ไทย</button><button type="button" data-lang="en" lang="en">English</button></div></div>
           <div class="row"><span>${tr("วิธีใช้", "How to use")}</span><a href="/guide" target="_blank">${tr("เปิดคู่มือ", "Open the guide")}</a></div>
-          ${"documentPictureInPicture" in window ? `<label><span>${tr("ลอยเอง", "Auto-float")}</span><span class="tick"><input type="checkbox" data-k="autoFloat"> ${tr("เมื่อคลิกที่ว่างในหน้าหลัก", "On your first click")}</span></label>` : ""}
+          ${"documentPictureInPicture" in window ? `<label><span>${tr("จอลอย", "Auto-float")}</span><span class="tick"><input type="checkbox" data-k="autoFloat"> ${tr("เปิดเองเมื่อคลิกที่ว่าง", "On your first click")}</span></label>` : ""}
           <label><span>${tr("อัปเดต", "Updates")}</span><span class="upd"><select data-update-mode>${[["manual", "กดเอง", "When I click"], ["auto", "อัตโนมัติ", "Automatic"], ["off", "ไม่เช็ก", "Never check"]].map(([v, th, en]) => `<option value="${v}">${tr(th, en)}</option>`).join("")}</select><small role="status" hidden>${tr("บันทึกไม่ได้ ดู config.json", "Not saved. Check config.json")}</small><small class="ver" hidden></small></span></label>
         </div>
       </div>`;
@@ -696,7 +696,7 @@
   });
   // buttons that play the sound of an event (guide.html); each press cuts the one before. They are pressed to be heard,
   // so they sound when muted too, as "alerts only" does
-  const TRY = { done: tr("เว็บร้านกาแฟ เสร็จแล้ว", "Café site is done"), wait: tr("เว็บร้านกาแฟ รอตอบอยู่", "Café site needs a reply"), stuck: tr("เว็บร้านกาแฟ ติดอยู่นาน", "Café site may be stuck") };
+  const TRY = { done: tr("เว็บร้านกาแฟ เสร็จแล้ว", "Café site is done"), wait: tr("เว็บร้านกาแฟ รอคุณตอบอยู่", "Café site needs a reply"), stuck: tr("เว็บร้านกาแฟ น่าจะติดอยู่", "Café site may be stuck") };
   function tryOut(mood) {
     if (!ready()) return;
     const mode = cfg.sound === "off" ? "alerts" : cfg.sound;

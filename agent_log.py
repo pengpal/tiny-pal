@@ -59,6 +59,8 @@ DEFAULT_CONFIG = {
     "context_windows": {},               # start of a model name -> its context size, only for models the built-in sizes get wrong
     "context_warn": 80,                 # percent of context used that counts as nearly full
     "background_dirs": ["~/.claude-mem"],  # sessions run from inside these folders are tools' own work, not yours
+    "hidden_dirs": [],                  # projects without a row in the timeline, still counted (the page writes this)
+    "not_counted_dirs": [],             # projects left out of the time, the alerts and the lights (the page writes this)
     "update": "manual",                 # new GitHub release: manual = show a button · auto = install and restart · off = never check
 }
 
@@ -78,6 +80,8 @@ CONFIG_RULES = {
     "context_windows": (_sizes, '{"claude-haiku-4": 150000}'),
     "context_warn": (lambda v: type(v) in (int, float) and 0 < v <= 100, "80"),
     "background_dirs": (_names, '["~/.claude-mem"]'),
+    "hidden_dirs": (_names, '["~/Projects/app"]'),
+    "not_counted_dirs": (_names, '["~/Projects/app"]'),
     "update": (lambda v: v in ("manual", "auto", "off"), '"manual", "auto", "off"'),
 }
 
@@ -125,20 +129,26 @@ def problem_text(p):
 CONFIG, CONFIG_PROBLEMS = load_config()
 
 
+_config_lock = threading.Lock()
+
+
 def save_setting(key, value):
     """write one setting into config.json and leave the rest as it is. False when the file cannot be read or written:
     then it is not touched, so nothing the person wrote in it is lost."""
-    path = CONFIG_FILE.resolve()
-    try:
-        kept = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
-        if not isinstance(kept, dict):
+    with _config_lock:
+        path = CONFIG_FILE.resolve()
+        try:
+            kept = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
+            if not isinstance(kept, dict):
+                return False
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps({**kept, key: value}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            tmp.replace(path)
+        except (OSError, ValueError):
             return False
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({**kept, key: value}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        tmp.replace(path)
-    except (OSError, ValueError):
-        return False
-    return True
+        return True
+
+
 WORKSPACE = Path(CONFIG["workspace"]).expanduser() if CONFIG["workspace"] else None
 CLOSE_COMMANDS = tuple(str(c).lstrip("/") for c in CONFIG["close_commands"] if str(c).strip("/ "))
 BACKGROUND_DIRS = [Path(d).expanduser() for d in CONFIG.get("background_dirs") or []]
@@ -209,6 +219,39 @@ def background_of(cwd, entrypoint, mode):
     if p and any(p == d or d in p.parents for d in TEMP_DIRS) and not (WORKSPACE and (p == WORKSPACE or WORKSPACE in p.parents)):
         return "temp"
     return ""
+
+
+def folder_of(cwd):
+    """the folder that gives a session its project name (project_of): marks on a project are kept by folder"""
+    p = Path(cwd)
+    if WORKSPACE and WORKSPACE in p.parents:
+        return WORKSPACE / p.relative_to(WORKSPACE).parts[0]
+    if "worktrees" in p.parts:
+        i = p.parts.index("worktrees")
+        if i + 1 < len(p.parts):
+            return Path(*p.parts[:i + 2])
+    return p
+
+
+def same_project(a, b):
+    """one folder, or a project and its worktrees elsewhere: they share one row"""
+    return a == b or (a.name == b.name and "worktrees" in a.parts + b.parts)
+
+
+def marked(key, folder):
+    """is this project folder in hidden_dirs or not_counted_dirs?"""
+    return bool(folder) and any(same_project(Path(d).expanduser(), Path(folder)) for d in CONFIG.get(key) or [])
+
+
+def mark(key, folders, on):
+    """put these project folders in hidden_dirs or not_counted_dirs, or take them out; used at once, no restart.
+    False when config.json could not be written: then nothing changes"""
+    kept = [d for d in CONFIG.get(key) or [] if not any(same_project(Path(d).expanduser(), Path(f)) for f in folders)]
+    dirs = kept + sorted(set(folders)) if on else kept
+    if not save_setting(key, dirs):
+        return False
+    CONFIG[key] = dirs
+    return True
 
 
 def project_of(cwd):
@@ -301,7 +344,7 @@ NOT_TYPED = ("<task-notification", "<local-command", "<cross-session-message")
 
 def by_person(d, msg, asks):
     """did a person do this: wrote a message, or answered a question the AI asked (ids in asks)?"""
-    if d.get("type") != "user" or d.get("isMeta") or d.get("isSidechain") or not isinstance(msg, dict):
+    if d.get("type") != "user" or d.get("isMeta") or d.get("isSidechain") or d.get("isCompactSummary") or not isinstance(msg, dict):
         return False
     origin = d.get("origin")
     if d.get("promptSource") == "system" or (isinstance(origin, dict) and origin.get("kind") not in (None, "human")):
@@ -310,6 +353,11 @@ def by_person(d, msg, asks):
         return True
     text = user_text(msg)
     return text is not None and not text.lstrip().startswith(NOT_TYPED)
+
+
+def typed_message(d, msg):
+    """a message a person wrote: not an answer picked from a list, nor the line logged when they stop a turn"""
+    return by_person(d, msg, ()) and not user_text(msg).lstrip().startswith((INTERRUPTED, "<bash-stdout"))
 
 
 def has_block(msg, kind):
@@ -658,7 +706,10 @@ def collect(now, since=None):
             state = "working"
         else:
             state = "sleeping"
+        aside = marked("not_counted_dirs", info["home"] and folder_of(info["home"]))  # no light, no alerts, like background work
         if info["ended"] and state != "working":
+            if aside:
+                continue
             closed.append({"key": f.stem, "name": (me and me["name"]) or info["title"] or f.stem[:8]})
             continue
         # the turn has ended but a background command has not: Claude wakes up when it does, so the job is not resting
@@ -685,7 +736,7 @@ def collect(now, since=None):
                "in_background": in_background and not subs,
                "failed": info["failed"] if state == "sleeping" and not overnight else "",
                "project": project_of(info["home"]), "subs": len(subs),
-               "background": background_of(info["home"], info["entrypoint"], info["mode"])}
+               "background": background_of(info["home"], info["entrypoint"], info["mode"]) or (project_of(info["home"]) if aside else "")}
         job["stuck"] = stuck_of({**job, "subs": subs}, now)
         job.update(context_info(info), model=info["model"])
         for s in subs:
@@ -698,6 +749,8 @@ def conflicts_of(jobs, now):
     """the same file edited by two or more open jobs within CONFLICT_SEC, newest first"""
     by_file = {}
     for j in jobs:
+        if j["background"]:
+            continue  # no alerts about these
         for path, ts in j["edits"].items():
             if (now - ts).total_seconds() <= CONFLICT_SEC:
                 by_file.setdefault(path, []).append((ts, j))
@@ -727,12 +780,13 @@ def read_day(path, since, until=None):
     if until and until > datetime.now(timezone.utc):
         until = None  # a day that is not over: the diary and today's numbers share one reading
     stamp = (st.st_mtime, st.st_size, since, until)
-    hit = _day_cache.get(path)
+    hit = None if until else _day_cache.get(path)  # a past day is read once and kept elsewhere: today's reading stays here
     if hit and hit[0] == stamp:
         return hit[1]
     events, cwd, titles, entry, mode, ends, usage, billed = [], "", {}, "", "", [], [], set()
     before = None  # the last line before `since`: tells work that ran on past midnight
     person, asked = [], set()  # when a person wrote or answered, the day before `since` included; ids of the AI's questions
+    wrote = []  # the messages a person wrote that day, as keys
     earlier = []  # lines of the day before `since`: work since the last long rest can begin there
     asks, waits, edits = {}, [], []  # questions the AI asked, how long each waited for the answer, files edited
     turn = {"start": None, "tools": 0, "ended": set()}  # the turn in progress: when the person wrote, tools used since
@@ -766,6 +820,8 @@ def read_day(path, since, until=None):
                 continue  # a later day
             body = msg.get("id") or str(msg.get("content"))[:300] if isinstance(msg, dict) else ""
             key = (d.get("timestamp"), d.get("type"), body)
+            if typed_message(d, msg):
+                wrote.append(key)
             used = 0
             if d.get("type") == "user" and not d.get("isMeta") and isinstance(msg, dict) and user_text(msg) is not None:
                 turn["start"], turn["tools"] = ts, 0  # a person wrote: a new turn begins
@@ -803,8 +859,9 @@ def read_day(path, since, until=None):
     if events:
         out = {"title": titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or "",
                "cwd": cwd, "background": background_of(cwd, entry, mode), "events": events, "ends": ends, "usage": usage,
-               "before": before, "earlier": earlier, "person": person, "waits": waits, "edits": edits, "born": getattr(st, "st_birthtime", st.st_mtime), **shape(events)}
-    _day_cache[path] = (stamp, out)
+               "before": before, "earlier": earlier, "person": person, "wrote": wrote, "waits": waits, "edits": edits, "born": getattr(st, "st_birthtime", st.st_mtime), **shape(events)}
+    if not until:
+        _day_cache[path] = (stamp, out)
     return out
 
 
@@ -936,12 +993,12 @@ def _today_summary(now, since, until):
                 # nothing today, but it may have worked last evening (the file no longer changes, so this is read once)
                 if not until and st.st_mtime >= since.timestamp() - 86400:
                     old = read_one(f, since - timedelta(days=1), since)
-                    if old and not old["background"]:
+                    if old and not old["background"] and not marked("not_counted_dirs", old["cwd"] and folder_of(old["cwd"])):
                         eve += [e[1] for e in old["events"]]
                         typed += old["person"]
                 continue
             # a log begun after that day holds no new work of it (a fork's copied lines are counted in the original)
-            if until and getattr(st, "st_birthtime", 0) > until.timestamp():
+            if until and (st.st_birthtime if hasattr(st, "st_birthtime") else began(f) or 0) > until.timestamp():
                 continue
         except OSError:
             continue
@@ -960,6 +1017,7 @@ def _today_summary(now, since, until):
         subs = [read_one(sf, since, until) for sf in (f.parent / f.stem / "subagents").glob("*.jsonl")]
         got = shape(events)
         rows.append({**day, **got, "events": events, "key": f.stem, "place": project_of(day["cwd"]),
+                     "folder": str(folder_of(day["cwd"])) if day["cwd"] else "", "typed": len(own.intersection(day["wrote"])),
                      "ends": [t for k, t in day["ends"] if k in own],
                      "waits": [w for k, w in day["waits"] if k in own], "edits": [(t, fp) for k, t, fp in day["edits"] if k in own],
                      "usage": [u for u in day["usage"] if u[0] in own] + [u for s in subs if s for u in s["usage"]],
@@ -968,7 +1026,9 @@ def _today_summary(now, since, until):
         r["carried"] = bool(r["before"] and (r["first"] - r["before"]).total_seconds() < REST_SEC)
     tell_apart(rows)
     rows.sort(key=lambda r: -r["active"])
-    mine = [r for r in rows if not r["background"]]
+    for r in rows:
+        r["aside"] = not r["background"] and marked("not_counted_dirs", r["folder"])
+    mine = [r for r in rows if not r["background"] and not r["aside"]]
     first = min((r["first"] for r in mine), default=None)
     evening = eve + [t for r in mine for t in r["earlier"]]  # work of the day before, in any job
     rest = since_rest(evening + [e[1] for r in mine for e in r["events"]], now)
@@ -984,8 +1044,13 @@ def _today_summary(now, since, until):
             g["active"] = clock_time(g.pop("rows"))  # sessions side by side in one place count once
         return sorted(out.values(), key=lambda g: -g["active"])
 
+    places = group(mine, "place")
+    out_of_sight = {r["place"] for r in mine if marked("hidden_dirs", r["folder"])}
+    for p in places:
+        p["hidden"] = p["place"] in out_of_sight
     # background sessions (tools' own work) stay out of your totals and places, listed apart by who ran them
-    return {"sessions": mine, "places": group(mine, "place"),
+    return {"sessions": mine, "places": places, "rows": rows,
+            "not_counted": group([r for r in rows if r["aside"]], "place"), "typed": sum(r["typed"] for r in mine),
             "background": group([r for r in rows if r["background"]], "background"),
             "active": sum(r["active"] for r in mine), "tools": sum(r["tools"] for r in mine),
             "since_rest": rest, "sitting": sitting(typed + [t for r in mine for t in r["person"]], now),
@@ -1031,10 +1096,27 @@ def waits_and_clashes(rows):
             "clash_file": Path(clashed[0]).name if clashed else ""}
 
 
+_began = {}
+
+
+def began(path):
+    """time of a log's first line, or None. Lines are only ever added, so it is read once"""
+    if path not in _began:
+        first = None
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                first = next((ts for ts in (parse_ts(d.get("timestamp")) for d in log_lines(fh)) if ts), None)
+        except OSError:
+            return None
+        if not first:
+            return None  # nothing in it yet
+        _began[path] = first.timestamp()
+    return _began[path]
+
+
 def oldest_log():
-    """when the oldest log still on disk began: the diary does not go back further"""
-    born = [getattr(st, "st_birthtime", st.st_mtime) for f in PROJECTS.glob("*/*.jsonl") for st in [f.stat()]]
-    return min(born, default=None)
+    """when the oldest log still on disk began: past days do not go back further"""
+    return min((t for f in PROJECTS.glob("*/*.jsonl") if not any(k in f.parent.name for k in SKIP_DIRS) for t in [began(f)] if t), default=None)
 
 
 def tokens_by_model(rows):

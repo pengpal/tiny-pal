@@ -102,7 +102,7 @@
     <div class="first">
       <div>
         <h1 data-en="Getting started with P.A.L.">เริ่มใช้ P.A.L.</h1>
-        <p data-en="P.A.L. (Personal Agent Lookout) watches every Claude Code job on this machine and tells you which are working, which need a reply and which are done. Your job data never leaves it.">P.A.L. (Personal Agent Lookout) คอยดู Claude Code ทุกงานในเครื่องนี้ แล้วบอกว่างานไหนกำลังทำ งานไหนรอตอบ งานไหนเสร็จแล้ว ข้อมูลงานไม่ออกจากเครื่อง</p>
+        <p data-en="P.A.L. (Personal Agent Lookout) watches every Claude Code job on this machine and tells you which are working, which need a reply and which are done. Your job data never leaves it.">P.A.L. (Personal Agent Lookout) คอยดู Claude Code ทุกงานในเครื่องนี้ แล้วบอกว่างานไหนกำลังทำ งานไหนรอคุณตอบ งานไหนเสร็จแล้ว ข้อมูลงานไม่ออกจากเครื่อง</p>
       </div>
       <div><div class="hero"></div><p data-en="An example. Every job on this page is made up">ตัวอย่าง งานทั้งหมดในหน้านี้เป็นของสมมติ</p></div>
     </div>
@@ -116,11 +116,11 @@
     <div class="looks">
     <figure>
       <div class="win s-wait" style="--pace:0.6" data-rate="2" data-state="wait" data-en-sessions='[{"name": "Café site", "st": "waiting", "subs": 0, "task": "Asking which main color to use", "app": "t3-code"}, {"name": "Recipe book", "st": "working", "subs": 0, "task": "Edit: menu page", "app": "t3-code"}]' data-sessions='[{"name": "เว็บร้านกาแฟ", "st": "waiting", "subs": 0, "task": "ถามว่าใช้สีหลักสีไหนดี", "app": "t3-code"}, {"name": "สมุดสูตรอาหาร", "st": "working", "subs": 0, "task": "Edit: หน้าเมนู", "app": "t3-code"}]'>
-        <div class="bubble"><span class="txt" data-en="Café site needs a reply">เว็บร้านกาแฟ รอตอบอยู่</span><button type="button" data-en="Open to reply">ไปตอบ</button></div>
+        <div class="bubble"><span class="txt" data-en="Café site needs a reply">เว็บร้านกาแฟ รอคุณตอบอยู่</span><button type="button" data-en="Open to reply">ไปตอบ</button></div>
         <div class="stage"><div class="ring"></div><div class="ring r2"></div><div class="body"></div></div>
         <div class="hud"></div>
       </div>
-      <figcaption lang="th"><b>สีส้ม รอตอบ</b>Claude ถามหรือรอกดอนุญาต กดปุ่มไปตอบได้เลย</figcaption>
+      <figcaption lang="th"><b>สีส้ม รอคุณตอบ</b>Claude ถามหรือรอคุณอนุญาต กดปุ่มไปตอบได้เลย</figcaption>
       <figcaption lang="en"><b>Orange: needs a reply</b>Claude asked something or needs permission. Click the button to answer</figcaption>
     </figure>
     <figure>
@@ -129,7 +129,7 @@
         <div class="stage"><div class="body"></div></div>
         <div class="hud"></div>
       </div>
-      <figcaption lang="th"><b>สีส้ม หน้ากังวล</b>งานหยุดกลางทาง ติดอยู่นาน หรือแก้ไฟล์ชนกัน</figcaption>
+      <figcaption lang="th"><b>สีส้ม หน้ากังวล</b>งานหยุดกลางทาง น่าจะติดอยู่ หรือแก้ไฟล์เดียวกัน</figcaption>
       <figcaption lang="en"><b>Orange, worried face</b>A job was cut off, may be stuck, or clashes with another on a file</figcaption>
     </figure>
     <figure>
@@ -179,17 +179,18 @@
       <summary><b data-en="Main page">หน้าหลัก</b><span data-en="The panels around the character show your jobs, the time worked and what happened today">แผงรอบตัวละครบอกงาน เวลา และเรื่องที่เกิดขึ้นวันนี้</span></summary>
       <div class="in">
       <div lang="th"><dl class="t">
-        <dt>ต้องไปดู</dt><dd>ซ้ายบน งานที่รอหรือมีปัญหา แต่ละเรื่องมีปุ่มพาไป รอนานสุดขึ้นก่อน ไฟล์ชนกันพาไปงานที่แก้ล่าสุด</dd>
+        <dt>ต้องไปดู</dt><dd>ซ้ายบน งานที่รอหรือมีปัญหา แต่ละเรื่องมีปุ่มพาไป รอนานสุดขึ้นก่อน ถ้าแก้ไฟล์เดียวกันจะพาไปงานที่แก้ล่าสุด</dd>
         <dt>งานที่เปิดอยู่</dt><dd>ซ้ายล่าง งานที่ขยับอยู่ขึ้นก่อน งานพักต่อท้าย กดแถวเพื่อเปิดการ์ด กด Esc เพื่อปิด</dd>
-        <dt>วันนี้</dt><dd>ขวาบน เวลาที่ AI ทำงาน ครบ 8 ชั่วโมงเต็มวง ส่วนที่เกินเป็นเส้นขาวรอบนอก งานที่ทำพร้อมกันนับครั้งเดียว บรรทัดที่ซ้ำจากการ fork หรือ resume ไม่นับ</dd>
-        <dt>ล่าสุด</dt><dd>ขวาล่าง งานไหนเริ่ม หยุด เสร็จ หรือรอตอบตอนกี่โมง ใหม่อยู่บน</dd>
-        <dt>ไทม์ไลน์</dt><dd>ล่างสุด หนึ่งแถวต่อโปรเจค แถวสีม่วงรวมทุกโปรเจค แถบสว่างคืองานที่ยังเปิดอยู่ เส้นขาวคือตอนนี้ เงียบเกิน 5 นาทีนับเป็นช่วงใหม่ มุมขวาเลือกช่วงเวลาได้ แต่ตัวเลขหลังชื่อเป็นยอดทั้งวันเสมอ</dd>
+        <dt>วันนี้</dt><dd>ขวาบน เวลาที่ AI ทำงาน ครบ 8 ชั่วโมงเต็มวง ส่วนที่เกินเป็นเส้นขาวรอบนอก งานที่ทำพร้อมกันนับครั้งเดียว บรรทัดที่ซ้ำจากการ fork หรือ resume ไม่นับ กดที่วงเพื่อดูว่าใช้เวลากับอะไรบ้าง</dd>
+        <dt>วันก่อน ๆ</dt><dd>กดลูกศรข้างคำว่าวันนี้ ตัวละคร งานที่เปิดอยู่ และเรื่องที่ต้องไปดูยังเป็นของตอนนี้ ย้อนได้ราว 30 วันก่อนเริ่มใช้ จากนั้นเก็บไว้ให้เรื่อย ๆ ใน <code>days.json</code> มีชื่องาน โฟลเดอร์ และเวลา ไม่มีข้อความที่คุย</dd>
+        <dt>ล่าสุด</dt><dd>ขวาล่าง งานไหนเริ่ม หยุด เสร็จ หรือรอคุณตอบตอนกี่โมง ใหม่อยู่บน</dd>
+        <dt>ไทม์ไลน์</dt><dd>ล่างสุด หนึ่งแถวต่อโปรเจค แถวสีม่วงรวมทุกโปรเจค แถบสว่างคืองานที่ยังเปิดอยู่ เส้นขาวคือตอนนี้ เงียบเกิน 5 นาทีนับเป็นช่วงใหม่ มุมขวาเลือกช่วงเวลาได้ แต่ตัวเลขหลังชื่อเป็นยอดทั้งวันเสมอ กดชื่อโปรเจคเพื่อดูทีละงาน ชี้ที่แถวแล้วกดจุดสามจุดเพื่อซ่อนแถว หรือไม่นับโปรเจคนั้นเลย เอากลับมาได้ที่ใต้ไทม์ไลน์</dd>
       </dl>
       <h3>สัญลักษณ์บนแถบบน</h3>
       <dl class="t">
         <dt><i class="mk mk-working" style="--k:#39FF9E"></i> กำลังทำ</dt><dd>ข้าวหลามตัดสีเขียว</dd>
-        <dt><i class="mk mk-waiting" style="--k:#FF7A3D"></i> รอคน</dt><dd>สามเหลี่ยมสีส้ม</dd>
-        <dt><i class="mk mk-trouble" style="--k:#FF7A3D"></i> น่าไปดู</dt><dd>กากบาทสีส้ม ขึ้นเฉพาะตอนมี</dd>
+        <dt><i class="mk mk-waiting" style="--k:#FF7A3D"></i> รอคุณ</dt><dd>สามเหลี่ยมสีส้ม</dd>
+        <dt><i class="mk mk-trouble" style="--k:#FF7A3D"></i> อาจมีปัญหา</dt><dd>กากบาทสีส้ม ขึ้นเฉพาะตอนมี</dd>
         <dt><i class="mk mk-done" style="--k:#FFE45C"></i> เพิ่งเสร็จ</dt><dd>วงกลมสีเหลือง</dd>
         <dt><i class="mk mk-sleeping" style="--k:#7C86C4"></i> พัก</dt><dd>ขีดสีม่วงเทา</dd>
       </dl>
@@ -197,9 +198,10 @@
       <div lang="en"><dl class="t">
         <dt>Needs you</dt><dd>Top left. Jobs that wait or have a problem, longest wait first, each with a button that takes you there. For clashing files it opens the job that edited last</dd>
         <dt>Open jobs</dt><dd>Bottom left. Active jobs first, then resting ones. Click a row to open its card, and press Esc to close it</dd>
-        <dt>Today</dt><dd>Top right. How long AI has worked. The ring is full at 8 hours, and a white line outside it counts on. Jobs at the same time count once, and lines copied by a fork or resume are not counted again</dd>
+        <dt>Today</dt><dd>Top right. How long AI has worked. The ring is full at 8 hours, and a white line outside it counts on. Jobs at the same time count once, and lines copied by a fork or resume are not counted again. Click the ring to see where the time went</dd>
+        <dt>Past days</dt><dd>Press the arrows beside Today. The character, the open jobs and what needs you stay with now. You can go back about 30 days before you started using tiny-pal, and every day since is kept in <code>days.json</code>: job names, folders and times, never what was said</dd>
         <dt>Latest</dt><dd>Bottom right. When each job started, stopped, finished or needed a reply, newest on top</dd>
-        <dt>Timeline</dt><dd>At the bottom, one row for each project. The purple row is all of them together, a bright bar is a job that is still open, and the white line is now. A gap of over 5 quiet minutes starts a new bar. Pick the hours shown at the right; the number after a name is always the whole day</dd>
+        <dt>Timeline</dt><dd>At the bottom, one row for each project. The purple row is all of them together, a bright bar is a job that is still open, and the white line is now. A gap of over 5 quiet minutes starts a new bar. Pick the hours shown at the right; the number after a name is always the whole day. Click a project's name to see each job. Point at a row and press the three dots to hide it, or to leave the project out of the count. The line under the timeline brings it back</dd>
       </dl>
       <h3>The signs in the top bar</h3>
       <dl class="t">
@@ -232,12 +234,12 @@
       </div>
     </details>
     <details id="look">
-      <summary><b data-en="Needs a look">น่าไปดู</b><span data-en="Jobs that did not ask anything, but may have a problem">งานที่ไม่ได้ถามอะไร แต่น่าจะมีปัญหา</span></summary>
+      <summary><b data-en="Needs a look">อาจมีปัญหา</b><span data-en="Jobs that did not ask anything, but may have a problem">งานที่ไม่ได้ถามอะไร แต่น่าจะมีปัญหา</span></summary>
       <div class="in">
       <div lang="th"><dl class="t">
-        <dt>ติดอยู่นาน</dt><dd>คำสั่งไม่จบเกิน 10 นาที อาจแค่ยังรันอยู่ก็ได้</dd>
-        <dt>หยุดกลางทาง</dt><dd>Claude หยุดเพราะ error เช่น ชนลิมิต ค้างไว้จนกว่าจะสั่งงานต่อหรือปิดงาน ถ้ากดหยุดเองจะขึ้นเป็นพัก</dd>
-        <dt>แก้ไฟล์ชนกัน</dt><dd>งานที่เปิดอยู่สองงานขึ้นไปแก้ไฟล์เดียวกันภายใน 30 นาที การอ่านไม่นับ</dd>
+        <dt>น่าจะติดอยู่</dt><dd>คำสั่งไม่จบเกิน 10 นาที อาจแค่ยังรันอยู่ก็ได้</dd>
+        <dt>หยุดกลางทาง</dt><dd>Claude หยุดเพราะ error เช่น ใช้ครบลิมิตแล้ว ค้างไว้จนกว่าจะสั่งงานต่อหรือปิดงาน ถ้ากดหยุดเองจะขึ้นเป็นพัก</dd>
+        <dt>แก้ไฟล์เดียวกัน</dt><dd>งานที่เปิดอยู่สองงานขึ้นไปแก้ไฟล์เดียวกันภายใน 30 นาที การอ่านไม่นับ</dd>
         <dt>ความจำใกล้เต็ม</dt><dd>ใช้ไป 80% ของขนาดที่ Claude จะย่อบทสนทนาเอง สั่ง <code>/compact</code> ได้ เรื่องนี้ขึ้นในแผง "ต้องไปดู" แต่ไม่เปลี่ยนสถานะของงาน</dd>
       </dl></div>
       <div lang="en"><dl class="t">
@@ -253,7 +255,7 @@
       <div class="in">
       <div lang="th"><dl class="t">
         <dt>เสียงทั้งหมด</dt><dd>ทำนองเตือน เสียงตัวละครพูด และเสียงเบา ๆ ตอนกดของในหน้า</dd>
-        <dt>เฉพาะแจ้งเตือน</dt><dd>ทำนองสั้น ๆ ตอนมีเรื่อง ติดตั้งครั้งแรกเริ่มที่แบบนี้</dd>
+        <dt>แค่เสียงเตือน</dt><dd>ทำนองสั้น ๆ ตอนมีเรื่อง ติดตั้งครั้งแรกเริ่มที่แบบนี้</dd>
         <dt>ปิดเสียง</dt><dd>เงียบทั้งหมด ลำโพงมีขีดฆ่า ข้อความยังขึ้นในกล่องข้อความ</dd>
       </dl></div>
       <div lang="en"><dl class="t">
@@ -261,11 +263,11 @@
         <dt>Alerts only</dt><dd>A short tune when something happens. A new install starts here</dd>
         <dt>Muted</dt><dd>No sound at all, with a line through the speaker. The words still show in the bubble</dd>
       </dl></div>
-      <p class="try-sound"><span data-en="Try them">ลองฟัง</span><button type="button" data-try-sound="done" data-en="Finished">เสร็จ</button><button type="button" data-try-sound="wait" data-en="Needs a reply">รอตอบ</button><button type="button" data-try-sound="stuck" data-en="Stuck">ติดอยู่นาน</button><span class="try-note" role="status"></span></p>
+      <p class="try-sound"><span data-en="Try them">ลองฟัง</span><button type="button" data-try-sound="done" data-en="Finished">เสร็จ</button><button type="button" data-try-sound="wait" data-en="Needs a reply">รอคุณตอบ</button><button type="button" data-try-sound="stuck" data-en="Stuck">น่าจะติดอยู่</button><span class="try-note" role="status"></span></p>
       <div lang="th"><dl class="t">
         <dt>เสร็จ</dt><dd>เสียงแก้วไล่ขึ้นแล้วจบ</dd>
-        <dt>รอตอบ</dt><dd>เสียงแก้วไล่ขึ้นสองรอบ ค้างไว้เหมือนถาม ใช้กับความจำใกล้เต็มด้วย</dd>
-        <dt>ติดอยู่นาน</dt><dd>เสียงทุ้มไล่ลง ใช้กับหยุดกลางทางและแก้ไฟล์ชนกันด้วย</dd>
+        <dt>รอคุณตอบ</dt><dd>เสียงแก้วไล่ขึ้นสองรอบ ค้างไว้เหมือนถาม ใช้กับความจำใกล้เต็มด้วย</dd>
+        <dt>น่าจะติดอยู่</dt><dd>เสียงทุ้มไล่ลง ใช้กับหยุดกลางทางและแก้ไฟล์เดียวกันด้วย</dd>
       </dl>
       <p>เพิ่งเปิดหน้าแล้วไม่มีเสียง ให้คลิกหน้าเว็บหนึ่งครั้งก่อน เบราว์เซอร์ถึงจะยอมให้เล่นเสียง</p>
       <p>ตัวละครพูดเป็นเสียงพึมพำ ไม่เป็นคำ คำจริงอยู่ในกล่องข้อความ เสียงสร้างในเบราว์เซอร์ ไม่มีอะไรส่งออกนอกเครื่อง</p></div>
@@ -279,15 +281,15 @@
       </div>
     </details>
     <details id="alerts">
-      <summary><b data-en="Alerts">แจ้งเตือน</b><span data-en="The tab title always tells the most urgent thing. Pop-ups can be turned on in the settings">ชื่อแท็บบอกเรื่องด่วนเสมอ เปิดป๊อปอัปเพิ่มได้ในปุ่มตั้งค่า</span></summary>
+      <summary><b data-en="Alerts">แจ้งเตือน</b><span data-en="The tab title always tells the most urgent thing. Pop-ups can be turned on in the settings">ชื่อแท็บบอกเรื่องด่วนเสมอ เปิดเด้งเตือนเพิ่มได้ในปุ่มตั้งค่า</span></summary>
       <div class="in">
       <div lang="th"><dl class="t">
-        <dt>ชื่อแท็บ</dt><dd>เช่น "P.A.L. รอคน 2" ถ้าไม่มีงานรอ จะบอกงานที่น่าไปดู แล้วจึงงานที่เสร็จตอนเปิดแท็บอื่นอยู่</dd>
-        <dt>ป๊อปอัป</dt><dd>ขึ้นเฉพาะตอนไม่ได้ดูหน้าหลัก กดแล้วไปที่งาน เปิดหลายหน้าก็ขึ้นครั้งเดียว แต่ละเบราว์เซอร์ต้องกดอนุญาตหนึ่งครั้ง</dd>
+        <dt>ชื่อแท็บ</dt><dd>เช่น "P.A.L. รอคุณ 2" ถ้าไม่มีงานรอ จะบอกงานที่อาจมีปัญหา แล้วจึงงานที่เสร็จตอนเปิดแท็บอื่นอยู่</dd>
+        <dt>เด้งเตือน</dt><dd>ขึ้นเฉพาะตอนไม่ได้ดูหน้าหลัก กดแล้วไปที่งาน เปิดหลายหน้าก็ขึ้นครั้งเดียว แต่ละเบราว์เซอร์ต้องกดอนุญาตหนึ่งครั้ง</dd>
         <dt>รอนาน</dt><dd>เตือนอีกครั้งเมื่อรอเกิน 30 นาที</dd>
       </dl>
       <p>ต้องเปิดหน้าหลักหรือจอลอยไว้ หน้าคู่มือไม่เตือน สลับไปแอปอื่นได้ แต่ปิดหน้าแล้วจะไม่เตือน</p>
-      <p>ถ้าเบราว์เซอร์ไม่ให้ขึ้นป๊อปอัป จะใช้การแจ้งเตือนของ Mac แทน ซึ่งกดแล้วไม่พาไปที่งาน</p></div>
+      <p>ถ้าเบราว์เซอร์ไม่ให้เด้งเตือน จะใช้การแจ้งเตือนของ Mac แทน ซึ่งกดแล้วไม่พาไปที่งาน</p></div>
       <div lang="en"><dl class="t">
         <dt>Tab title</dt><dd>Such as "P.A.L. 2 need you". With nobody waiting, it tells which jobs need a look, then which finished while you were on another tab</dd>
         <dt>Pop-ups</dt><dd>Only while you are not looking at the main page. Click one to go to the job. With several pages open you still get one. Each browser asks for permission once</dd>
@@ -321,7 +323,7 @@
         <dt>เล็ก</dt><dd>กว้างไม่ถึง 300px กดลูกแสงแล้วชื่องานขึ้นในกล่องข้อความ ไม่เปิดการ์ด</dd>
         <dt>กลาง</dt><dd>ขนาดที่เปิดมา กดลูกแสงแล้วเปิดการ์ด</dd>
         <dt>ใหญ่</dt><dd>กว้าง 500px สูง 300px ขึ้นไป มีรายการงานข้างตัว</dd>
-        <dt>ลอยเอง</dt><dd>ติ๊กในปุ่มตั้งค่า แล้วตัวละครลอยเมื่อคลิกที่ว่างในหน้าหลักครั้งแรกหลังเปิด เบราว์เซอร์ไม่ให้ลอยโดยไม่มีการคลิก</dd>
+        <dt>จอลอย</dt><dd>ติ๊กในปุ่มตั้งค่า แล้วตัวละครลอยเมื่อคลิกที่ว่างในหน้าหลักครั้งแรกหลังเปิด เบราว์เซอร์ไม่ให้ลอยโดยไม่มีการคลิก</dd>
       </dl>
       <p>แถบบนของจอลอยเป็นของเบราว์เซอร์ ขึ้นชื่อที่อยู่ที่ใช้เปิดหน้า ถ้าไม่อยากเห็นเป็นตัวเลข ให้เปิดผ่าน http://pal.localhost:8743</p></div>
       <div lang="en"><p>Click the icon with two overlapping windows at the top right of the main page. Drag the character to any corner, and drag its edge to resize it. The browser remembers the size and place. Click "Bring back" to return the character to the page.</p>
@@ -351,7 +353,7 @@
     <details id="chat">
       <summary><b data-en="Chat">ถามในแชท</b><span data-en="The button at the bottom right of the main page. Pick a question; it uses nothing from your plan">ปุ่มมุมขวาล่างของหน้าหลัก เลือกคำถามได้ ไม่ใช้โควตา</span></summary>
       <div class="in">
-      <div lang="th"><p>มีคำถามราว 45 ข้อ แบ่ง 5 หมวด หมวด "แนะนำ" ขึ้นข้อที่เข้ากับตอนนี้ เช่น มีงานรอตอบจะขึ้น "ใครรออยู่"</p>
+      <div lang="th"><p>มีคำถามราว 45 ข้อ แบ่ง 5 หมวด หมวด "แนะนำ" ขึ้นข้อที่เข้ากับตอนนี้ เช่น มีงานรอคุณตอบจะขึ้น "งานไหนรออยู่บ้าง"</p>
       <p>คำตอบมาจากข้อมูลในเครื่อง ไม่ได้ถาม AI จึงพิมพ์ถามเองไม่ได้ บทสนทนา 30 ข้อล่าสุดเก็บไว้จนกว่าจะปิดหน้า กดปุ่มเดิมหรือ Esc เพื่อปิด</p></div>
       <div lang="en"><p>There are about 45 questions in 5 topics. "For now" shows the ones that fit the moment, such as "Which jobs are waiting?" when one is.</p>
       <p>Answers come from data on this machine. No AI is asked, so you can't type your own question. The last 30 stay until you close the page. Click the same button or press Esc to close the chat.</p></div>
@@ -392,13 +394,13 @@
       <div class="in">
       <div lang="th"><p>เช็กจากบนลงล่าง เจอข้อแรกที่ตรงก็ใช้ข้อนั้น</p>
       <dl class="t">
-        <dt>กังวล</dt><dd>มีงานติดอยู่นาน หยุดกลางทาง แก้ไฟล์ชนกัน หรือความจำใกล้เต็ม</dd>
-        <dt>ใจร้อน</dt><dd>มีงานรอตอบเกิน 10 นาที หรือรอพร้อมกัน 2 งานขึ้นไป</dd>
+        <dt>กังวล</dt><dd>มีงานติด หยุดกลางทาง แก้ไฟล์เดียวกัน หรือความจำใกล้เต็ม</dd>
+        <dt>ใจร้อน</dt><dd>มีงานรอคุณตอบเกิน 10 นาที หรือรอพร้อมกัน 2 งานขึ้นไป</dd>
         <dt>หมดแรง</dt><dd>AI ทำงานรวมเกิน 10 ชั่วโมง นับแบบเดียวกับเหนื่อย</dd>
         <dt>ง่วง</dt><dd>ห้าทุ่มถึงตีห้า ในวันที่มีงาน</dd>
         <dt>เหนื่อย</dt><dd>AI ทำงานรวมเกิน 8 ชั่วโมง หยุดเกิน 2 ชั่วโมงแล้วเริ่มนับใหม่</dd>
         <dt>ภูมิใจ</dt><dd>ชั่วโมงที่ผ่านมาเสร็จ 3 รอบขึ้นไป นับเฉพาะรอบที่ใช้เครื่องมือและนาน 2 นาทีขึ้นไป</dd>
-        <dt>ตื่นเต้น</dt><dd>ทำพร้อมกัน 3 งานขึ้นไป หรือใช้เครื่องมือ 30 ครั้งต่อนาทีขึ้นไป</dd>
+        <dt>ตื่นเต้น</dt><dd>ทำพร้อมกัน 3 งานขึ้นไป หรือทำ 30 ขั้นตอนต่อนาทีขึ้นไป</dd>
         <dt>สดชื่น</dt><dd>ชั่วโมงแรกหลังเริ่มงานของวัน</dd>
         <dt>เหงา</dt><dd>8 โมงถึง 2 ทุ่ม ไม่มีงานขยับเกิน 2 ชั่วโมง</dd>
         <dt>สบาย ๆ</dt><dd>ไม่ตรงข้อไหนเลย</dd>
@@ -411,7 +413,7 @@
         <dt>Sleepy</dt><dd>11 pm to 5 am, on a day with work</dd>
         <dt>Tired</dt><dd>AI has worked more than 8 hours. A break of over 2 hours starts the count again</dd>
         <dt>Proud</dt><dd>3 or more requests finished in the past hour. Only ones that used tools and took at least 2 minutes count</dd>
-        <dt>Excited</dt><dd>3 or more jobs at once, or 30 or more tool calls a minute</dd>
+        <dt>Excited</dt><dd>3 or more jobs at once, or 30 or more steps a minute</dd>
         <dt>Fresh</dt><dd>The first hour after the day's first job started</dd>
         <dt>Lonely</dt><dd>8 am to 8 pm, and no job has moved for over 2 hours</dd>
         <dt>Calm</dt><dd>None of the above</dd>
@@ -423,12 +425,13 @@
       <div class="in">
       <div lang="th"><dl class="t">
         <dt>ลูบ</dt><dd>ลากเมาส์ไปกลับบนตัวละคร หรือใช้นิ้วลูบบนจอสัมผัส แต่ละตัวชอบไม่เหมือนกัน</dd>
-        <dt>ตอนกลับมา</dt><dd>ไม่แตะเครื่อง 10 นาทีขึ้นไปแล้วกลับมา ตัวละครสรุปว่าระหว่างนั้นมีอะไรเสร็จหรือรอตอบ ใช้ได้บน macOS อ่านแค่ว่าแตะเครื่องครั้งล่าสุดเมื่อไร ไม่รู้ว่าพิมพ์อะไร</dd>
+        <dt>ตอนกลับมา</dt><dd>ไม่แตะเครื่อง 10 นาทีขึ้นไปแล้วกลับมา ตัวละครสรุปว่าระหว่างนั้นมีอะไรเสร็จหรือรอคุณตอบ ใช้ได้บน macOS อ่านแค่ว่าแตะเครื่องครั้งล่าสุดเมื่อไร ไม่รู้ว่าพิมพ์อะไร</dd>
         <dt>คริสต์มาส</dt><dd>25 ธ.ค. มีคำอวยพร ของขวัญ การ์ดต้นคริสต์มาส และหิมะตก</dd>
         <dt>ปีใหม่</dt><dd>1 ม.ค. มีคำอวยพร การ์ดเลขปี และพลุ เปิดหน้าหลักไว้ก่อนเที่ยงคืนจะนับถอยหลังสิบวินาทีให้</dd>
+        <dt>วาเลนไทน์</dt><dd>14 ก.พ. มีคำอวยพร การ์ดหัวใจ และหัวใจลอยขึ้นรอบตัวละคร</dd>
         <dt>หลังอัปเดต</dt><dd>มีพลุฉลองหนึ่งครั้งต่อเบราว์เซอร์</dd>
       </dl>
-      <p>วันพิเศษกดที่ตัวละครเพื่อฟังคำอวยพรถัดไปได้ทั้งวัน งานที่รอตอบยังขึ้นก่อนเสมอ</p></div>
+      <p>วันพิเศษกดที่ตัวละครเพื่อฟังคำอวยพรถัดไปได้ทั้งวัน งานที่รอคุณตอบยังขึ้นก่อนเสมอ</p></div>
       <div lang="en"><dl class="t">
         <dt>Stroke it</dt><dd>Move the pointer back and forth over the character, or use a finger on a touch screen. Each one likes it in its own way</dd>
         <dt>Welcome back</dt><dd>Come back after 10 minutes or more away, and the character sums up what finished or needs a reply. macOS only. It reads only when the machine was last used, never what you type</dd>
@@ -520,7 +523,7 @@
       <div lang="th"><div class="flow">
       <div><b>log ของ Claude Code</b><code>~/.claude/projects/*/*.jsonl</code> กับ <code>~/.claude/sessions/&lt;pid&gt;.json</code> ที่บอกว่า process ไหนยังรันอยู่</div>
       <span>อ่านอย่างเดียว ไม่แก้ log</span>
-      <div><b>tiny-pal</b> <code>server.py</code> ที่ 127.0.0.1:8743 อ่าน log ด้วย <code>agent_log.py</code> แล้วให้ข้อมูลสองทาง: <code>/api/status</code> (งานที่เปิดอยู่ สถานะ เครื่องมือล่าสุด จำนวนตัวช่วย งานชนกัน) และ <code>/api/today</code> (เวลาทำงาน จำนวนเครื่องมือ ตามโปรเจค ตามช่วงเวลา) ส่งหน้าเว็บ และรับคำสั่งเปิด thread ใน T3 หรือ session ในแอป Claude</div>
+      <div><b>tiny-pal</b> <code>server.py</code> ที่ 127.0.0.1:8743 อ่าน log ด้วย <code>agent_log.py</code> แล้วให้ข้อมูลสองทาง: <code>/api/status</code> (งานที่เปิดอยู่ สถานะ เครื่องมือล่าสุด จำนวนตัวช่วย งานที่แก้ไฟล์เดียวกัน) และ <code>/api/today</code> (เวลาทำงาน จำนวนขั้นตอน ตามโปรเจค ตามช่วงเวลา) วันก่อน ๆ อยู่ที่ <code>/api/day</code> ส่งหน้าเว็บ และรับคำสั่งเปิด thread ใน T3 หรือ session ในแอป Claude</div>
       <span>ดึงทุก 4 วินาที</span>
       <div><b>หน้าเว็บ</b> วาดตัวละคร ลูกแสง แท่น และแผงต่าง ๆ จากข้อมูลล่าสุด</div>
       </div>
@@ -528,7 +531,7 @@
       <div lang="en"><div class="flow">
       <div><b>Claude Code's logs</b><code>~/.claude/projects/*/*.jsonl</code> and <code>~/.claude/sessions/&lt;pid&gt;.json</code>, which says which processes are still running</div>
       <span>read only, the logs are never changed</span>
-      <div><b>tiny-pal</b> <code>server.py</code> at 127.0.0.1:8743 reads the logs with <code>agent_log.py</code> and answers in two places: <code>/api/status</code> (open jobs, their status, latest tool, helpers and clashes) and <code>/api/today</code> (work time and tool calls, by project and by time of day). It also serves the page, and opens a thread in T3 or a session in the Claude app when you ask</div>
+      <div><b>tiny-pal</b> <code>server.py</code> at 127.0.0.1:8743 reads the logs with <code>agent_log.py</code> and answers in two places: <code>/api/status</code> (open jobs, their status, latest tool, helpers and clashes) and <code>/api/today</code> (work time and steps, by project and by time of day). Past days are at <code>/api/day</code>. It also serves the page, and opens a thread in T3 or a session in the Claude app when you ask</div>
       <span>every 4 seconds</span>
       <div><b>The page</b> draws the character, lights, stage and panels from the latest data</div>
       </div>
@@ -541,13 +544,13 @@
       <div lang="th"><dl class="t">
         <dt>กำลังทำ</dt><dd>ไฟล์สถานะบอกว่า busy หรือ log มีอะไรใหม่ภายใน 2 นาทีโดยที่รอบยังไม่จบ</dd>
         <dt>คำสั่งเบื้องหลัง</dt><dd>Claude จบรอบแต่ยังมีคำสั่งรันค้าง นับเป็นกำลังทำ เพราะพอคำสั่งจบ Claude จะทำต่อเอง server ที่เปิดทิ้งไว้ก็นับด้วย เลิกนับเมื่อครบเวลาที่คำสั่งตั้งไว้ ถ้าไม่ได้ตั้งคือ 30 นาที</dd>
-        <dt>รอตอบ</dt><dd>ข้อความสุดท้ายจบด้วยคำถาม หรือมีคำถามแบบเลือกตอบ (AskUserQuestion) ค้างอยู่ รอข้ามวันได้ Claude Code รุ่นเก่าที่ไม่มีไฟล์สถานะรอได้ 2 ชั่วโมง</dd>
-        <dt>รอกดอนุญาต</dt><dd>ไฟล์สถานะบอกว่า waiting ด้วยเหตุผลอื่นที่ไม่ใช่ input needed ปุ่มเปลี่ยนเป็น "ไปอนุญาต"</dd>
-        <dt>เพิ่งเสร็จ</dt><dd>เคยกำลังทำแล้วกลายเป็นว่าง โดยไม่ได้หยุดเพราะ error คนกดหยุด หรือรอคนก่อน ตัวละครพูดถึง 90 วินาที ลูกแสงเหลืองอยู่ 5 นาที</dd>
+        <dt>รอคุณตอบ</dt><dd>ข้อความสุดท้ายจบด้วยคำถาม หรือมีคำถามแบบเลือกตอบ (AskUserQuestion) ค้างอยู่ รอข้ามวันได้ Claude Code รุ่นเก่าที่ไม่มีไฟล์สถานะรอได้ 2 ชั่วโมง</dd>
+        <dt>รอคุณอนุญาต</dt><dd>ไฟล์สถานะบอกว่า waiting ด้วยเหตุผลอื่นที่ไม่ใช่ input needed ปุ่มเปลี่ยนเป็น "ไปอนุญาต"</dd>
+        <dt>เพิ่งเสร็จ</dt><dd>เคยกำลังทำแล้วกลายเป็นว่าง โดยไม่ได้หยุดเพราะ error คนกดหยุด หรือรอคุณก่อน ตัวละครพูดถึง 90 วินาที ลูกแสงเหลืองอยู่ 5 นาที</dd>
         <dt>พัก</dt><dd>ไฟล์สถานะบอกว่า idle รุ่นเก่าดูจาก log ที่เงียบเกิน 2 นาที ว่างเกิน 2 ชั่วโมงและไม่ขยับตั้งแต่เที่ยงคืนจะไม่แสดง</dd>
       </dl>
       <h3>มีหลายงานพร้อมกัน</h3>
-      <p>ตัวละครพูดถึงงานเดียว เรียงจาก รอคน เพิ่งเสร็จ น่าไปดู กำลังทำ แล้วจึงพัก</p>
+      <p>ตัวละครพูดถึงงานเดียว เรียงจาก รอคุณ เพิ่งเสร็จ อาจมีปัญหา กำลังทำ แล้วจึงพัก</p>
       <p>ถ้ามีงานรอพร้อมกับงานอื่น จะสลับพูดทุก 10 วินาที งานที่เพิ่งเริ่มรอขึ้นทันทีและอยู่ 30 วินาที ชี้ที่กล่องข้อความหรือเปิดการ์ดไว้เพื่อหยุดสลับ</p>
       <h3>งานหายจากจอเมื่อไร</h3>
       <dl class="t">
@@ -579,18 +582,18 @@
       </div>
     </details>
     <details id="numbers">
-      <summary><b data-en="The ring and the numbers">ตัวเลขกับวงบนแท่น</b><span data-en="The ring spins faster the more tools the AI uses. Each part of it is one job">วงหมุนเร็วเมื่อ AI ใช้เครื่องมือถี่ แต่ละช่องคือหนึ่งงาน</span></summary>
+      <summary><b data-en="The ring and the numbers">ตัวเลขกับวงบนแท่น</b><span data-en="The ring spins faster the more steps the AI takes. Each part of it is one job">วงหมุนเร็วเมื่อ AI ทำหลายขั้นตอน แต่ละช่องคือหนึ่งงาน</span></summary>
       <div class="in">
       <div lang="th"><dl class="t">
         <dt>วงบนแท่น</dt><dd>หนึ่งช่องต่อหนึ่งงาน สีตามสถานะ งานที่พักรวมเป็นช่องเดียว</dd>
-        <dt>ความเร็ว</dt><dd>0.4 + (ครั้งต่อนาที ÷ 12) เท่าของปกติ สูงสุด 4 เท่า นับจาก 60 วินาทีล่าสุด</dd>
+        <dt>ความเร็ว</dt><dd>0.4 + (ขั้นตอนต่อนาที ÷ 12) เท่าของปกติ หนึ่งขั้นตอนคือ AI ใช้เครื่องมือหนึ่งครั้ง สูงสุด 4 เท่า นับจาก 60 วินาทีล่าสุด</dd>
         <dt>จอข้างตัว</dt><dd>ขึ้นตอนใช้ Read, Grep, Glob, WebFetch, WebSearch หรือ LS</dd>
-        <dt>งานเบื้องหลัง</dt><dd>งานที่เครื่องมือรัน Claude เอง ไม่มีลูกแสง ไม่เตือน ไม่นับเวลา ขึ้นเป็นบรรทัดเล็กใต้ไทม์ไลน์ ได้แก่ งานในโฟลเดอร์ <code>background_dirs</code> (ค่าตั้งต้น <code>~/.claude-mem</code>) งานจากสคริปต์ในโหมด dontAsk และงานในโฟลเดอร์ชั่วคราว เช่น <code>/tmp</code> แม้จะเปิดเอง</dd>
+        <dt>งานเบื้องหลัง</dt><dd>งานที่โปรแกรมรัน Claude เอง ไม่มีลูกแสง ไม่เตือน ไม่นับเวลา ขึ้นเป็นบรรทัดเล็กใต้ไทม์ไลน์ ได้แก่ งานในโฟลเดอร์ <code>background_dirs</code> (ค่าตั้งต้น <code>~/.claude-mem</code>) งานจากสคริปต์ในโหมด dontAsk และงานในโฟลเดอร์ชั่วคราว เช่น <code>/tmp</code> แม้จะเปิดเอง</dd>
         <dt>ขนาดความจำ</dt><dd>อ่านจาก autoCompactWindow ของ Claude Code ถ้าไม่ได้ตั้ง รุ่นที่รับได้ 1M (Fable, Sonnet 5 ขึ้นไป, Haiku 5.5, Opus 4.7 ขึ้นไป) ใช้ 400k รุ่นอื่นใช้ 200k แก้ขนาดที่ <code>context_windows</code> และเส้นเตือนที่ <code>context_warn</code> ค่าที่ตั้งด้วย <code>--autocompact</code> หรือ <code>CLAUDE_CODE_AUTO_COMPACT_WINDOW</code> อ่านไม่ได้</dd>
       </dl></div>
       <div lang="en"><dl class="t">
         <dt>The ring</dt><dd>One part for each job, in its status color. Resting jobs share one part</dd>
-        <dt>Speed</dt><dd>0.4 + (calls per minute ÷ 12) times normal, up to 4 times, from the last 60 seconds</dd>
+        <dt>Speed</dt><dd>0.4 + (steps per minute ÷ 12) times normal, where a step is one tool call, up to 4 times, from the last 60 seconds</dd>
         <dt>The side screen</dt><dd>Shows while the AI uses Read, Grep, Glob, WebFetch, WebSearch or LS</dd>
         <dt>Background work</dt><dd>Jobs where a tool runs Claude by itself. They have no light, no alerts and no work time, and show on a small line under the timeline. These are jobs in the folders of <code>background_dirs</code> (default <code>~/.claude-mem</code>), from scripts in dontAsk mode, and in temporary folders such as <code>/tmp</code>, even if you opened them yourself</dd>
         <dt>Context size</dt><dd>Read from Claude Code's autoCompactWindow. Without it, models that take 1M (Fable, Sonnet 5 and later, Haiku 5.5, Opus 4.7 and later) use 400k and the others 200k. Change the size with <code>context_windows</code> and the warning line with <code>context_warn</code>. A size given with <code>--autocompact</code> or <code>CLAUDE_CODE_AUTO_COMPACT_WINDOW</code> can't be read</dd>
@@ -625,7 +628,7 @@
         <dt>server</dt><dd>ต้องรัน <code>python3 server.py</code> ไว้ ปิดเครื่องแล้วต้องเปิดใหม่เอง ยกเว้น macOS ที่ติดตั้งด้วย <code>sh launchd/install.sh</code> ถ้า server หยุดระหว่างเปิดหน้านี้ไว้ ตัวละครจะบอก และมีปุ่มคัดลอกคำสั่งเปิดให้</dd>
         <dt>macOS ถามสิทธิ์</dt><dd>ถ้าโฟลเดอร์ tiny-pal อยู่ใน Documents, Desktop หรือ Downloads ครั้งแรกให้กด Allow ไม่อย่างนั้น server จะค้าง</dd>
         <dt>ทุก 4 วินาที</dt><dd>ถ้า AI ใช้เครื่องมือหลายอย่างในช่วงนั้น จะเห็นแค่อันสุดท้าย</dd>
-        <dt>รอกดอนุญาต</dt><dd>ยังไม่ได้ลองกับคำขอจริง</dd>
+        <dt>รอคุณอนุญาต</dt><dd>ยังไม่ได้ลองกับคำขอจริง</dd>
         <dt>จอลอย</dt><dd>Safari ไม่มีฟีเจอร์นี้ ปุ่มจึงกดไม่ได้</dd>
       </dl>
       <h3>ลองกับอะไรแล้วบ้าง</h3>

@@ -9,6 +9,9 @@ node_modules/
 config.json
 ask_count.json
 diary.json
+days.json
+days.broken
+days.tmp
 pal.json
 pal.tmp
 config.tmp
