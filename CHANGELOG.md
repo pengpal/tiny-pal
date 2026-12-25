@@ -5,7 +5,8 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 ## Unreleased
 
 - The guide is easier to read: bigger text, three steps to start with, the contents always at the side, and one row for each topic with a short answer. Click a row for the rest
-- The guide shows made-up jobs only, also at the top, and never alerts you. The introduction, the speaker, the settings and the chat are on the main page, which links to the guide from the introduction and the settings
+- The guide shows made-up jobs only, also at the top, and never alerts you. The introduction, the speaker, the settings and the chat are on the main page, which links to the guide from the settings
+- The first time you open the main page, you choose your character on a screen of its own. Press Start: a light runs along the five and stops at one of them, which wakes up and says hello. Press another to wake it and hear its voice, whatever the speaker is set to, or let the light pick again. Changing its name is up to you, and the page can be switched between Thai and English there. Your jobs show once you have chosen
 - The buttons in the guide that try a sound can be heard when muted too
 - A calmer main page for those who want less on it: the first button at the top right hides the panels. The top bar, the character and one line with your open jobs stay, and jobs that need you come first. The same button brings the panels back
 - New sounds, made to go together. Each character has a voice of its own, and there is a tune of its own for a job that is done, needs a reply or needs a look, for a party, for Christmas and for the New Year

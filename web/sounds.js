@@ -103,6 +103,7 @@
     // ---- touches, only in full ----
     const TOUCH = {
       tap: t => { glass(N.G5, t, .25, .16); return .1; },
+      tick: (t, who, note) => { glass(N[note || { nebula: "C5", ufo: "E5", moon: "G5", star: "A5", rock: "C6" }[who]] || N.G5, t, note ? .5 : .24, .5); return .06; }, // the light passes a projector (meet.js): each has its own note, and the last ones climb
       pet: t => { for (let k = 0; k < 9; k++) tone("triangle", 74, t + k * .07, .06, .3, { up: .02 }); ["E5", "G5", "A5"].forEach((n, k) => tone("sine", N[n], t + .12 + k * .16, .22, .14, { to: N[n] * 1.05, up: .04 })); return .3; },
       send: t => { tone("sine", N.E5, t, .09, .22, { to: N.A5 }); return .55; },
       card: t => { noise(t, .12, .06, { f: 1800, to: 4200, q: 3, up: .03 }); glass(N.E6, t + .05, .3, .1); return .3; },
@@ -111,13 +112,13 @@
       unpin: t => { glass(N.G5, t, .3, .12); noise(t + .08, .02, .12, { f: 1000, q: 2, up: .001 }); return .3; },
     };
 
-    function play(name, { mode = "full", who = "nebula", text = "", mood = "calm", at = ctx.currentTime + .03, cut = true } = {}) {
+    function play(name, { mode = "full", who = "nebula", text = "", mood = "calm", note = "", at = ctx.currentTime + .03, cut = true } = {}) {
       if (mode === "off") return { len: 0, voice: null };
       const ev = EVENTS[name], full = mode === "full";
       if (!full && !ev) return { len: 0, voice: null }; // low: events only, no voice
       if (cut) hush();
       bus = ctx.createGain(); bus.connect(out); live = [...live.slice(-3), bus]; const send = ctx.createGain(); send.gain.value = ev ? .5 : .28; bus.connect(send); send.connect(room);
-      const wait = ev ? ev[full ? 0 : 1](at) : TOUCH[name] ? TOUCH[name](at) : 0;
+      const wait = ev ? ev[full ? 0 : 1](at) : TOUCH[name] ? TOUCH[name](at, who, note) : 0;
       if (!full || !text) return { len: wait + .5, voice: null };
       const [said, n] = babble(who, text, mood, at + wait, name === "tap" || name === "pet" ? .85 : 1);
       return { len: wait + said, voice: [wait, said, n] };
@@ -125,5 +126,5 @@
     return { play, stop: hush, out };
   };
   window.PalSounds.syllables = syllables;
-  window.PalSounds.names = ["ask", "done", "trouble", "party", "christmas", "newyear", "say", "tap", "pet", "send", "card", "close", "pin", "unpin"];
+  window.PalSounds.names = ["ask", "done", "trouble", "party", "christmas", "newyear", "say", "tap", "tick", "pet", "send", "card", "close", "pin", "unpin"];
 })();

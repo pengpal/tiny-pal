@@ -7,10 +7,12 @@
 <script src="/pal.js"></script>
 <script src="lang.js"></script>
 <script>if (window.tinyPalSaved?.calm) document.documentElement.classList.add("calm"); // before anything is drawn, so the panels do not blink</script>
+<script>if (!window.tinyPalSaved?.met) document.documentElement.classList.add("first-visit"); // the page waits behind the choice of a character (meet.js)</script>
 <meta name="description" data-en-content="See what every Claude Code job on this machine is doing: which are done and which need a reply" content="ดูว่า Claude Code ทุกงานในเครื่องนี้ทำอะไรอยู่ งานไหนเสร็จ งานไหนรอตอบ">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tiny-pal.css">
+<link rel="stylesheet" href="meet.css">
 <style>
   /* full screen HUD around the hologram; tiny-pal.css draws the window and character */
   :root { --bg: #040814; --line: rgba(0, 229, 255, .28); --text: #DDF8FF; --dim: #7FA8BF; }
@@ -304,6 +306,7 @@
 <script src="diary.js"></script>
 <script src="sounds.js"></script>
 <script src="voice.js"></script>
+<script src="meet.js"></script>
 <script src="float.js"></script>
 <script>
 // page-only panels; the hologram, orbs and polling come from tiny-pal.js

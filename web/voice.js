@@ -105,7 +105,7 @@
     let begun = false, over = false, mouth = null, txt = null;
     const begin = () => {
       begun = true;
-      mouth = win.querySelector(".mouth"); txt = bubble && win.querySelector(".bubble .txt");
+      mouth = (win.querySelector(".meet-one.on") || win).querySelector(".mouth"); txt = bubble && win.querySelector(".bubble .txt, .meet-line");
       if (txt && delayMs > 600 && txt.textContent === full) txt = null; // read already while the tune played: not typed again
       if (txt) txt.textContent = "";
       const aside = bubble && win.dataset.say !== undefined && full !== win.dataset.say;
@@ -306,7 +306,7 @@
 
   // once per run of work, after TIRED_HOURS by the clock since the last long rest: suggest stopping for the day.
   // Marked as said only when it can be heard or seen, so it waits for that instead of being lost.
-  const canTell = win => (cfg.sound === "all" && ready()) || (inView() && !win?.classList.contains("aside"));
+  const canTell = win => !window.tinyPalGreets?.() && ((cfg.sound === "all" && ready()) || (inView() && !win?.classList.contains("aside")));
   function rest(live) {
     if (cfg.stopAt !== "8h" || !today) return false;
     const h = (today.since_rest || 0) / 3600;
@@ -333,7 +333,7 @@
   function late(live) {
     const at = lateNow();
     if (!at || !today?.sit_start) return false;
-    if (live?.classList.contains("aside")) return true; // the greeting or another line is still up: wait for it to end
+    if (live?.classList.contains("aside") || window.tinyPalGreets?.()) return true; // the greeting or another line is still up: wait for it to end
     try { if (localStorage.getItem(KEY + ".late") === at.id) return true; localStorage.setItem(KEY + ".late", at.id); } catch { return true; }
     const clock = new Date().toTimeString().slice(0, 5);
     const text = tr(`ตอนนี้ ${clock} น. ถึงเวลาเลิกที่ตั้งไว้แล้ว จดเรื่องที่ค้างไว้ พักก่อนแล้วค่อยกลับมาทำต่อนะ`,
@@ -391,6 +391,21 @@
   function askPopupPermission() {
     if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
   }
+
+  // the first visit (meet.js): a character is pressed to hear it, so it sounds whatever the speaker is set to.
+  // With a text it says that, typed along in `box`; without one it is just the tune
+  window.tinyPalAloud = (box, name, text = "", still = () => true, who = palId(), note = "") => {
+    if (!ctx) return; // nothing was pressed yet: the browser allows no sound, and the line is there to read
+    if (!ready()) { ctx.resume().then(() => { if (ready() && still()) window.tinyPalAloud(box, name, text, still, who, note); }).catch(() => {}); return; }
+    hush();
+    const mode = text || name === "tick" ? "full" : "low";
+    const { len, voice } = player().play(name, { mode, who, text, note, mood: FEEL.done, cut: true });
+    busyUntil = performance.now() + len * 1000 + 250;
+    applyVolume();
+    master.gain.setValueAtTime((cfg.volume || DEFAULTS.volume) * LOUD[text ? "all" : "alerts"], ctx.currentTime);
+    master.gain.setValueAtTime(cfg.volume * LOUD[cfg.sound], ctx.currentTime + len + .2); // as it is set again after it
+    if (text && voice) animate(box, text, voice[2], voice[1] / voice[2], voice[0] * 1000, true);
+  };
 
   window.onCharacterTap = win => {
     if (win === window.tinyPalLive && specialDay(null, "tap")) return; // on a special day a tap brings the next wish; while it is up, a tap says it aloud

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" class="first-visit">
+<head>
+<meta charset="utf-8">
+<title>First visit check</title>
+<!-- Choosing a character on the first visit, on the real page code with a job made up here that waits all along. Run by test_meeting.py. -->
+<link rel="stylesheet" href="../web/tiny-pal.css"><link rel="stylesheet" href="../web/meet.css">
+</head>
+<body>
+<pre id="out">running...</pre>
+<div class="hud-page"><span data-voice></span><div class="win s-sleep" id="live" data-state="sleep" style="width:560px;height:340px"></div></div>
+<script>
+localStorage.clear();
+const TH = location.search === "?th";
+window.tinyPalSaved = { lang: TH ? "th" : "en", soundMode: "off", sound: false };
+const people = [{ key: "a", name: "a", state: "waiting", task: "", age: 5, subs: 0, waiting_for: "question" }], posts = [];
+window.fetch = async (url, o) => {
+  if (o?.method === "POST") { const b = JSON.parse(o.body); posts.push(b); return { ok: true, json: async () => b.lang ? {} : b }; } // no new language back: this page must not load again
+  return { ok: true, json: async () => String(url).startsWith("/api/status") ? { people, away: null, closed: [], conflicts: [] } : { sessions: [], places: [], tools: 0, wall: 0, sit: 3 * 3600, sit_start: "x" } };
+};
+// what is played, without the browser's audio: a headless browser may allow none
+const said = [];
+</script>
+<script src="../web/lang.js"></script>
+<script src="../web/bodies.js"></script>
+<script src="../web/tiny-pal.js"></script>
+<script src="../web/sounds.js"></script>
+<script>
+{
+  const real = window.PalSounds, node = () => ({ connect() {}, threshold: {}, ratio: {}, gain: { value: 0, cancelScheduledValues() {}, setValueAtTime() {} } });
+  window.PalSounds = Object.assign(() => ({ play: (name, o) => { said.push({ name, who: o.who, mode: o.mode, text: o.text }); return { len: .1, voice: o.text ? [0, .1, 3] : null }; }, stop() {} }), real);
+  window.AudioContext = class { state = "running"; currentTime = 0; resume() { return Promise.resolve(); } createGain() { return node(); } createDynamicsCompressor() { return node(); } };
+}
+</script>
+<script src="../web/voice.js"></script>
+<script src="../web/meet.js"></script>
+<script>
+{
+const bad = [], out = document.getElementById("out"), el = document.getElementById("live"), $ = s => document.querySelector(s);
+const wait = ms => new Promise(r => setTimeout(r, ms)), C = window.tinyPalBodies.CHARACTERS, B = window.tinyPalBodies;
+const check = (ok, what) => { if (!ok) bad.push(what); };
+(async () => {
+  await wait(400); await poll();
+  const box = $(".meet"), r = box?.getBoundingClientRect();
+  check(box && r.left === 0 && r.top === 0 && r.width >= document.documentElement.clientWidth && r.height >= innerHeight, "does not cover the page");
+  check(getComputedStyle($(".hud-page")).visibility === "hidden", "the page shows behind");
+  check(el.dataset.state !== "wait" && !said.length, "the waiting job came through");
+  // nothing moves or sounds until it is started
+  const seen = q => getComputedStyle($(q)).visibility === "visible";
+  await wait(800); check(seen(".meet-begin") && seen(".meet-lang") && !seen(".meet-row") && !seen(".meet h1") && !$(".meet.spin"), "does not wait to be started");
+  $(".meet-lang [aria-pressed=true]").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); check($(".meet.start"), "Enter on another button started it");
+  // a press reaches the button under the pointer, not something that lies over it
+  const covered = q => [...document.querySelectorAll(q)].map(b => { const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(top) ? "" : `${b.className || b.lang} under ${top?.className?.baseVal ?? top?.className} at ${Math.round(r.y)}`; }).filter(Boolean).join(", ");
+  check(!covered(".meet-begin, .meet-lang button"), `at the start: ${covered(".meet-begin, .meet-lang button")}`);
+  dispatchEvent(new Event("pointerdown")); $(".meet-begin").click(); $(".meet-begin").click();
+  await wait(1100); check(said.length === 5 && said.every(s => s.name === "tick"), `the projectors: played ${said.length}`);
+  $(".meet-first").getAnimations().forEach(a => a.finish()); // the clock of this test does not move a fade on
+  check(!seen(".meet-begin") && seen(".meet-row"), "the start did not go away");
+  // the light runs first, all asleep and nothing to choose, and stops at the one this machine was given
+  const awake = () => document.querySelectorAll(".meet-one.on").length, landed = async () => { for (let k = 0; k < 80 && !awake(); k++) await wait(100); };
+  const given = B.mine().id;
+  check(!awake() && $(".meet.spin"), "the light did not run");
+  $(".meet-go").click(); check(!B.met(), "chosen while the light was running");
+  for (let k = 0; k < 40 && !$(".meet-one.lit"); k++) await wait(50);
+  await wait(200); check([...document.querySelectorAll(".meet-body")].every(b => +getComputedStyle(b).opacity > .5 && getComputedStyle(b).clipPath === "none"), "one was gone while the light ran");
+  await landed(); check($(".meet-one.on")?.dataset.pick === given && !$(".meet.spin, .lit"), "the light stopped at another one"); await wait(100); check(said.at(-1).text === B.mine().voice.meet, "not heard when it woke the first time");
+  await wait(1200); check([...document.querySelectorAll(".meet-one:not(.on)")].every(x => ["b", ".meet-pad", ".meet-beam"].every(p => getComputedStyle(x.querySelector(p)).color === "rgb(124, 134, 196)")), "a name kept the colour of the light");
+  const langs = [...document.querySelectorAll(".meet-lang button")];
+  check(langs.map(b => b.lang).join() === "th,en" && langs.find(b => b.getAttribute("aria-pressed") === "true")?.lang === (TH ? "th" : "en"), "the language buttons");
+  $(`.meet-lang [lang="${TH ? "en" : "th"}"]`).click(); await wait(100); check(posts.some(p => p.lang === (TH ? "en" : "th")) && sessionStorage.getItem("tinyPal.meeting"), "the language was not sent");
+  sessionStorage.clear();
+  check(!covered(".meet-lang button, .meet-go, .meet-any, .meet-name"), `covered: ${covered(".meet-lang button, .meet-go, .meet-any, .meet-name")}`);
+  check($(".meet input").hidden, "asks for a name");
+  check(document.querySelectorAll(".meet-one").length === C.length && document.querySelectorAll(".meet-one.on").length === 1, "not five with one awake");
+  dispatchEvent(new Event("pointerdown"));
+  for (const c of C) for (const again of ["", " again"]) {
+    said.length = 0; $(`[data-pick="${c.id}"]`).click(); await wait(500);
+    const on = [...document.querySelectorAll(".meet-one.on")].map(x => x.dataset.pick).join();
+    check(on === c.id && B.mine().id === c.id, `${c.id}${again}: awake is ${on}`);
+    check(said.length === 1 && said[0].who === c.id && said[0].mode === "full" && said[0].text === c.voice.meet, `${c.id}${again}: played ${JSON.stringify(said)}`);
+    check($(".meet-line").textContent === c.voice.meet, `${c.id}${again}: line "${$(".meet-line").textContent}"`);
+    check($(".meet-go").textContent.includes(c.name), `${c.id}: button "${$(".meet-go").textContent}"`);
+  }
+  $(`[data-pick="${C.at(-1).id}"]`).dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  check(B.mine().id === C[0].id, "the arrow key did not go round");
+  await wait(300); const was = B.mine().id; said.length = 0; $(".meet-any").click(); $(".meet-any").click(); await landed(); await wait(100);
+  const got = B.mine(); check(got.id !== was && $(".meet-one.on")?.dataset.pick === got.id, "pick for me kept the same one");
+  check(said.filter(s => s.name === "tick").length >= 11 && said.at(-1).text === got.voice.meet && said.at(-1).who === got.id, `pick for me: played ${JSON.stringify(said.at(-1))}`);
+  $(".meet-any").click(); await wait(700); $(`[data-pick="${got.id}"]`).click(); await wait(600);
+  check($(".meet-one.on")?.dataset.pick === got.id && !$(".meet.spin, .lit"), "a press did not stop the light");
+  check(!B.met() && B.sound() === "off", "trying them out changed a setting");
+  // choose, with a name
+  const last = B.mine().id; $(".meet-name").click(); check(!$(".meet input").hidden, "no field for a name"); $(".meet input").value = " Mochi "; said.length = 0; $(".meet-go").click(); $(".meet-go").click();
+  check(said.length === 1 && said[0].name === "done", `chosen: played ${JSON.stringify(said)}`);
+  await wait(3500);
+  check(el.dataset.state === "done" && el.dataset.mood === "excited" && el.querySelector(".bubble .txt")?.textContent.includes(TH ? "ฝากตัวด้วยนะ" : "Nice to meet you"), `not glad on the page: ${el.dataset.state} ${el.dataset.mood}`);
+  check(newHere(), "lonely on its first day");
+  check(window.tinyPalGreets() && !el.textContent.includes(TH ? "ยืดเส้น" : "stretch"), "a break was suggested over the greeting");
+  if (TH) check(palIntro().includes("ชื่อ Mochi") && INTRO().includes("ชื่อ Mochi"), `no space before the name: ${palIntro()}`);
+  check(B.met() && B.mine().id === last && palOwn() === "Mochi", `after: ${B.met()} ${B.mine().id} ${palOwn()}`);
+  check(posts.filter(p => p.met).length === 1 && posts.some(p => p.name === "Mochi"), "not sent to the server");
+  check(!$(".meet") && getComputedStyle($(".hud-page")).visibility === "visible", "the page did not open");
+  await wait(4500);
+  check(el.dataset.state === "wait" && el.querySelector('.bubble button[data-key="a"]'), "the waiting job does not show");
+})().catch(e => bad.push(String(e.stack || e))).finally(() => { out.textContent = (bad.join("\n") || "MEETING-OK") + "\nEND"; });
+}
+</script>
+</body>
+</html>

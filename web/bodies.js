@@ -279,7 +279,7 @@
         wait: (n, w) => `${n} ${w}อยู่น้า`, waitSay: (n, w) => `${n} ${w}อยู่น้า ไปหาหน่อยนะ`, days: { "12-25": ["เมอร์รี่คริสต์มาสน้า ขอให้วันนี้อบอุ่นน้า", "ได้ของขวัญคริสต์มาสหรือยังน้า เราเอาแสงอุ่น ๆ มาฝาก", "คริสต์มาสทั้งที พักกอดผ้าห่มสักนิดน้า"], "01-01": ["สวัสดีปีใหม่น้า ปีนี้ก็อยู่ด้วยกันอีกนะ", "ขอให้ปีใหม่เป็นปีที่ใจดีน้า ทั้งปีเลย", "ปีเก่าเหนื่อยมาเยอะแล้ว กอดต้อนรับปีใหม่น้า"] }, pets: ["อบอุ่นจังเลยน้า", "ลูบอีกได้ไหมน้า"] },
       draw: (s, i, m) => nebula(s, i, m, s === "sleep" ? "" : faceOf(s, i, m, { poses: { done: "share", wait: "plead" } })) },
     { id: "ufo", name: "บลิป", kind: "ยูเอฟโอ", trait: "ขี้สงสัย เห็นอะไรก็อยากส่องไฟดู ตอนพักยังแอบลืมตาข้างหนึ่ง",
-      says: ["เสร็จแล้ว! ขอส่องดูหน่อย", "มีงานรอตอบอยู่ ไปดูกันไหม", "ไปสำรวจโปรเจคอื่นกันไหม"], voice: { meet: "หวัดดี! เราคือ P.A.L. ชื่อบลิป หรืออยากเรียกว่าอะไรดี จะคอยส่องทุกงานให้เลย", hello: "หวัดดี!", rest: "เงียบจัง ไปสำรวจที่อื่นกันไหม", restAfter: n => `${n} เสร็จไปแล้ว ไปสำรวจอะไรต่อดี`, done: n => `${n} เสร็จแล้ว! ขอส่องดูหน่อย`,
+      says: ["เสร็จแล้ว! ขอส่องดูหน่อย", "มีงานรอตอบอยู่ ไปดูกันไหม", "ไปสำรวจโปรเจคอื่นกันไหม"], voice: { meet: "หวัดดี! เราคือ P.A.L. ชื่อบลิป อยากเรียกชื่ออื่นก็ได้ จะคอยส่องทุกงานให้เลย", hello: "หวัดดี!", rest: "เงียบจัง ไปสำรวจที่อื่นกันไหม", restAfter: n => `${n} เสร็จไปแล้ว ไปสำรวจอะไรต่อดี`, done: n => `${n} เสร็จแล้ว! ขอส่องดูหน่อย`,
         wait: (n, w) => `${n} ${w}อยู่ ไปดูกันไหม`, waitSay: (n, w) => `${n} ${w}อยู่ ไปดูกันไหม`, days: { "12-25": ["เมอร์รี่คริสต์มาส! ส่องเจอซาน\u2060ต้าแล้วจะรีบบอกเลย", "คริสต์มาสบนโลกมีไฟเต็มเลย มองจากข้างบนสวยมาก!", "ตรวจเจอของขวัญคริสต์มาสหนึ่งกล่อง เปิดเลยไหม!"], "01-01": ["สวัสดีปีใหม่! ปีนี้ไปสำรวจอะไรกันดี", "โลกโคจรครบอีกรอบแล้ว สวัสดีปีใหม่!", "แผนที่ปีใหม่ยังว่างอยู่เลย ไปเติมกัน!"] }, pets: ["โอ๊ะ! สัญญาณอะไรเนี่ย", "เจอแล้ว ตรงนี้จั๊กจี้!"] },
       draw: ufo },
     { id: "moon", name: "มุนมุน", kind: "ดวงจันทร์", trait: "ง่วงทั้งวัน พูดช้า ชอบบอกให้ค่อย ๆ ทำ",
@@ -290,7 +290,7 @@
       says: ["เย้! เสร็จแล้ว เก่งมาก", "มีงานรอตอบอยู่ ตอบแล้วลุยต่อ!", "วันนี้ก็ทำได้ดีมากเลยนะ"], voice: { meet: "สวัสดี! เราคือ P.A.L. ชื่อโนวา ตั้งชื่อใหม่ให้ก็ได้นะ จะคอยดูและเชียร์ทุกงานเลย!", hello: "สวัสดี! วันนี้ก็สู้ ๆ นะ", rest: "วันนี้ทำได้ดีมากเลย พักก่อนนะ", restNew: "วันนี้ยังไม่มีงานเลย พร้อมเมื่อไรก็เริ่มได้นะ", restAfter: n => `${n} เสร็จไปแล้ว เก่งมาก พักก่อนนะ`, done: n => `เย้! ${n} เสร็จแล้ว เก่งมาก`,
         wait: (n, w) => `${n} ${w}อยู่ สู้ ๆ`, waitSay: (n, w) => `${n} ${w}อยู่ ตอบแล้วลุยต่อ!`, days: { "12-25": ["เมอร์รี่คริสต์มาส! ปีนี้เก่งมากเลยนะ!", "ดาวบนต้นคริสต์มาสปีนี้ ขอเป็นเราเอง!", "คริสต์มาสนี้ให้ดาวไปเลยเต็มกล่อง เก่งมาก!"], "01-01": ["สวัสดีปีใหม่! ปีนี้ก็ลุยไปด้วยกันนะ!", "ปีใหม่แล้ว! พลังเต็ม พร้อมลุย!", "ปีใหม่นี้ต้องเป็นปีที่เจิดจ้าแน่นอน!"] }, pets: ["เย้! พลังเต็มแล้ว!", "ฮ่า ๆ จั๊กจี้! เอาอีก!"] },
       draw: star },
-    { id: "rock", name: "เปบเบิ้ล", kind: "อุกกาบาต", trait: "ขี้อาย พูดน้อย แต่นั่งเฝ้างานให้จนจบ ไม่แอบหลับ",
+    { id: "rock", name: "เปบเบิ้ล", kind: "อุกกาบาต", trait: "ขี้อาย พูดน้อย แต่นั่งเฝ้างานให้จนจบ",
       says: ["เอ่อ... เสร็จแล้วนะ", "ขอโทษนะ... มีงานรอตอบอยู่", "เราเฝ้าให้เอง ไม่ต้องห่วง"], voice: { meet: "เอ่อ... สวัสดี เราคือ P.A.L. ชื่อเปบเบิ้ล เรียกชื่ออื่นก็ได้นะ เราจะเฝ้างานให้เอง", hello: "เอ่อ... สวัสดี", rest: "ไม่มีงานแล้ว เราเฝ้าให้เอง", restAfter: n => `${n} เสร็จไปแล้ว... เราเฝ้าต่อนะ`, done: n => `เอ่อ... ${n} เสร็จแล้วนะ`,
         wait: (n, w) => `ขอโทษนะ... ${n} ${w}อยู่`, waitSay: (n, w) => `ขอโทษนะ... ${n} ${w}อยู่`, days: { "12-25": ["เอ่อ... เมอร์รี่คริสต์มาสนะ วันนี้เราเฝ้างานให้เอง", "เอ่อ... มีของขวัญคริสต์มาสให้ ไม่รู้จะชอบไหม", "คริสต์มาสปีนี้... ดีใจนะที่ได้อยู่ตรงนี้"], "01-01": ["เอ่อ... สวัสดีปีใหม่นะ ปีนี้เราก็จะเฝ้างานให้", "เอ่อ... ปีใหม่แล้วนะ เราจะกล้าขึ้นอีกนิด", "ขอบใจนะที่อยู่มาด้วยกัน สวัสดีปีใหม่..."] }, pets: ["เอ่อ... ไม่ต้องหยุดก็ได้นะ", "ขอบใจนะ..."] },
       draw: rock },
@@ -318,7 +318,7 @@
       voice: { meet: "Hi! I'm P.A.L., and my name is Nova! You can give me a new one. I'll watch every job and cheer for all of them!", hello: "Hi! You've got this today!", rest: "You did really well today. Time for a rest", restNew: "No jobs yet today. Start when you're ready!", restAfter: n => `${n} is done, great work. Time for a rest`,
         done: n => `Yay! ${n} is done, great work`, wait: (n, w) => `${n} ${w}. You've got this`, waitSay: (n, w) => `${n} ${w}. Answer it and keep going!`,
         days: { "12-25": ["Merry Christmas! You did so well this year!", "The star on the Christmas tree this year? That's me!", "A whole box of stars for you this Christmas. Well done!"], "01-01": ["Happy New Year! Let's go for it together!", "It's the New Year! Fully charged and ready!", "This New Year is going to shine, I just know it!"] }, pets: ["Yay! Fully charged!", "Haha, that tickles! More!"] } },
-    rock: { name: "Pebble", kind: "space rock", trait: "Shy and quiet, but sits and guards your jobs to the end, and never naps",
+    rock: { name: "Pebble", kind: "space rock", trait: "Shy and quiet, but sits and guards your jobs to the end",
       says: ["Um... it's done", "Sorry... a job needs a reply", "I'll keep watch. Don't worry"],
       voice: { meet: "Um... hi. I'm P.A.L., and my name is Pebble. Another name is fine, too. I'll keep watch over your jobs", hello: "Um... hi.", rest: "No jobs left. I'll keep watch", restAfter: n => `${n} is done... I'll keep watching`,
         done: n => `Um... ${n} is done`, wait: (n, w) => `Sorry... ${n} ${w}`, waitSay: (n, w) => `Sorry... ${n} ${w}`,
@@ -531,7 +531,7 @@
     if ("sound" in patch) me.sound = patch.sound;
     busyUntil = Date.now() + 5000; // the page that changed it keeps the copy in this browser
     const { name, volume, sound, popup, ...now } = patch;
-    if (name !== undefined) me.name = later.name = name;
+    if (name !== undefined) { me.name = later.name = name; write(VOICE, JSON.stringify({ ...voiceCfg(), name })); }
     if (volume !== undefined) later.volume = volume;
     if (name !== undefined || volume !== undefined) { clearTimeout(laterT); laterT = setTimeout(() => { post(later); later = {}; }, 400); }
     if (popup !== undefined) now.popups = popup;
@@ -591,5 +591,5 @@
 
   // the face while it is stroked: left eye, right eye, mouth
   const petFace = () => POSE[{ nebula: "share", ufo: "wow", moon: "mellow", star: "share", rock: "bashful" }[mine()?.id] || "share"];
-  window.tinyPalBodies = { CHARACTERS, petFace, mine, pickAgain, save, sync, setLang, met: () => me.met, sound: () => me.sound, modeOf };
+  window.tinyPalBodies = { CHARACTERS, petFace, asleep: EYES.map(x => shut(x)).join(""), mine, pickAgain, save, sync, setLang, met: () => me.met, sound: () => me.sound, modeOf };
 })();

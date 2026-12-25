@@ -433,44 +433,15 @@ body.pip { margin: 0; background: #070B1A; overflow: hidden; }
 .mk-trouble { width: 11px; height: 11px; clip-path: polygon(22% 0, 50% 28%, 78% 0, 100% 22%, 72% 50%, 100% 78%, 78% 100%, 50% 72%, 22% 100%, 0 78%, 28% 50%, 0 22%); }
 .mk-sleeping { height: 3px; filter: none; }
 
-/* first meeting (tiny-pal.js meet): the character beams in on its pedestal, a small card under it */
-.meet { position: absolute; left: 14px; right: 64px; bottom: 30px; z-index: 3; padding: 7px 10px; display: grid; gap: 5px;
-  background: rgba(4, 16, 30, .88); border: 1px solid var(--c); box-shadow: 0 0 12px rgba(0, 229, 255, .25);
-  font: 500 13px "Anuphan", sans-serif; color: #DDF8FF;
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
-.meet-who b { font: 700 16px "Chakra Petch", "Anuphan", sans-serif; color: #fff; margin-right: 4px; }
-.meet-who span { display: block; color: #9FC4D6; font-size: 12px; }
-.meet-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-.meet-btns button { font: 600 13px "Anuphan", sans-serif; padding: 3px 10px; color: var(--c); background: none; border: 1px solid var(--c); cursor: pointer;
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
-.meet-btns a { align-self: center; padding: 3px 4px; font-weight: 600; color: var(--c); }
-.meet-btns button:first-child { background: var(--c); color: #04101A; }
-.meet-tip { display: none; margin: 0; font-size: 11.5px; color: #9FC4D6; }
-.win[data-tier="large"] .meet-tip { display: block; }
-.win:is([data-tier="small"], [data-short]) .meet { left: 8px; right: 56px; bottom: 8px; padding: 6px 8px; gap: 5px; }
-.win:is([data-tier="small"], [data-short]) .meet-btns { gap: 4px; }
-.win:is([data-tier="small"], [data-short]) .meet-btns button { font-size: 12px; padding: 2px 6px; }
-.win:is([data-tier="small"], [data-short]) .meet-who span, .win:is([data-tier="small"], [data-short]) .meet-tip { display: none; }
-.win[data-tier="large"] .meet { right: 40%; }
-@media (prefers-reduced-motion: no-preference) {
-  .win.beam-in .body { animation: beamIn 1.1s ease-out both !important; }
-  @keyframes beamIn {
-    0% { transform: scale(.2, 0); opacity: 0; filter: brightness(3); }
-    50% { transform: scale(.7, 1.15); opacity: 1; filter: brightness(1.8); }
-    75% { transform: scale(1.08, .94); }
-    100% { transform: none; filter: none; }
-  }
-}
-
 /* the line along the two cut corners: clip-path cuts the border away there, so it is painted back, just inside the cut.
    --cut: the size of the cut, --cut-line: its colour. Colours set over these on hover use background-color, to keep the lines */
-.edge::before, .bubble, .card, .jobs-side, .voice-panel, .pal-update, .ic-btn, .chat-fab, .pal-chat, .meet, .meet-btns button, .panel, .screen, .c-pod {
+.edge::before, .bubble, .card, .jobs-side, .voice-panel, .pal-update, .ic-btn, .chat-fab, .pal-chat, .meet-go, .meet-any, .meet-begin, .panel, .screen, .c-pod {
   background-image: linear-gradient(135deg, transparent 50%, var(--cut-line, var(--c, var(--cyan))) 50% calc(50% + 1.2px), transparent calc(50% + 1.2px)),
     linear-gradient(315deg, transparent 50%, var(--cut-line, var(--c, var(--cyan))) 50% calc(50% + 1.2px), transparent calc(50% + 1.2px));
   background-size: var(--cut, 10px) var(--cut, 10px); background-position: 0 0, 100% 100%; background-repeat: no-repeat; background-origin: border-box;
 }
-.bubble, .pal-update, .meet { --cut: 8px; }
-.ic-btn, .meet-btns button { --cut: 6px; }
+.bubble, .pal-update { --cut: 8px; }
+.ic-btn { --cut: 6px; }
 .pal-chat, .panel, .screen, .c-pod { --cut: 12px; }
 .voice-panel, .pal-update, .chat-fab, .pal-chat { --cut-line: var(--cyan); }
 .ic-btn { --cut-line: currentColor; }

@@ -33,7 +33,8 @@ function palOwn() {
 }
 const palName = () => palOwn() ? `${PAL} ${palOwn()}` : PAL;
 // "we are ..." in the character's own words
-const palIntro = () => palOwn() ? tr(`เราคือ ${PAL} ชื่อ${palOwn()}`, `I'm ${PAL}, and my name is ${palOwn()}.`)
+const palCalled = () => `${/^[!-~]/.test(palOwn()) ? " " : ""}${palOwn()}`; // after a Thai word: a space before a name in Latin letters
+const palIntro = () => palOwn() ? tr(`เราคือ ${PAL} ชื่อ${palCalled()}`, `I'm ${PAL}, and my name is ${palOwn()}.`)
   : tr(`เราชื่อ ${PAL} ย่อจาก Personal Agent Lookout`, `I'm ${PAL}, short for Personal Agent Lookout.`);
 // on December 25: light snow around the character, and a tab with its own icon and words
 const isChristmas = (d = new Date()) => d.getMonth() === 11 && d.getDate() === 25;
@@ -121,6 +122,8 @@ function face(state, id, mood = "") {
 // mood of the day, from /api/today (polled with the pace) and what the jobs are doing now; the first match wins
 let today = null;
 const TIRED_HOURS = 8; // clock hours of AI work since the last long rest (3 hours, agent_log.py REST_SEC): tired face, and the voice suggests a break once
+// the day it was chosen (meet.js): too new to feel lonely
+const newHere = () => { try { return localStorage.getItem("tinyPal.metOn") === new Date().toDateString(); } catch { return false; } };
 function moodOf(sessions, conflicts = []) {
   const T = today || {}, h = (T.wall || 0) / 3600, hour = new Date().getHours();
   const hrs = h >= 1 ? tr(`${Math.floor(h)} ชั่วโมง${h % 1 >= .5 ? "ครึ่ง" : ""}`, nOf(Math.floor(h * 2) / 2, "hour")) : tr(`${Math.round(h * 60)} นาที`, `${Math.round(h * 60)} min`);
@@ -143,7 +146,7 @@ function moodOf(sessions, conflicts = []) {
     const [fh, fm] = T.first.split(":").map(Number), since = hour * 60 + new Date().getMinutes() - (fh * 60 + fm);
     if (since >= 0 && since < 60) return m("fresh", tr("สดชื่น", "Fresh"), tr("สดชื่น", "Feeling fresh."), tr(`เพิ่งเริ่มงานแรกของวันตอน ${T.first}`, `The day's first job started at ${T.first}`));
   }
-  if (today && hour >= 8 && hour < 20 && (T.idle == null || T.idle >= 7200))
+  if (today && !newHere() && hour >= 8 && hour < 20 && (T.idle == null || T.idle >= 7200))
     return m("lonely", tr("เหงา", "Lonely"), tr("เหงาจัง", "A bit lonely."), T.idle == null ? tr("วันนี้ยังไม่มีงานเลย", "No jobs yet today") : tr(`ไม่มีงานมา ${Math.floor(T.idle / 3600)} ชั่วโมงแล้ว`, `Nothing has moved for ${nOf(Math.floor(T.idle / 3600), "hour")}`));
   return m("calm", tr("สบาย ๆ", "Calm"), tr("สบาย ๆ", "Calm."), h > 0 ? tr(`วันนี้ AI ทำงานไป ${hrs}`, `AI has worked ${hrs} today`) : tr("วันนี้ยังไม่มีงาน", "No jobs yet today"));
 }
@@ -411,7 +414,7 @@ window.palRedraw = () => {
     const b = w.querySelector(".stage .body");
     if (b && w._wi !== undefined) b.innerHTML = palDraw(w.dataset.state, w._wi, w.dataset.mood || "");
   });
-  if (typeof live !== "undefined" && live) { lastSig = ""; if (meetCard) meetSay(); else poll(); }
+  if (typeof live !== "undefined" && live) { lastSig = ""; poll(); }
 };
 
 // flakes of light falling slowly through the beam. Each one's place in its fall comes from the clock, so a repaint does
@@ -679,6 +682,7 @@ document.querySelectorAll(".win:not(#live)").forEach((w, i) => {
 
 // ---- live: every open session from server.py ----
 const live = document.getElementById("live");
+window.tinyPalMeeting = document.documentElement.classList.contains("first-visit"); // from the first look at the jobs until meet.js is done
 window.tinyPalLive = live; // float.js may move it into a picture-in-picture window, where getElementById no longer finds it
 // a query over this page and over the floating window when the live view sits there
 const everywhere = sel => [...document.querySelectorAll(sel), ...(live && live.ownerDocument !== document ? live.ownerDocument.querySelectorAll(sel) : [])];
@@ -717,11 +721,12 @@ function pickLead(list, now = Date.now(), held = false) {
 // It stands in the bubble like the status does, so the button stays, and a resting character wakes up to say it
 let back = null;
 const backNow = () => back && Date.now() < back.until ? back : null;
-window.tinyPalCanWelcome = () => !!lastCity && !meetCard && !backNow() && !live.classList.contains("aside")
+window.tinyPalGreets = () => !!backNow();
+window.tinyPalCanWelcome = () => !!lastCity && !window.tinyPalMeeting && !backNow() && !live.classList.contains("aside")
   && !(+(live.dataset.hold || 0) > Date.now()) && !live.querySelector(".card.pop, .bubble .txt[data-orig]");
-window.tinyPalWelcome = (say, ms, face = "") => { // face: the mood to show with it, whatever the mood of the day is
+window.tinyPalWelcome = (say, ms, face = "", glad = false) => { // face: the mood to show with it, whatever the mood of the day is; glad: also while jobs are worked on
   if (!window.tinyPalCanWelcome()) return false;
-  back = { say, face, until: Date.now() + ms };
+  back = { say, face, glad, until: Date.now() + ms };
   turn = { key: "", other: false, until: 0 }; // a waiting job is the one to show now, not the other work
   paintLive(viewOf(lastCity));
   return true;
@@ -781,7 +786,7 @@ function liveView(people, conflicts = []) {
   const welcome = backNow();
   const calm = !main || oldDone ? "sleep" : { waiting: "wait", trouble: "trouble", done: "done", working: "work", sleeping: "sleep" }[seenAs(main)];
   // a wish brings its own happy face, also while a job waits: no worried look, no reply button beside it (the button is back after it)
-  const state = welcome && (calm === "sleep" || (welcome.face && calm !== "work")) ? "done" : calm;
+  const state = welcome && (welcome.glad || calm === "sleep" || (welcome.face && calm !== "work")) ? "done" : calm;
   const V = palVoice();
   const say = welcome ? welcome.say : !main ? restLine(V) : {
     wait: V.wait(main.name, inLine(sayOf(main))),
@@ -803,12 +808,9 @@ function liveView(people, conflicts = []) {
 }
 
 function paintLive(v) {
+  if (window.tinyPalMeeting) return; // the jobs wait until a character is chosen (meet.js)
   liveDetail = new Map(v.sessions.map(o => [o.key, o]));
   window.onLiveView?.(v); // voice.js listens for events (waiting, done, stuck)
-  if (meetCard) { // introducing itself: leave the window alone, unless someone is waiting for a reply
-    if (v.state !== "wait") return;
-    endMeeting(false);
-  }
   const lead = v.sessions.find(o => o.key === v.leadKey);
   v.scanning = v.state === "work" && lead && lead.st === "working" && READING.test(lead.task || "") && !backNow();
   if (v.scanning !== live._scan) lastSig = ""; // scan started or stopped: repaint so the bubble and HUD reset
@@ -997,65 +999,17 @@ async function runUpdate(tag) {
 }
 
 // first paint after the page opens: the character introduces itself for 6 seconds
-const INTRO = () => tr(`${palVoice().hello} ${palOwn() ? `เราคือ ${PAL} ชื่อ${palOwn()}` : `เราชื่อ ${PAL}`} จะคอยดู AI ในเครื่องนี้ให้นะ`,
+const INTRO = () => tr(`${palVoice().hello} ${palOwn() ? `เราคือ ${PAL} ชื่อ${palCalled()}` : `เราชื่อ ${PAL}`} จะคอยดู AI ในเครื่องนี้ให้นะ`,
   `${palVoice().hello} I'm ${palName()}, and I'll keep an eye on the AI on this machine`);
 function introduce() {
   const txt = live.querySelector(".bubble .txt");
   if (!txt) return;
-  if (firstMeeting()) return meet();
+  if (window.tinyPalMeeting) return; // choosing a character comes first (meet.js)
   txt.textContent = INTRO();
   live.classList.add("aside"); // a greeting: hide the go button until the real status comes back
   live.dataset.hold = String(Date.now() + 6000);
   setTimeout(() => { lastSig = ""; live.classList.remove("aside"); poll(); }, 6000); // repaint with the real status on the next poll
 }
-// the first time tiny-pal opens on this machine: the character it was given beams in and introduces itself, with a
-// small card to keep it, pick another or give it a name. Done once a button is pressed. Work waiting for a reply puts
-// the card away until the next opening.
-let meetCard = null;
-const firstMeeting = () => !!window.tinyPalBodies && !window.tinyPalBodies.met();
-window.onPalMet = () => endMeeting(false); // answered in another tab or browser
-function meetSay() {
-  const c = palChar(), V = palVoice();
-  const line = palOwn() ? tr(`${V.hello} เราคือ ${PAL} ชื่อ${palOwn()} เป็น${c.kind}`, `${V.hello} I'm ${palName()}, a ${c.kind}`) : V.meet;
-  const txt = live.querySelector(".bubble .txt");
-  if (txt) txt.textContent = line;
-  live.dataset.say = line;
-  live.classList.remove("beam-in"); void live.offsetWidth; live.classList.add("beam-in");
-  meetCard.querySelector(".meet-who").innerHTML = `<b>${esc(c.name)}</b> ${esc(c.kind)}<span>${esc(c.trait)}</span>`;
-  window.onCharacterTap?.(live); // says it aloud once the page has been tapped (voice.js)
-}
-function meet() {
-  setScan(live, false);
-  live.classList.add("aside", "meeting");
-  live.dataset.hold = String(Date.now() + 10 * 60e3);
-  meetCard = document.createElement("div");
-  meetCard.className = "meet";
-  meetCard.innerHTML = `<div class="meet-who"></div>
-    <div class="meet-btns"><button type="button" data-m="keep">${tr("อยู่ด้วยกัน", "Keep")}</button><button type="button" data-m="again">${tr("สุ่มตัวใหม่", "Pick another")}</button><button type="button" data-m="name">${tr("ตั้งชื่อ", "Name it")}</button><a href="/guide" target="_blank">${tr("ดูคู่มือ", "Guide")}</a></div>
-    <p class="meet-tip">${tr("แตะจอหนึ่งครั้งจะมีเสียงแจ้งเตือน อยากได้ยินเสียงตัวละครพูดให้กดปุ่มลำโพง กดปุ่มคุยเพื่อถามเรื่องงานในเครื่องนี้", "Click the page once to hear alerts. To hear the character talk, use the speaker button. Click the chat button to ask about your jobs")}</p>`;
-  meetCard.addEventListener("click", e => {
-    e.stopPropagation(); // not a tap on the character
-    const m = e.target.closest("button")?.dataset.m;
-    if (m === "again") { window.tinyPalBodies.pickAgain(); window.palRedraw(); }
-    if (m === "keep" || m === "name") endMeeting();
-    if (m === "name") {
-      const more = document.querySelector(".voice-more");
-      if (more && more.getAttribute("aria-expanded") !== "true") more.click();
-      setTimeout(() => document.querySelector('.voice-panel [data-k="name"]')?.focus(), 50);
-    }
-  });
-  live.append(meetCard);
-  meetSay();
-  fitStage(live);
-}
-function endMeeting(answered = true) {
-  if (!meetCard) return;
-  if (answered) window.tinyPalBodies.save({ met: true });
-  meetCard.remove(); meetCard = null;
-  live.classList.remove("aside", "meeting", "beam-in");
-  live.dataset.hold = "0"; lastSig = ""; poll();
-}
-
 if (live) { poll().then(introduce); setInterval(poll, 4000); pollPace(); setInterval(pollPace, 4000); }
 window.tinyPalPoll = () => { poll(); pollPace(); }; // float.js runs this from the floating window, whose timers are not slowed down
 
@@ -1199,14 +1153,14 @@ const UNIT = 1.1, STAGE_Y = 88; // one drawing unit on the stage, and the unit t
 function fitStage(win) {
   const w = win.clientWidth, h = win.clientHeight, tier = win.dataset.tier;
   if (!w || !h || !tier) return;
-  const bubble = win.querySelector(".bubble"), hud = win.querySelector(".hud"), card = win.querySelector(".meet");
+  const bubble = win.querySelector(".bubble"), hud = win.querySelector(".hud");
   const ceil = bubble ? bubble.offsetTop + bubble.offsetHeight + 3 : 0;
-  const ground = Math.min(hud?.offsetHeight ? hud.offsetTop : h, card ? card.offsetTop : h);
-  const up = (STAGE_Y - FRAME.top) * UNIT, down = card ? 66 : 84; // 84: the pedestal; the first-meeting card may cover its rim
+  const ground = hud?.offsetHeight ? hud.offsetTop : h;
+  const up = (STAGE_Y - FRAME.top) * UNIT, down = 84; // the pedestal
   // large: the character has the left 60%, so it scales to that part and its orbs stay clear of the list
   const kw = tier === "large" ? w * .6 : w, kmax = tier === "large" ? 2.6 : +(win.dataset.kmax || 1.3);
   const k = Math.max(.2, Math.min(Math.max(.6, Math.min(kmax, kw / 340, h / 260)), (ground - ceil) / (up + down)));
-  const y = Math.max(ceil + up * k, Math.min(ground - down * k, h * (card ? .42 : .52)));
+  const y = Math.max(ceil + up * k, Math.min(ground - down * k, h * .52));
   win.style.setProperty("--k", k.toFixed(3));
   win.style.setProperty("--sy", `${y.toFixed(1)}px`);
 }
@@ -1283,7 +1237,7 @@ function lookUnderPointer() {
   if (!pointerAt) return setHand(null);
   const { win, x, y } = pointerAt, o = orbAt(win, x, y);
   setPointed(o?.data.key || "");
-  setHand(win, o ? "pointer" : onBody(win, x, y) && !win.classList.contains("meeting") ? "grab" : "");
+  setHand(win, o ? "pointer" : onBody(win, x, y) ? "grab" : "");
 }
 function onPoint(e) {
   const t = e.target, win = t.closest?.(".win"), free = win?.querySelector(".stage") && !t.closest(COVERS);
@@ -1310,7 +1264,7 @@ function rub(win, e) {
   if (r.turns >= 2) { win._rub = null; pet(win); }
 }
 function pet(win) {
-  if (Date.now() < (win._petUntil || 0) || win.classList.contains("meeting")) return;
+  if (Date.now() < (win._petUntil || 0)) return;
   win._petUntil = Date.now() + PET_MS;
   const stage = win.querySelector(".stage"), eyes = stage.querySelector(".eyes"), mouth = stage.querySelector(".mouth");
   const kept = [eyes?.innerHTML, mouth?.innerHTML], happy = window.tinyPalBodies?.petFace?.();

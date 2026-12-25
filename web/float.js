@@ -66,7 +66,7 @@
   // setting "float by itself": the browser opens this window only on a click, so the first click on the main page does it.
   // Buttons and other controls keep doing just their own job; once per page load, so bringing it back is respected
   if (can && live.hasAttribute("data-auto-float")) document.addEventListener("click", e => {
-    if (floated || pip || !window.tinyPalAutoFloat?.() || document.fullscreenElement || live.classList.contains("meeting")) return;
+    if (floated || pip || !window.tinyPalAutoFloat?.() || document.fullscreenElement || window.tinyPalMeeting) return;
     // the path as it was at the press: a button that redraws its icon has already dropped e.target
     if (e.composedPath().some(n => n.matches?.("a, button, input, select, label, summary, [data-key], .voice, .chat-dock"))) return;
     open();
