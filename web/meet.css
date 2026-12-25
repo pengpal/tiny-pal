@@ -88,7 +88,7 @@
 
 
 /* before it starts: one empty projector in the dark, and one button. The rest is laid out behind it already */
-.start > :not(.meet-lang, .meet-first), .meet:not(.start) .meet-first { visibility: hidden; }
+.meet.start > :not(.meet-lang, .meet-first), .meet:not(.start) .meet-first { visibility: hidden; }
 .meet-first { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .meet-first .meet-stand { flex: none; width: min(340px, 74%); height: min(300px, 42vh); color: #7C86C4; }
 .meet .meet-first .meet-stand > * { --pad: min(100cqw, 80cqh); }
@@ -159,7 +159,7 @@
   /* it wakes */
   .meet-one.on .meet-body svg { animation: awake .8s cubic-bezier(.3, .7, .3, 1) both; transform-origin: 50% 100%; }
   .meet-one.on .meet-beam { animation: flare .8s ease-out; }
-  .meet-one.on .meet-ring { animation: ring .8s ease-out; }
+  .meet-one.on .meet-ring { animation: meetRing .8s ease-out; }
   .meet-one.on .meet-motes { opacity: 1; }
   .meet-one.on .meet-motes i { animation: mote var(--t) calc(var(--n) * -.7s) linear infinite; }
   .chosen .meet-one.on .meet-ring { animation-name: ringAgain; }
@@ -172,7 +172,7 @@
     100% { transform: none; filter: none; }
   }
   @keyframes flare { from { opacity: 1; } }
-  @keyframes ring { from { opacity: 1; scale: .4; } to { opacity: 0; scale: 1.9; } }
+  @keyframes meetRing { from { opacity: 1; scale: .4; } to { opacity: 0; scale: 1.9; } }
   @keyframes ringAgain { from { opacity: 1; scale: .4; } to { opacity: 0; scale: 1.91; } }
   @keyframes mote { 0% { opacity: 0; } 15% { opacity: .9; } 70% { opacity: .5; } 100% { opacity: 0; translate: 6px calc(var(--pad) * -.88); } }
 }

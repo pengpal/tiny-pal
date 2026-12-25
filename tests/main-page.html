@@ -38,6 +38,11 @@ const people = n => new Map(Array.from({ length: n }, (_, i) => [`k${i}`, { key:
   w.drawToday(day(2));
   if (!/^(under 1 min|ไม่ถึง 1 นาที)$/.test(doc.querySelectorAll(".tl-name small")[2].textContent)) bad.push(`12 seconds: "${doc.querySelectorAll(".tl-name small")[2].textContent}"`);
 
+  doc.documentElement.classList.remove("first-visit"); // as for someone who has a character: the page is no longer hidden
+  const began = [...doc.querySelectorAll("#feed li.start b")];
+  same("jobs that started in Latest", began.length, 2);
+  same("those that can be seen", began.filter(b => w.getComputedStyle(b).visibility === "visible").length, 2);
+
   w.onLive(null, people(3)); await wait(400);
   same("a short list fades", faded("jobs"), false);
   w.onLive(null, people(60)); await wait(400);

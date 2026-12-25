@@ -169,7 +169,7 @@ The [guide](http://pal.localhost:8743/guide) in the app explains the sounds and 
 
 ## The five characters
 
-You get one at random the first time. Change it or give it a name in settings.
+The first time you open the page, a light picks one for you. Keep it or choose another. You can change it or its name later in settings.
 
 <div align="center">
 
@@ -295,10 +295,12 @@ Your browser keeps a copy of the settings until you clear the site data for `pal
 |---|---|
 | `~/.claude/sessions/` | Which sessions are open, and whether they are in the middle of a turn |
 | `~/.claude/projects/` | What each session is doing, unanswered questions, subagents and background commands |
+| `~/.claude/settings.json` | How full a job's context can get before Claude Code compacts it (`autoCompactWindow`) |
+| `~/.claude/ide/` | Which VS Code windows are open, and their folders |
 | T3 Code's database | Opening the right thread, and showing threads whose idle Claude process T3 has closed |
 | The Claude desktop app's session list | Opening the right session, and showing sessions that are not archived after the app closes their process |
 
-For the VS Code extension it reads nothing extra. The button opens the session's tab when only one VS Code window is open and it has that job's folder open.
+For jobs in the VS Code extension, the button opens the session's tab when only one VS Code window is open and it has that job's folder open.
 
 </details>
 
@@ -306,7 +308,7 @@ For the VS Code extension it reads nothing extra. The button opens the session's
 
 - **You answer in the job itself.** P.A.L. can't approve a permission or send a reply for you. Its button takes you to the job.
 - **The page has to stay open.** Sounds and pop-ups come from the page, so closing it stops them.
-- **It's made for a computer screen.** The layout doesn't fit a phone.
+- **It opens only on the computer it runs on.** You can't open the page from your phone or another computer.
 - **The link to the Claude desktop app may break.** Anthropic doesn't document it, so an app update could change it.
 
 ## What has been tested

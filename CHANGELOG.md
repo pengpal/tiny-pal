@@ -2,6 +2,12 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.8 (2026-12-25)
+
+- "Latest" shows the jobs that started again. In 0.1.7 those rows were blank
+- The rings around the character spread out from it again while a job waits for you
+- The README lists two more places that are read: Claude Code's `settings.json`, and its list of open VS Code windows
+
 ## 0.1.7 (2026-12-25)
 
 - The guide is easier to read: bigger text, three steps to start with, the contents always at the side, and one row for each topic with a short answer. Click a row for the rest
