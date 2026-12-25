@@ -331,5 +331,4 @@ Ideas, bug reports and pull requests are welcome, in any language. Start with [C
 
 <br>
 
-<a href="https://github.com/pengpal#gh-light-mode-only"><img src="https://raw.githubusercontent.com/pengpal/pengpal/main/art/headers/tiny-pal-light.svg" alt="Back to pengpal's profile"></a>
-<a href="https://github.com/pengpal#gh-dark-mode-only"><img src="https://raw.githubusercontent.com/pengpal/pengpal/main/art/headers/tiny-pal-dark.svg" alt="Back to pengpal's profile"></a>
+<a href="https://github.com/pengpal"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pengpal/pengpal/main/art/headers/tiny-pal-dark.svg"><img src="https://raw.githubusercontent.com/pengpal/pengpal/main/art/headers/tiny-pal-light.svg" alt="Back to pengpal's profile"></picture></a>
