@@ -83,6 +83,7 @@
   .jobs li .task { grid-column: 2 / 4; font-size: 12.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .jobs li .task em { font-style: normal; color: var(--text); opacity: .85; }
   .jobs li:hover b { color: var(--cyan); }
+  .jobs li b:focus { outline: none; } .jobs li:has(b:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; } /* the name is the button, the whole row shows it */
   .jobs li.on { box-shadow: inset 2px 0 0 #fff; margin-left: -8px; padding-left: 8px; }
   .jobs li.on b { color: #fff; }
   .jobs .rest-head { display: block; cursor: default; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--dim); }
@@ -483,13 +484,19 @@ window.onLive = (_people, detail) => {
   const up = p => p.pin || seenAs(p) !== "sleeping"; // a pinned job stays on top while it rests
   const urgent = p => isCalm() && (p.st === "waiting" || seenAs(p) === "trouble"); // one line of jobs: what needs you comes first
   const busy = list.filter(up).sort((a, b) => urgent(b) - urgent(a) || pinnedFirst(a, b)), rest = list.filter(p => !up(p));
+  const button = p => `<b role="button" tabindex="0" title="${esc(p.name)}" aria-label="${esc(p.name)}, ${esc(sayOf(p))}">${pinMark(p)}${esc(p.name)}</b>`;
   const row = p => { const why = seenAs(p) === "trouble"; return `<li data-key="${esc(p.key)}"${why ? ' class="has-why"' : ""}>
-      ${mark(seenAs(p))}<b title="${esc(p.name)}">${pinMark(p)}${esc(p.name)}</b>
+      ${mark(seenAs(p))}${button(p)}
       <small>${p.subs ? `<span class="sub" data-tip="${tr(`ตัวช่วย ${p.subs} ตัว`, nOf(p.subs, "helper"))}">${icon("agent")}${p.subs}</span>` : ""}${p.full ? `<span class="sub" data-tip="${tr("ความจำใช้ไป", "Context used:")} ${p.atp}%">${p.atp}%</span>` : ""}${p.st === "waiting" ? `<span class="ask-t">${sayOf(p)}</span>` : ""}</small>
       ${p.st === "waiting" ? "" : `<span class="task">${p.task ? taskHTML(p.task) : "-"}</span>`}${why ? `<span class="task why" title="${esc(p.trouble)}">${esc(p.trouble)}</span>` : ""}</li>`; };
-  const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}<b title="${esc(p.name)}">${pinMark(p)}${esc(p.name)}</b><small class="ago">${since(p.age)}</small></li>`;
-  $("jobs").innerHTML = !list.length ? `<p class="empty">${tr("ตอนนี้ยังไม่มีงาน เปิด Claude Code แล้วงานจะโผล่มาตรงนี้", "No open jobs. Start Claude Code and your jobs show up here")}</p>`
+  const restRow = p => `<li class="rest" data-key="${esc(p.key)}">${mark("sleeping")}${button(p)}<small class="ago">${since(p.age)}</small></li>`;
+  const rowsNow = !list.length ? `<p class="empty">${tr("ตอนนี้ยังไม่มีงาน เปิด Claude Code แล้วงานจะโผล่มาตรงนี้", "No open jobs. Start Claude Code and your jobs show up here")}</p>`
     : busy.map(p => seenAs(p) === "sleeping" ? restRow(p) : row(p)).join("") + (rest.length ? `<li class="rest-head">${SAY.sleeping} ${rest.length}</li>` + rest.map(restRow).join("") : "") + '<li class="more"><button type="button"></button></li>';
+  if (rowsNow !== window.onLive.last) { // drawn again only when something changed, and the row with the focus keeps it
+    const at = document.activeElement?.closest("#jobs li[data-key]")?.dataset.key;
+    $("jobs").innerHTML = window.onLive.last = rowsNow;
+    if (at) jobButton(at)?.focus({ preventScroll: true });
+  }
   lookLists();
   fitCalm();
   const waits = list.filter(p => p.st === "waiting").sort((a, b) => pinnedFirst(a, b) || b.age - a.age), clash = window.tinyPalConflicts || [], stuck = list.filter(p => (p.stuck || p.failed) && p.st !== "waiting"), full = list.filter(p => p.full);
@@ -534,7 +541,33 @@ function markJobRow() {
   $("jobs").querySelectorAll("li[data-key]").forEach(li => li.classList.toggle("on", !!key && li.dataset.key === key));
 }
 // live, not $("live"): the floating window moves the element out of this page
-new MutationObserver(markJobRow).observe(live, { childList: true });
+new MutationObserver(() => { markJobRow(); followCard(); }).observe(live, { childList: true });
+
+// a job opened from the keyboard: the focus goes into its card, stays there when the card is drawn again, and comes back to the row
+const jobButton = key => [...$("jobs").querySelectorAll("li[data-key]")].find(li => li.dataset.key === key)?.querySelector("b");
+let cardFocus = null; // { key, on: the class of the button in the card }
+function followCard() {
+  if (!cardFocus) return;
+  const card = live.querySelector(":scope > .card.pop"), free = document.activeElement === document.body;
+  if (card?.dataset.key === cardFocus.key) { if (free) card.querySelector(`.${cardFocus.on}`)?.focus({ preventScroll: true }); return; }
+  const { key } = cardFocus;
+  cardFocus = null;
+  if (free && !card) jobButton(key)?.focus({ preventScroll: true });
+}
+document.addEventListener("focusin", e => {
+  if (!cardFocus) return;
+  const b = e.target.closest(".card.pop button");
+  if (b) cardFocus.on = b.classList[0]; else cardFocus = null; // moved on to another part of the page
+});
+$("jobs").addEventListener("keydown", e => {
+  const key = e.target.closest("[role=button]")?.closest("li[data-key]")?.dataset.key;
+  if (!key || (e.key !== "Enter" && e.key !== " ")) return;
+  e.preventDefault();
+  if (e.repeat || !liveDetail.has(key)) return;
+  openCard(live, liveDetail.get(key));
+  const go = live.ownerDocument === document && live.querySelector(":scope > .card.pop .go"); // no card in a small window: the character says it
+  if (go) { go.focus({ preventScroll: true }); cardFocus = { key, on: "go" }; }
+});
 
 // what a button in "needs you" answered, kept for a few seconds although each poll draws the panel again
 let alertNote = { text: "", until: 0 };

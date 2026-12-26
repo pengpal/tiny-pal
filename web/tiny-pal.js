@@ -1258,11 +1258,11 @@ function sayFor(win, text) {
   win._sayT = setTimeout(() => { txt.textContent = txt.dataset.orig; delete txt.dataset.orig; }, 4000);
 }
 
-// an open card closes by itself after a while, unless the pointer is on it
+// an open card closes by itself after a while, unless the pointer or the keyboard is on it
 const CARD_SEC = 20;
 const closeOldCards = () => everywhere(".win > .card.pop").forEach(card => {
   const win = card.parentNode;
-  if (card.matches(":hover")) win._cardUntil = Math.max(win._cardUntil || 0, Date.now() + 5000);
+  if (card.matches(":hover") || card.querySelector(":focus-visible")) win._cardUntil = Math.max(win._cardUntil || 0, Date.now() + 5000);
   else if (Date.now() > (win._cardUntil || 0)) card.remove();
 });
 const everySecond = () => { closeOldCards(); takeTurns(); dressTab(); if (reduce) drawScene(); };
@@ -1282,6 +1282,7 @@ function openCard(win, s, keep = false) {
   const card = document.createElement("div");
   card.className = keep ? "card pop keep" : "card pop";
   card.dataset.key = s.key || "";
+  card.setAttribute("role", "group"); card.setAttribute("aria-label", `${s.name}, ${sayOf(s)}`);
   card.style.setProperty("--c", DOT[seenAs(s)]);
   card.innerHTML = `<button class="x" type="button" aria-label="${tr("ปิด", "Close")}">×</button>
     <h3>${esc(s.name)}<span>${sayOf(s)}</span></h3>

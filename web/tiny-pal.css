@@ -125,6 +125,7 @@
   .card .now { color: #E6FBFF; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .card.pop h3 { padding-right: 20px; }
   .card.pop.keep { animation: none; }
+  .card.pop button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; } .card.pop .go:focus-visible { outline-color: #04101A; } /* inside: cut corners would clip it */
   .card.pop.callout { right: auto; }
   .selring { display: none; }
   .sel .selring { display: inline; animation: selpulse 1.2s ease-in-out infinite; }

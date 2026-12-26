@@ -50,6 +50,26 @@ const people = n => new Map(Array.from({ length: n }, (_, i) => [`k${i}`, { key:
   const box = $("jobs").closest(".panel"); box.scrollTop = box.scrollHeight; box.dispatchEvent(new Event("scroll")); await wait(400);
   same("a long list fades at its end", faded("jobs"), false);
 
+  // the open jobs from the keyboard: Enter opens the card, a redraw keeps the focus, Esc comes back to the row
+  const three = people(3), at = () => doc.activeElement.closest("li[data-key]")?.dataset.key || doc.activeElement.classList[0] || doc.activeElement.tagName;
+  const press = key => doc.activeElement.dispatchEvent(new w.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  w.eval("liveDetail").clear(); three.forEach((p, k) => w.eval("liveDetail").set(k, p));
+  w.onLive(null, three);
+  same("jobs that Tab can reach", doc.querySelectorAll("#jobs [role=button][tabindex='0']").length, 3);
+  doc.querySelectorAll("#jobs [role=button]")[1].focus();
+  three.get("k1").age = 10800; w.onLive(null, three);
+  same("the focus after the list is drawn again", at(), "k1");
+  for (const key of ["Enter", " "]) {
+    press(key); await wait(50);
+    same(`the card "${key}" opened`, doc.querySelector(".card.pop")?.dataset.key, "k1");
+    same("the focus in the card", at(), "go");
+    w.eval('openCard(live, liveDetail.get("k1"), true)'); await wait(50);
+    same("the focus after the card is drawn again", at(), "go");
+    press("Escape"); await wait(50);
+    same("the card after Esc", !!doc.querySelector(".card.pop"), false);
+    same("the focus after Esc", at(), "k1");
+  }
+
   w.drawToday(day(2, 1)); await wait(400);
   same("signs on one line, short list", signs()[0], signs()[1]);
   w.drawToday(day(2, 40)); await wait(400);

@@ -23,6 +23,7 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 - All five characters have new lines, each closer to its own personality
 - The summary Claude Code writes when it compacts a conversation no longer counts as something you typed, so it doesn't feed the reminder to take a break
 - Jobs that run in the background no longer warn about two jobs editing one file
+- "Open jobs" works from the keyboard: Tab to a job, Enter or Space opens its card, and Esc goes back to the row
 
 ## 0.1.8 (2026-12-25)
 
