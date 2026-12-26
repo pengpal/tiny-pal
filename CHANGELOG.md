@@ -2,7 +2,7 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.1.9 (2026-12-26)
 
 - The character gets more tired the longer AI works. At 8 hours it has a new face: one eye shut, panting. At 10 hours it is worn out: both eyes droop, and each of the five slumps in its own way
 - The sleepy face late at night is easier to tell from the tired ones: both eyes shut, a wide yawn and bigger z's
