@@ -36,14 +36,29 @@ const palName = () => palOwn() ? `${PAL} ${palOwn()}` : PAL;
 const palCalled = () => `${/^[!-~]/.test(palOwn()) ? " " : ""}${palOwn()}`; // after a Thai word: a space before a name in Latin letters
 const palIntro = () => palOwn() ? tr(`เราคือ ${PAL} ชื่อ${palCalled()}`, `I'm ${PAL}, and my name is ${palOwn()}.`)
   : tr(`เราชื่อ ${PAL} ย่อจาก Personal Agent Lookout`, `I'm ${PAL}, short for Personal Agent Lookout.`);
-// on December 25: light snow around the character, and a tab with its own icon and words
-const isChristmas = (d = new Date()) => d.getMonth() === 11 && d.getDate() === 25;
+// a special day and the days around it: [the day, from, to]. On the day itself come the wish and its card; around it the pedestal is dressed
+// (placeSeason) and the character talks about it once a day. The lines of each part are in `days` in bodies.js and PLAIN_VOICE
+const SEASONS = [["12-25", "12-22", "12-26"], ["01-01", "12-31", "01-03"], ["02-14", "02-13", "02-14"]];
+// Lunar New Year moves. Not from Intl's Chinese calendar: it is a day off in 2027 and 2030, when the new moon is close to midnight
+const LUNAR = { 2027: "02-06", 2028: "01-26", 2029: "02-13", 2030: "02-03", 2031: "01-23", 2032: "02-11", 2033: "01-31", 2034: "02-19", 2035: "02-08", 2036: "01-28" };
+const monthDay = d => `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const isLunar = d => LUNAR[d.getFullYear()] === monthDay(d);
+function seasonNow(d = new Date()) { // { day, part: "day" | "before" | "after" }. A day itself goes before the days around another one
+  const md = monthDay(d), s = SEASONS.find(([, from, to]) => from <= to ? md >= from && md <= to : md >= from || md <= to); // the New Year crosses the end of the year
+  if (isLunar(d)) return { day: "lunar", part: "day" };
+  if (s?.[0] === md) return { day: md, part: "day" };
+  if (isLunar(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1))) return { day: "lunar", part: "before" };
+  return s ? { day: s[0], part: (s[1] <= s[2] ? md < s[0] : md >= s[1]) ? "before" : "after" } : null;
+}
+window.tinyPalSeason = seasonNow;
+// at Christmas the tab has its own icon, and on the day its own words
+const isChristmas = () => { const s = seasonNow(); return s?.day === "12-25" && s.part === "day"; };
 // the tab: the name first, then what is up in a few words (voice.js), or the wish of the day on the main page
 let tabSays = "";
 const tabName = base => `${base.replace(PAL, palName())} ${tabSays || (base === PAL && isChristmas() ? tr("เมอร์รี่คริสต์มาส", "Merry Christmas") : "")}`.trim();
 window.tinyPalTab = says => { tabSays = says; applyName(); };
 function dressTab() { // checked every second, so a page left open changes at midnight
-  const icon = document.querySelector('link[rel="icon"]'), file = isChristmas() ? "favicon-christmas.svg" : "favicon.svg";
+  const icon = document.querySelector('link[rel="icon"]'), file = seasonNow()?.day === "12-25" ? "favicon-christmas.svg" : "favicon.svg";
   if (!icon || icon.getAttribute("href").endsWith(`/${file}`)) return;
   icon.setAttribute("href", icon.getAttribute("href").replace(/favicon[\w-]*\.svg$/, file));
   applyName();
@@ -423,11 +438,13 @@ const PLAIN_VOICE = {
   ...tr({
     hello: "สวัสดี", rest: "ไม่มีงานเหลือ พักก่อนนะ", restAfter: n => `${n} เสร็จไปแล้ว พักก่อนนะ`,
     done: n => `${n} เสร็จแล้ว!`, wait: (n, what) => `${n} ${what}อยู่`, waitSay: (n, what) => `${n} ${what}อยู่นะ`,
-    days: { "12-25": ["เมอร์รี่คริสต์มาส", "ขอให้เป็นคริสต์มาสที่ดีนะ", "สุขสันต์วันคริสต์มาส"], "01-01": ["สวัสดีปีใหม่", "ขอให้เป็นปีใหม่ที่ดีนะ", "สุขสันต์วันปีใหม่"], "02-14": ["สุขสันต์วันวาเลน\u2060ไทน์", "ขอให้เป็นวันวาเลน\u2060ไทน์ที่ดีนะ", "วันนี้บอกรักใครหรือยัง"] }, pets: ["สบายจัง", "ขอบคุณนะ"],
+    days: { "12-25": ["เมอร์รี่คริสต์มาส", "ขอให้เป็นคริสต์มาสที่ดีนะ", "สุขสันต์วันคริสต์มาส"], "01-01": ["สวัสดีปีใหม่", "ขอให้เป็นปีใหม่ที่ดีนะ", "สุขสันต์วันปีใหม่"], "02-14": ["สุขสันต์วันวาเลน\u2060ไทน์", "ขอให้เป็นวันวาเลน\u2060ไทน์ที่ดีนะ", "วันนี้บอกรักใครหรือยัง"],
+      "12-25 before": ["ใกล้คริสต์มาสแล้วนะ", "อีกไม่นานก็คริสต์มาสแล้ว"], "12-25 after": ["คริสต์มาสปีนี้เป็นไงบ้าง", "คริสต์มาสผ่านไปแล้ว แต่หิมะยังอยู่"], "01-01 before": ["วันสุดท้ายของปีแล้ว", "คืนนี้รอปีใหม่ด้วยกันนะ"], "01-01 after": ["เพิ่งปีใหม่เอง ค่อย ๆ เริ่มก็ได้", "ปีใหม่นี้เป็นไงบ้าง"], "02-14 before": ["พรุ่งนี้วันวาเลน\u2060ไทน์แล้ว", "ใกล้วาเลน\u2060ไทน์แล้วนะ"], "lunar before": ["พรุ่งนี้ตรุษจีนแล้ว", "ใกล้ตรุษจีนแล้วนะ"], lunar: ["สุขสันต์วันตรุษจีน", "ตรุษจีนปีนี้ ขอให้โชคดีทั้งปี", "ขอให้เป็นตรุษจีนที่ดีนะ"] }, pets: ["สบายจัง", "ขอบคุณนะ"],
   }, {
     hello: "Hi!", rest: "No jobs left. Time for a rest", restAfter: n => `${n} is done. Time for a rest`,
     done: n => `${n} is done!`, wait: (n, what) => `${n} ${what}`, waitSay: (n, what) => `${n} ${what}`,
-    days: { "12-25": ["Merry Christmas!", "Have a lovely Christmas", "Enjoy your Christmas Day"], "01-01": ["Happy New Year!", "Have a great New Year", "All the best for the New Year"], "02-14": ["Happy Valentine's Day!", "Have a lovely Valentine's Day", "Told anyone you love them yet today?"] }, pets: ["That feels nice", "Thank you"],
+    days: { "12-25": ["Merry Christmas!", "Have a lovely Christmas", "Enjoy your Christmas Day"], "01-01": ["Happy New Year!", "Have a great New Year", "All the best for the New Year"], "02-14": ["Happy Valentine's Day!", "Have a lovely Valentine's Day", "Told anyone you love them yet today?"],
+      "12-25 before": ["It's almost Christmas", "Christmas is just around the corner"], "12-25 after": ["How was your Christmas?", "Christmas is over, but the snow is still here"], "01-01 before": ["It's the last day of the year", "Let's wait for the New Year together tonight"], "01-01 after": ["The New Year just started. Take it easy", "How is your New Year so far?"], "02-14 before": ["It's Valentine's Day tomorrow", "It's almost Valentine's Day"], "lunar before": ["Lunar New Year is tomorrow", "It's almost Lunar New Year"], lunar: ["Happy Lunar New Year!", "Good luck all through this Lunar New Year", "Have a lovely Lunar New Year"] }, pets: ["That feels nice", "Thank you"],
   }),
 };
 const palId = () => palChar()?.id || "nebula";
@@ -447,8 +464,8 @@ window.palRedraw = () => {
 function snow() {
   const el = document.createElementNS(NS, "svg"), now = performance.now() / 1000;
   el.setAttribute("class", "layer snow"); el.setAttribute("width", 1); el.setAttribute("height", 1); el.setAttribute("aria-hidden", "true");
-  el.innerHTML = Array.from({ length: 22 }, (_, i) => {
-    const x = (i * 61.8) % 270 - 135, size = Math.abs(x) < 55 ? 1.5 : i % 4 === 0 ? 5 : i % 4 === 2 ? 3.6 : 1.5, sec = 11 + (i * 7) % 8, at = (now + i * 4.7) % sec;
+  el.innerHTML = Array.from({ length: 11 }, (_, n) => {
+    const i = n * 2, x = (i * 61.8) % 270 - 135, size = Math.abs(x) < 55 ? 1.5 : i % 4 === 0 ? 5 : i % 4 === 2 ? 3.6 : 1.5, sec = 11 + (i * 7) % 8, at = (now + i * 4.7) % sec;
     const arms = [0, 60, 120].map(a => `<path d="M0,${-size}V${size}" transform="rotate(${a})"/>`).join("");
     return `<g transform="translate(${x.toFixed(1)})"><g class="flake" style="--y:${(at / sec * 170 - 100).toFixed(0)}px;--sway:${i % 2 ? 9 : -9}px;animation-duration:${sec}s;animation-delay:${-at.toFixed(2)}s">`
       + (size > 2 ? `<g fill="none" stroke="#DFF6FF" stroke-width="1.1" stroke-linecap="round">${arms}</g>` : `<circle r="${size}" fill="#DFF6FF"/>`) + "</g></g>";
@@ -522,8 +539,8 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && pa
 
 // the wish on a special day comes with something to see: a present that opens (Christmas), the number of the new year,
 // a heart (Valentine's Day), and the last ten seconds of the old one. Drawn from the clock like the fireworks
-const SCENE_MS = 7000, OPENS = 1.4, CARD_AT = { gift: 2.1, year: .2, love: .2 }; // OPENS: when the lid flies off, just as the bells end and the character speaks
-let scene = null, sceneEl = null; // { kind: "gift" | "year" | "love" | "count", at }
+const SCENE_MS = 7000, OPENS = 1.4, CARD_AT = { gift: 2.1, year: .2, love: .2, lunar: .2 }; // OPENS: when the lid flies off, just as the bells end and the character speaks
+let scene = null, sceneEl = null; // { kind: "gift" | "year" | "love" | "lunar" | "count", at }
 const GIFT_COLORS = ["#FFE45C", "#00E5FF", "#FF3DCB", "#FFFDF2"];
 const STAR = Array.from({ length: 10 }, (_, k) => { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? .45 : 1; return `${(Math.cos(a) * r).toFixed(2)},${(Math.sin(a) * r).toFixed(2)}`; }).join(" ");
 const popIn = t => { const k = Math.min(1, Math.max(0, t)) - 1; return 1 + 2.7 * k * k * k + 1.7 * k * k; }; // a little too big, then back
@@ -578,11 +595,19 @@ const TREE = [5, 12, 20, 10, 20, 30, 16, 28, 40];
 const HEART_LINES = [[[-12, 9], [3, 9]], [[-16, 14], [2, 14]], [[-18, 36]], [[-18, 36]], [[-16, 32]], [[-13, 26]], [[-10, 20]], [[-6, 12]], [[-3, 6]]]; // [start, length] of each line
 const heartCard = t => `<g transform="translate(154 78) scale(${(1 + .045 * Math.max(0, Math.sin(t * 5)) ** 3).toFixed(3)})">${HEART_LINES.flatMap((line, k) => line.map(([x, w]) =>
   `<rect x="${x}" y="${k * 4 - 18}" width="${w}" height="2.4" fill="${k % 3 === 1 ? "#FF8BDD" : "#FF3DCB"}" opacity="${(.72 + .28 * Math.sin(t * 3 + k)).toFixed(2)}"/>`)).join("")}</g>`;
+// a red envelope, taller than wide: the flap goes up and gold comes out
+function envelopeCard(t) {
+  const open = t > 1.3 ? popIn((t - 1.3) / .4) : 0, s = Math.max(0, t - 1.5);
+  const coins = Array.from({ length: 5 }, (_, k) => { const a = s * .9 - k * .16; if (a <= 0) return ""; const x = (k % 2 ? 1 : -1) * (4 + chance(k) * 19) * Math.min(1, a * 1.5), y = -10 - 44 * a + 40 * a * a; return y > 27 ? "" : `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(.8 + 1.9 * Math.abs(Math.cos(t * 6 + k)))}" ry="2.7" fill="#FFE45C"/>`; }).join("");
+  return `<g transform="translate(154 ${f2(78 + .6 * Math.sin(t * 3))})">` + (open ? `<path d="M-11,-11L-8,${f1(-11 - 7 * open)}H8L11,-11Z" fill="#A32A44"/>` : "") + coins + [-11, -7, -3, 1, 5, 9, 13, 17, 21].map(y => `<rect x="-11" y="${y}" width="22" height="2.4" fill="#FF4D6D"/>`).join("")
+    + (open ? "" : '<path d="M-11,-11L-7,-3H7L11,-11Z" fill="#FF7E93"/>')
+    + '<path d="M0,-2.5L7,6L0,14.5L-7,6Z" fill="#04101E"/><path d="M0,-1L5.7,6L0,13L-5.7,6Z" fill="#FFE45C"/><path d="M0,2.6V9.4M-2.6,4.6H2.6M-2.6,7.4H2.6" stroke="#B3622A" stroke-width="1.1"/></g>';
+}
 function wishCard(kind, t) {
   if (t < 0) return "";
   const rim = BEAM.done, wide = Math.min(1, t / .3), beam = 48 + 58 * Math.min(1, Math.max(0, (t - .3) / 1.1)), out = Math.min(1, (SCENE_MS / 1000 - CARD_AT[kind] - t) / .6);
   const twinkle = k => (.65 + .35 * Math.sin(t * 3 + k * 2)).toFixed(2);
-  const picture = kind === "love" ? heartCard(t) : kind === "gift"
+  const picture = kind === "love" ? heartCard(t) : kind === "lunar" ? envelopeCard(t) : kind === "gift"
     ? `<polygon points="${STAR}" transform="translate(154 55) scale(4)" fill="#FFE45C"/>` + TREE.map((w, k) => `<rect x="${154 - w / 2}" y="${60 + k * 4}" width="${w}" height="2" fill="#39FF88" opacity=".85"/><circle cx="${(154 + (w / 2 - 2) * (k % 2 ? 1 : -1) * (.3 + chance(k) * .6)).toFixed(1)}" cy="${61 + k * 4}" r="1.7" fill="${["#FFE45C", "#FF3DCB", "#00E5FF"][k % 3]}" opacity="${twinkle(k)}"/>`).join("") + '<rect x="151" y="96.5" width="6" height="5" fill="#FFE45C" opacity=".7"/>'
     : [[138, 62, 8, "#FF3DCB"], [169, 60, 9, "#00E5FF"], [154, 57, 6, "#A78BFF"]].map(([x, y, r, c], k) => `<g transform="translate(${x} ${y})" stroke="${c}" stroke-width="1.1" stroke-linecap="round" opacity="${twinkle(k)}">${Array.from({ length: 12 }, (_, q) => `<path d="M0,${-r * .4}V${-r * (q % 2 ? .75 : 1)}" transform="rotate(${q * 30})"/>`).join("")}</g>`).join("")
       + `<text x="154" y="93" text-anchor="middle" font-family="Chakra Petch" font-size="21" font-weight="700" fill="#FFF3B0" style="filter:drop-shadow(0 0 2px #FFB52E)">${yearNow()}</text><rect x="132" y="98.5" width="44" height="1.4" fill="#FFE45C" opacity=".6"/>`;
@@ -622,6 +647,76 @@ function placeScene() { // the present stands in front of the character, the sec
 }
 function startScene(kind) { scene = { kind, at: Date.now() }; placeScene(); }
 window.tinyPalScene = kind => { startScene(kind); drawScene(); };
+
+// a season dresses the pedestal, a little: small things hang along its edge, and something of the season is around the character. Drawn from
+// the clock like the fireworks, and out of the way while a wish card is up (tiny-pal.css). Paler than the lights of jobs
+const f1 = n => n.toFixed(1), f2 = n => n.toFixed(2);
+// a wire along the front edge of the pedestal, with something of the day hanging from it; every other one brighter in turn
+const rim = (deg, y = 77) => [72 * Math.cos(deg * Math.PI / 180), y + 14 * Math.sin(deg * Math.PI / 180)];
+// each is drawn hanging from 0,0: c is its color, k its number
+const HANGING = {
+  "12-25": { n: 12, colors: ["#FF9BE2", "#FFF3B0", "#C3B1FF", "#9BE8FF"], draw: c => `<path d="M0,0q2.3,2.6 0,5q-2.3,-2.4 0,-5Z" fill="${c}"/>` }, // small lights
+  "01-01": { n: 11, colors: ["#FFF3B0", "#FF9BE2", "#C3B1FF"], draw: c => `<polygon points="${STAR}" transform="translate(0 3) scale(3.1)" fill="${c}"/>` }, // stars
+  "02-14": { n: 11, colors: ["#FF8BDD", "#FF5FC4", "#C3B1FF"], draw: c => `<path d="${HEART}" transform="translate(0 3) scale(.56)" fill="${c}"/>` }, // hearts
+  lunar: { n: 11, colors: ["#FF5C78", "#FFE9A8"], draw: (c, k) => k % 2 ? `<circle cy="3" r="2.5" fill="none" stroke="${c}" stroke-width="1.1"/><rect x="-.8" y="2.2" width="1.6" height="1.6" fill="${c}"/>` : `<path d="M0,0V1M0,6V8.4" stroke="#FFE9A8" stroke-width=".8"/><rect x="-1.5" y="1" width="3" height="5" rx=".8" fill="${c}"/>` }, // firecrackers and coins
+};
+function edge(day, t) {
+  const { n, colors, draw } = HANGING[day], at = k => rim(172 - k * 164 / (n - 1)), beat = (Math.sin(t * 2.2) + 1) / 2;
+  let wire = "", things = "";
+  for (let k = 0; k < n; k++) {
+    const [x, y] = at(k), c = colors[k % colors.length], on = .35 + .65 * (k % 2 ? beat : 1 - beat);
+    if (k) { const [a, b] = at(k - 1); wire += `M${f1(a)},${f1(b)}Q${f1((a + x) / 2)},${f1((b + y) / 2 + 5)} ${f1(x)},${f1(y)}`; }
+    things += `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(Math.sin(t * 1.2 + k) * 5)})"><circle cy="2.8" r="4.8" fill="${c}" opacity="${f2(on * .24)}"/><g opacity="${f2(.45 + on * .55)}">${draw(c, k)}</g></g>`;
+  }
+  return `<path d="${wire}" fill="none" stroke="#7FA6C9" stroke-width=".8" opacity=".8"/>${things}`;
+}
+// New Year: a firework of the app, far away: smaller and paler, two at a time with a rest after them
+const FAR = [[-112, -44, 0, .62, 0, "#FF9BE2"], [108, -58, .9, .5, 1, "#FFF3B0"], [-92, -74, 4.4, .6, 2, "#C3B1FF"], [122, -28, 5.2, .55, 4, "#FF9BE2"]];
+const farSky = () => FAR.map(([x, y, , size, , c]) => `<g transform="translate(${x} ${y}) scale(${size})"><g fill="${c}" style="display:none"><path stroke="${c}" stroke-opacity=".35" stroke-width="2.5" stroke-linejoin="round"/><path/><path fill="#FFFDF2"/></g></g>`).join("");
+function drawFar(el, t) {
+  FAR.forEach(([, , from, , i], k) => drawBurst(el.children[k].firstChild, i, reduce ? (k < 2 ? CLIMB + .45 : -1) : ((t - from) % 8.8 + 8.8) % 8.8));
+}
+// Lunar New Year: two lanterns on each side, moving a little with the air, with a flame inside
+const HANG = [[-122, 14, 1], [-92, 36, 1.25], [94, 8, .95], [122, 13, 1.1]];
+function lanterns(t) {
+  const one = ([x, drop, size], i) => {
+    const y = -92, swing = Math.sin(t * .9 + i * .8 + (x > 0 ? 1.7 : 0)) * 3.5, glow = .62 + .2 * Math.sin(t * 2.3 + i * 2) + .1 * Math.sin(t * 7.1 + i);
+    const tail = Math.sin(t * .9 + i * .8 + (x > 0 ? 1.7 : 0) - .6) * 4;
+    return `<g transform="translate(${x} ${f1(y)}) rotate(${f1(swing)})"><path d="M0,0V${drop}" stroke="#FFE9A8" stroke-width=".7" opacity=".7"/><g transform="translate(0 ${drop + 9 * size}) scale(${f2(size * 1.25)})" stroke-linecap="round" stroke-linejoin="round">
+      <circle r="13" fill="url(#lanternGlow)" opacity="${f2(glow)}"/>
+      <path d="M-3.4,-5.8H3.4C9,-4.4 9,4.4 3.4,5.8H-3.4C-9,4.4 -9,-4.4 -3.4,-5.8Z" fill="#FF4D6D" fill-opacity=".5" stroke="#FF8A9E" stroke-width=".8"/><ellipse rx="3.2" ry="4" fill="#FFE9A8" opacity="${f2(glow * .8)}"/>
+      <path d="M0,-5.8V5.8M-3.4,-5.8C-5.6,-2 -5.6,2 -3.4,5.8M3.4,-5.8C5.6,-2 5.6,2 3.4,5.8" fill="none" stroke="#FF8A9E" stroke-width=".6" opacity=".75"/>
+      <path d="M-3.4,-6.6H3.4M-3.4,6.6H3.4" stroke="#FFE9A8" stroke-width="1.3"/><g transform="translate(0 7.4) rotate(${f1(tail)})" stroke="#FFE9A8" stroke-width=".7"><path d="M0,0V7M-1.7,1.4L-2.2,7M1.7,1.4L2.2,7"/><circle cy="1" r="1.1" fill="#FFE9A8" stroke="none"/></g></g></g>`;
+  };
+  return `<defs><radialGradient id="lanternGlow"><stop offset="0" stop-color="#FF8A6B" stop-opacity=".75"/><stop offset="1" stop-color="#FF4D6D" stop-opacity="0"/></radialGradient></defs>${HANG.map(one).join("")}`;
+}
+// Valentine's Day: three heart balloons tied to the pedestal
+const HEARTS = [[-112, -22, "#FF8BDD", 1], [-88, -44, "#FF5FC4", 1.25], [-76, -8, "#C3B1FF", .85]];
+function heartBalloons(t) {
+  const [kx, ky] = [-74, 66];
+  return HEARTS.map(([x, y, c, size], i) => {
+    const sway = Math.sin(t * .8 + i * 1.3) * 3.5, bx = x + sway, by = y + Math.sin(t * 1.1 + i) * 1.6, s = 2.5 * size, foot = by + 5.4 * s;
+    return `<path d="M${kx},${ky}C${kx - 2},${ky - 26} ${f1(bx + sway)},${f1(foot + 22)} ${f1(bx)},${f1(foot)}" fill="none" stroke="#DFF6FF" stroke-width=".7" opacity=".55"/>`
+      + `<g transform="translate(${f1(bx)} ${f1(by)}) rotate(${f1(sway * 1.8)}) scale(${f2(s)})" stroke="${c}" stroke-width=".55" stroke-linejoin="round" stroke-linecap="round"><path d="M-1,5.4L0,3.9L1,5.4Z" fill="${c}"/><path d="M0,4C-3,2.2 -6,-.4 -6,-3A3.2,3.2 0 0 1 0,-4A3.2,3.2 0 0 1 6,-3C6,-.4 3,2.2 0,4Z" fill="${c}" fill-opacity=".38"/><path d="M-4.4,-2.6A1.8,1.8 0 0 1 -3,-4.5" fill="none" stroke="#fff" opacity=".9"/></g>`;
+  }).join("") + `<path d="M${kx},${ky}l-4,-3.4v6.4Zl4,-3.4v6.4Z" fill="#FF8BDD"/>`;
+}
+let seasonBack = null, seasonFront = null, seasonDay = "";
+function placeSeason(stage, day) { // two layers, behind and before the character; called each time the stage is drawn
+  seasonBack = seasonFront = null; seasonDay = day;
+  if (!day) return;
+  [seasonBack, seasonFront] = ["back", "front"].map(kind => { const el = document.createElementNS(NS, "svg"); el.setAttribute("class", `layer season ${kind}`); el.setAttribute("width", 1); el.setAttribute("height", 1); el.setAttribute("aria-hidden", "true"); return el; });
+  stage.querySelector(".pad").after(seasonBack); stage.querySelector(".body").after(seasonFront);
+  if (day === "01-01") seasonBack.innerHTML = farSky();
+  drawSeason();
+}
+function drawSeason() {
+  if (!seasonBack?.isConnected) return;
+  const t = reduce ? 40 : Date.now() / 1000 % 86400;
+  seasonFront.innerHTML = edge(seasonDay, t);
+  if (seasonDay === "01-01") drawFar(seasonBack, t);
+  else if (seasonDay === "lunar") seasonBack.innerHTML = lanterns(t);
+  else if (seasonDay === "02-14") seasonBack.innerHTML = heartBalloons(t);
+}
 
 function setup(win, wi) {
   const state = win.dataset.state;
@@ -701,7 +796,9 @@ function setup(win, wi) {
     <ellipse cx="0" cy="68" rx="18" ry="3.2" fill="#fff" opacity=".85"/>
     <text class="rate" x="-80" y="90" text-anchor="end" font-family="Chakra Petch" font-size="10" fill="${c}" opacity=".7">${win.dataset.rate ? `${win.dataset.rate} ${tr("ขั้นตอน/นาที", "steps/min")}` : ""}</text>`;
   stage.prepend(pad);
-  if (isChristmas()) pad.after(snow()); // in the light, behind the character
+  const season = seasonNow()?.day;
+  if (win.id === "live") placeSeason(stage, season);
+  if (season === "12-25") pad.after(snow()); // in the light, behind the character
   if (win.id === "live" && Date.now() - partyAt < PARTY_MS) { pad.after(fireworks()); drawParty(); }
   if (win.id === "live" && scene) { placeScene(); drawScene(); }
   if (reduce && win.id === "live") loop(); // no frames follow each other: this one puts the lights in their places
@@ -842,7 +939,7 @@ function liveView(people, conflicts = []) {
   return {
     state, sessions, leadKey: main ? main.key : "", waitKey: main && main.st === "waiting" ? main.key : "",
     mood: moodOf(sessions, conflicts),
-    sig: JSON.stringify([isChristmas(), state, say, state === "work" ? "" : main?.key, moodOf(sessions, conflicts).key, sessions.map(o => [o.name, seenAs(o), o.subs, o.key, o.wf, o.pin])]),
+    sig: JSON.stringify([seasonNow()?.day, state, say, state === "work" ? "" : main?.key, moodOf(sessions, conflicts).key, sessions.map(o => [o.name, seenAs(o), o.subs, o.key, o.wf, o.pin])]),
     html: `<div class="bubble"><span class="txt">${esc(say)}</span>${state === "wait" || state === "trouble" ? `<button type="button" data-key="${esc(main.key)}">${goLabel(main).replace(/^Open( to \w+)$/, 'Open<span class="wide">$1</span>')}</button>` : ""}</div>
       <div class="stage">${state === "wait" ? '<div class="ring"></div><div class="ring r2"></div>' : ""}${state === "done" ? '<svg class="layer fx" width="1" height="1"></svg>' : ""}${state === "sleep" ? '<span class="z">z</span><span class="z b">z</span><span class="z c">Z</span>' : ""}<div class="body"></div></div>
       <div class="hud"></div>`,
@@ -1265,7 +1362,7 @@ const closeOldCards = () => everywhere(".win > .card.pop").forEach(card => {
   if (card.matches(":hover") || card.querySelector(":focus-visible")) win._cardUntil = Math.max(win._cardUntil || 0, Date.now() + 5000);
   else if (Date.now() > (win._cardUntil || 0)) card.remove();
 });
-const everySecond = () => { closeOldCards(); takeTurns(); dressTab(); if (reduce) drawScene(); };
+const everySecond = () => { closeOldCards(); takeTurns(); dressTab(); if (reduce) { drawScene(); drawSeason(); } };
 setInterval(everySecond, 1000);
 window.tinyPalEverySecond = everySecond;
 
@@ -1534,7 +1631,7 @@ const overCard = (win, x, y) => win.classList.contains("projecting") && x > 36 &
 let frames = 0;
 function tick(t) {
   const sec = t / 1000;
-  drawParty(); drawScene();
+  drawParty(); drawScene(); drawSeason();
   if (++frames % 6 === 0) lookUnderPointer();
   orbs.forEach(o => {
     let x, y, sc, behind = false;

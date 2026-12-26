@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>P.A.L.</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<!-- What the character says on Christmas and New Year, on the real page code with jobs made up here. Run by test_special_days.py. -->
+<!-- What the character says on Christmas, New Year, Lunar New Year and Valentine's Day and in the days around them, on the real page code with jobs made up here. Run by test_special_days.py. -->
 <link rel="stylesheet" href="../web/tiny-pal.css">
 </head>
 <body>
@@ -32,7 +32,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 window.tinyPalTimerHost = { setTimeout: f => setTimeout(f, 0) }; // the bubble is written at once
 const RealDate = Date; let skip = 0; // the clock of the page is set by hand
 window.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + skip); } static now() { return RealDate.now() + skip; } };
-const setDay = (...a) => { skip = new RealDate(...a).getTime() - RealDate.now(); };
+const setDay = (...a) => { skip = new RealDate(...a).getTime() - RealDate.now(); }; // always forward: the page never sees its clock go back
 const job = (key, state, more) => ({ key, name: key, state, task: "Read: a.js", age: 5, subs: 0, waiting_for: state === "waiting" ? "question" : null, ...more });
 const text = () => el.querySelector(".bubble .txt").textContent.replaceAll("\u00a0", " ");
 const see = async (what, want, state, button) => {
@@ -47,13 +47,13 @@ const see = async (what, want, state, button) => {
   }
   if (shown !== button) bad.push(`${what}: button ${shown}`);
 };
-const silent = async what => { await poll(); await wait(300); if (/คริสต์มาส|ปีใหม่|วาเลน|Christmas|New Year|Valentine/.test(text())) bad.push(`${what}: said "${text()}"`); };
+const silent = async what => { await poll(); await wait(300); if (/คริสต์มาส|ปีใหม่|วาเลน|วันสุดท้ายของปี|ตรุษจีน|Christmas|New Year|last day of the year|Valentine/.test(text())) bad.push(`${what}: said "${text()}"`); };
 (async () => {
   await wait(100); el.classList.remove("aside"); el.dataset.hold = "0"; // past the greeting
   const who = id => { window.tinyPalSaved.character = id; window.tinyPalBodies.save({ character: id }); return window.tinyPalBodies.mine().voice.days; };
   const both = s => [s, s];
   people = [job("a", "sleeping")];
-  setDay(2026, 11, 24, 23, 59); await silent("the day before");
+  setDay(2026, 11, 21, 23, 59); await silent("before the season"); if (el.querySelector(".season, .snow")) bad.push("dressed too early");
   setDay(2026, 11, 25, 9); today = { idle: null, wall: 0 }; // a quiet morning: the mood of the day is lonely
   hidden = true; await silent("page not in view"); hidden = false;
   localStorage.setItem("tinyPal.voice.day", "2026-12-25"); // what 0.1.5 left there
@@ -62,7 +62,7 @@ const silent = async what => { await poll(); await wait(300); if (/คริส�
   if (el.dataset.mood !== "proud") bad.push(`the wish comes with a ${el.dataset.mood} face`);
   skip += 11000; await silent("once a day"); if (el.dataset.mood === "proud") bad.push("the happy face stayed"); if (el.dataset.state !== "sleep") bad.push(`did not go back to sleep: ${el.dataset.state}`);
   const tab = (icon, title) => { tinyPalEverySecond(); const i = document.querySelector('link[rel="icon"]').getAttribute("href"); if (i !== icon || document.title !== title) bad.push(`tab: ${i} "${document.title}"`); };
-  if (el.querySelectorAll(".flake").length !== 22) bad.push("no snow");
+  if (el.querySelectorAll(".flake").length !== 11) bad.push("no snow");
   if (el.querySelector(".scene, .wish") || el.classList.contains("projecting")) bad.push("the present stayed");
   // the next line comes when a job is done or someone is back, an hour apart at least
   const wished = async (what, th, en) => { await poll(); await wait(100); const want = TH ? th : en; if (text() !== want) bad.push(`${what}: "${text()}", want "${want}"`); if (!el.querySelector(".scene.gift")) bad.push(`${what}: no present`); skip += 4000; tick(performance.now()); if (el.querySelectorAll(".wish circle").length !== 9 || !el.classList.contains("projecting")) bad.push(`${what}: no tree on the card`); skip += 7000; await poll(); await wait(50); tick(performance.now()); };
@@ -77,8 +77,16 @@ const silent = async what => { await poll(); await wait(300); if (/คริส�
   if (el.querySelector(".scene, .wish, .fireworks")) bad.push("a tap brought the present"); if (!was || at() !== was) bad.push(`a tap moved the next wish: ${was} ${at()}`);
   skip += 11000; await silent("after the tap");
   people = [job("b", "waiting")]; await poll(); await wait(50); tab("/favicon-christmas.svg", TH ? "P.A.L. รอคุณ 1" : "P.A.L. 1 needs you"); people = [job("a", "sleeping")];
-  setDay(2026, 11, 26, 9); await silent("the day after"); tab("/favicon.svg", "P.A.L.");
-  if (el.querySelector(".snow")) bad.push("snow the day after");
+  // the day after: one line for the whole day, just the words. The snow and the icon stay, the words in the tab do not
+  setDay(2026, 11, 26, 9); await see("the day after", ["คริสต์มาสผ่านไปแล้ว แต่หิมะยังอยู่กับเราน้า", "Christmas is over, but the snow stayed with us"], "done", false); tab("/favicon-christmas.svg", "P.A.L.");
+  if (el.querySelector(".scene, .wish")) bad.push("a present the day after"); if (!el.querySelector(".snow") || !el.querySelector(".season.front path")) bad.push("the pedestal is not dressed the day after");
+  skip += 11000; await silent("the day after, once"); skip += 2 * 3600000; await finish(); await silent("the day after, once, also when a job is done");
+  onCharacterTap(el); await wait(250); if (!/คริสต์มาส|Christmas/.test(text())) bad.push(`a tap the day after: "${text()}"`); skip += 11000; await poll();
+  setDay(2026, 11, 27, 9); await silent("after the season"); tab("/favicon.svg", "P.A.L."); if (el.querySelector(".season, .snow")) bad.push("dressed after the season");
+  const part = (...a) => { const s = tinyPalSeason(new RealDate(...a)); return s ? `${s.day} ${s.part}` : ""; };
+  for (const [at, want] of [[[2026, 11, 22], "12-25 before"], [[2026, 11, 25], "12-25 day"], [[2026, 11, 30], ""], [[2026, 11, 31], "01-01 before"], [[2027, 0, 1], "01-01 day"], [[2027, 0, 3, 23, 59], "01-01 after"], [[2027, 0, 4], ""],
+    [[2027, 1, 4], ""], [[2027, 1, 5], "lunar before"], [[2027, 1, 6], "lunar day"], [[2027, 1, 7], ""], [[2027, 1, 13], "02-14 before"], [[2027, 1, 14], "02-14 day"], [[2027, 1, 15], ""],
+    [[2029, 1, 12], "lunar before"], [[2029, 1, 13], "lunar day"], [[2029, 1, 14], "02-14 day"], [[2031, 0, 22], "lunar before"]]) if (part(...at) !== want) bad.push(`season of ${at}: "${part(...at)}", want "${want}"`);
   // the tab in words: waiting first, then trouble, then what finished out of sight
   const says = async (jobs, th, en) => { people = jobs; await poll(); await wait(50); const want = `P.A.L. ${TH ? th : en}`.trim(); if (document.title !== want) bad.push(`tab: "${document.title}", want "${want}"`); };
   const cut = job("c", "sleeping", { failed: "rate_limit" });
@@ -108,15 +116,22 @@ const silent = async what => { await poll(); await wait(300); if (/คริส�
   await back("then the cut off job again", "trouble");
   people = [job("a", "working")];
   let year = 2028;
-  for (const id of ["ufo", "moon", "star", "rock"]) { // every line fits every size of the floating window
-    const days = who(id);
-    ++year;
-    for (const [date, at] of [["12-25", [year, 11, 25, 9]], ["01-01", [year + 1, 0, 1, 9]], ["02-14", [year + 1, 1, 14, 9]]]) {
-      setDay(...at); if (days[date].length !== 3) bad.push(`${id} ${date}: ${days[date].length} lines`);
-      for (const line of days[date]) { await see(`${id} ${date}`, both(line), "work", false); skip += 3600000; await poll(); await wait(50); if (line !== days[date].at(-1)) away = { id: `${id} ${date} ${line}`, done: 0, waiting: [], failed: [] }; }
+  for (const id of ["nebula", "ufo", "moon", "star", "rock"]) { // every line fits every size of the floating window: a winter for each character, day by day
+    const days = who(id), y = ++year + 1, [m, d] = LUNAR[y].split("-");
+    for (const [part, ...at] of [["12-25 before", year, 11, 22], ["12-25", year, 11, 25], ["12-25 after", year, 11, 26], ["01-01 before", year, 11, 31], ["01-01", y, 0, 1], ["01-01 after", y, 0, 2],
+      ["lunar before", y, m - 1, d - 1], ["lunar", y, m - 1, +d], ["02-14 before", y, 1, 13], ["02-14", y, 1, 14]].sort(([, ...a], [, ...b]) => new RealDate(...a) - new RealDate(...b))) {
+      const around = part.includes(" "), lines = days[part]; setDay(...at, 9);
+      if (lines?.length !== (around ? 2 : 3)) { bad.push(`${id} ${part}: ${lines?.length} lines`); continue; }
+      if (around) { // one by itself, the other with a tap
+        await see(`${id} ${part}`, both(lines[new Date().getDate() % 2]), "work", false); skip += 11000; await poll(); await wait(50);
+        onCharacterTap(el); await wait(100); if (text() !== lines[(new Date().getDate() + 1) % 2]) bad.push(`${id} ${part}, tapped: "${text()}"`);
+      } else for (const line of lines) { await see(`${id} ${part}`, both(line), "work", false); skip += 3600000; await poll(); await wait(50); if (line !== lines.at(-1)) away = { id: `${id} ${part} ${line}`, done: 0, waiting: [], failed: [] }; }
       skip += 11000; await poll(); await wait(50);
     }
   }
+  // Lunar New Year: lanterns on both sides, an envelope on the card
+  people = []; await poll(); await wait(50); who("rock"); setDay(2035, 1, 8, 9); clearTimeout(el._asideT); el.classList.remove("aside"); await poll(); await wait(250); skip += 2500; tick(performance.now());
+  if (el.querySelectorAll(".wish g g rect").length !== 9 || el.querySelectorAll(".season.back > g").length !== 4) bad.push(`Lunar New Year: ${el.querySelectorAll(".wish g g rect").length} lines, ${el.querySelectorAll(".season.back > g").length} lanterns`); skip += 11000; await silent("after the envelope");
   // Valentine's Day: a heart on the card, small ones rising beside it, and neither after a tap
   people = []; await poll(); await wait(50); who("rock"); setDay(2036, 1, 14, 9); clearTimeout(el._asideT); el.classList.remove("aside"); await poll(); await wait(250); skip += 2500; tick(performance.now());
   if (!el.querySelector(".scene.love path") || el.querySelectorAll(".wish g g rect").length !== 11) bad.push("no heart"); if (!/วาเลน|Valentine/.test(text())) bad.push(`Valentine's Day: "${text()}"`);

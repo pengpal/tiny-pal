@@ -263,7 +263,10 @@
     to { transform: translate(0, 70px) rotate(120deg); opacity: 0; }
   }
 
-  .fireworks, .scene { pointer-events: none; }
+  .fireworks, .scene, .season { pointer-events: none; }
+  .season.back { opacity: .8; } .season.back, .snow { transition: opacity .5s; }
+  .projecting .season.back, .projecting .snow { opacity: 0; } /* the card has the place to itself */
+  .wish rect[fill="#04101E"] { fill-opacity: .97; } /* a light behind it does not show through */
   /* stroked (tiny-pal.js pet): hearts rise, and the button for the line that is away waits */
   .hearts { pointer-events: none; }
   .heart { fill: #FF8BDD; opacity: 0; filter: drop-shadow(0 0 3px #FF3DCB); animation: heartUp 1.8s ease-out infinite backwards; }

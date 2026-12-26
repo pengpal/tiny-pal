@@ -18,7 +18,9 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 - See where the time went: click the ring, or the line under it, for the hours of each project and job and how many messages you wrote
 - Click a project in the timeline to see a row for each of its jobs
 - Hide a project's row in the timeline, or leave the project out of the count: no time, no alerts and no light. Point at a row and press the three dots. The line under the timeline brings it back (#10)
-- Valentine's Day has its own wishes, a card with a heart, and hearts of light around the character
+- Special days last longer. Christmas is December 22 to 26, with snow and lights around the pedestal, and the New Year December 31 to January 3, with stars and fireworks far away. The character talks about it once a day, and when you click it. The present, the cards and the wishes are still for the day itself
+- Lunar New Year and Valentine's Day are new, each with the day before it: red lanterns and a card with a red envelope, heart balloons and a card with a heart
+- Blip no longer flies behind the card it shows while a job is running
 - The words on the page are simpler, in Thai most of all: a job "waits for you", "tool calls" are now "steps", and two jobs on one file say so instead of "clashing"
 - All five characters have new lines, each closer to its own personality
 - The summary Claude Code writes when it compacts a conversation no longer counts as something you typed, so it doesn't feed the reminder to take a break

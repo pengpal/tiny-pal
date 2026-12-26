@@ -237,31 +237,31 @@
     }, 0);
   }
 
-  // Christmas, New Year (days in bodies.js), in the character's own words and with something to see: the first time the
+  // a special day (days in bodies.js), in the character's own words and with something to see: the first time the
   // page is seen that day, then when someone is back at the machine or a job is done, an hour apart at least, each time the
-  // next line. A job that waits for a person is told first, for WAIT_FIRST_MS
+  // next line. In the days around it, one line a day and just the words. A job that waits for a person is told first, for WAIT_FIRST_MS
   const WAIT_FIRST_MS = 12000, WISH_GAP_MS = 3600000, NEWS_MS = 120000;
-  const WISH = { "02-14": ["love", "party"], "12-25": ["gift", "christmas"], "01-01": ["year", "newyear"] }; // what is seen and heard with it
+  const WISH = { "02-14": ["love", "party"], "12-25": ["gift", "christmas"], "01-01": ["year", "newyear"], lunar: ["lunar", "party"] }; // what is seen and heard with it
   let waitTold = 0, newsAt = 0, awaySeen = null, wished = null; // newsAt: when a job was done or someone came back
   const wishes = id => { let n = null; try { n = JSON.parse(localStorage.getItem(KEY + ".day")); } catch {} return [n, wished].find(x => x?.id === id) || null; };
   function specialDay(v, why = "") { // why: "tap" on the character: only the words, as often as you like; "midnight": now, whatever was said before
     const d = new Date(), two = n => String(n).padStart(2, "0"), id = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, now = Date.now();
-    const lines = palVoice().days[id.slice(5)];
+    const season = window.tinyPalSeason(d), around = !!season && season.part !== "day", lines = season && palVoice().days[around ? `${season.day} ${season.part}` : season.day];
     if (!lines) return false;
     if (document.hidden && !window.tinyPalFloating) { if (now - newsAt < NEWS_MS) newsAt = now; return false; } // the news keeps until the page is seen
     const note = wishes(id);
-    if (!why && note && !(now - note.at >= WISH_GAP_MS && now - newsAt < NEWS_MS)) return false;
+    if (!why && note && (around || !(now - note.at >= WISH_GAP_MS && now - newsAt < NEWS_MS))) return false;
     if (!window.tinyPalCanWelcome()) return false; // something else is being said: on a later look
     if (!why && v.sessions.some(s => s.st === "waiting")) {
       waitTold ||= now;
       newsAt = newsAt && now; // still news after the wait
       if (now - waitTold < WAIT_FIRST_MS) return false;
     }
-    const tap = why === "tap", n = note?.n || 0, [seen, heard] = tap ? [] : WISH[id.slice(5)] || [];
+    const tap = why === "tap", n = note?.n || 0, [seen, heard] = tap || around ? [] : WISH[season.day] || [];
     if (!tap) waitTold = newsAt = 0;
     wished = { id, n: n + 1, at: tap && note ? note.at : now }; // a tap does not put off the next one that comes by itself
     try { localStorage.setItem(KEY + ".day", JSON.stringify(wished)); } catch {}
-    sayInPlace(lines[n % lines.length], "done", "proud", heard, seen === "gift" ? 1400 : 0, why === "tap" ? "tap" : ""); // the words come as the present opens. A happy wish, also on a quiet morning when the mood is lonely
+    sayInPlace(lines[(n + (around ? d.getDate() : 0)) % lines.length], "done", "proud", heard, seen === "gift" ? 1400 : 0, why === "tap" ? "tap" : ""); // the words come as the present opens. A happy wish, also on a quiet morning when the mood is lonely
     if (seen) window.tinyPalScene(seen);
     if (seen === "year" && why !== "midnight") window.tinyPalParty(); // at midnight they are up already
     return true;

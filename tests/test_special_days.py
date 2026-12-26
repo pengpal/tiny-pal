@@ -1,4 +1,4 @@
-"""Christmas and New Year: once that day, after a waiting job, in the words of each character"""
+"""Special days and the days around them: when they come, after a waiting job, in the words of each character"""
 from tests import Case
 from tests.chrome_page import read_page
 
