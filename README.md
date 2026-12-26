@@ -287,7 +287,7 @@ Your browser keeps a copy of the settings until you clear the site data for `pal
 
 - **Read only.** tiny-pal reads files that Claude Code and the apps below already keep on your machine. It never edits or deletes them.
 - **Your logs stay on your machine.** Only two things go online: the hourly check for new versions on GitHub, which you can turn off, and fonts from Google Fonts.
-- **Past days are kept on your machine.** `days.json` in tiny-pal's folder holds job names, project folders and times, so you can look back after Claude Code deletes its logs. It never holds what was said. Delete the file to clear them.
+- **Past days are kept on your machine.** `days.json` in tiny-pal's folder holds job names, project folders and times, with when you wrote, so you can look back after Claude Code deletes its logs. It never holds what was said. Delete the file to clear them.
 - **It knows when you are back, not what you type.** On macOS it asks the system how many seconds ago the mouse or keyboard was last used, and nothing else. That number stays on your machine and isn't saved.
 - **Only you can open it.** The server listens on 127.0.0.1, so other machines on your network can't reach it.
 

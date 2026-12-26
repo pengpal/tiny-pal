@@ -14,7 +14,7 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 - Pages on other sites can no longer load files from tiny-pal. They could read your character's name and your settings, but not your jobs
 - When the character is tired or worn out, and when you ask it about a break, it says since when AI has been working. That count starts after your last long rest, so it can differ from the hours in "Today"
 - The guide opens from the chat too: it is first under "How to"
-- Past days: the arrows beside "Today" show the time, what happened and the timeline of another day. The character, the open jobs and what needs you stay with now. You can go back about 30 days, and from this version on every day is kept in `days.json`, also after Claude Code deletes its logs: job names, project folders and times, never what was said. The file stays on your machine
+- Past days: the arrows beside "Today" show the time, what happened and the timeline of another day. The character, the open jobs and what needs you stay with now. You can go back about 30 days, and from this version on every day is kept in `days.json`, also after Claude Code deletes its logs: job names, project folders and times, with when you wrote, never what was said. The file stays on your machine
 - See where the time went: click the ring, or the line under it, for the hours of each project and job and how many messages you wrote
 - Click a project in the timeline to see a row for each of its jobs
 - Hide a project's row in the timeline, or leave the project out of the count: no time, no alerts and no light. Point at a row and press the three dots. The line under the timeline brings it back (#10)

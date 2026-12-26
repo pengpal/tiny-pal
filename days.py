@@ -49,7 +49,8 @@ def _read(day):
     sec = lambda t: round(t.timestamp())
     return [{"key": r["key"], "name": r["title"], "place": r["place"], "folder": r["folder"], "background": r["background"],
              "active": round(r["active"]), "tools": r["tools"], "typed": r["typed"], "carried": r["carried"],
-             "spans": [[sec(a), sec(b)] for a, b in r["spans"]], "ends": [sec(t) for t in r["ends"]]}
+             "spans": [[sec(a), sec(b)] for a, b in r["spans"]], "ends": [sec(t) for t in r["ends"]],
+             "wrote": sorted({sec(t) for t in r["person"] if start <= t < end})}  # when a person wrote or answered, for the time spent writing
             for r in agent_log.today_summary(end, since=start, until=end)["rows"]]
 
 
@@ -65,6 +66,16 @@ def jobs_of(day):
             _load().setdefault(key, jobs)
             _save()
     return jobs
+
+
+def _add_wrote(day):
+    """a day kept by an earlier version has no "wrote": add it from the logs that are left, and nothing else, as some may be
+    gone by now. None: its log is gone, so nobody knows"""
+    found = {j["key"]: j["wrote"] for j in _read(day)}
+    with _lock:
+        for j in _load()[day.isoformat()]:
+            j.setdefault("wrote", found.get(j["key"]))
+        _save()
 
 
 def _log_days():
@@ -127,14 +138,15 @@ def view(day, today):
 
 
 def keep_missing(pause=.5):
-    """read every finished day that is not kept yet, oldest first: its logs are the next to be deleted"""
+    """read every finished day that is not kept yet, or lacks what is kept now, oldest first: its logs are the next to be deleted"""
     today = datetime.now().date()
     day = first_day(today)
     while day < today:
         with _lock:
-            known = day.isoformat() in _load()
-        if not known:
-            jobs_of(day)
+            kept = _load().get(day.isoformat())
+            old = kept is not None and any("wrote" not in j for j in kept)
+        if kept is None or old:
+            _add_wrote(day) if old else jobs_of(day)
             time.sleep(pause)  # the page asks for its own numbers in between
         day += timedelta(days=1)
 

@@ -65,6 +65,31 @@ class Days(Case):
             want.pop()  # yesterday is kept a little later
         self.assertEqual(got, want)
 
+    def test_when_a_person_wrote_is_kept(self):
+        t = self.at(9)
+        ask = {"id": "q", "role": "assistant", "content": [{"type": "tool_use", "id": "q1", "name": "AskUserQuestion", "input": {}}]}
+        pick = [{"type": "tool_result", "tool_use_id": "q1", "content": "yes"}]
+        self.write("one", [line(t - timedelta(hours=10), text="the day before"), line(t), {**line(t + timedelta(minutes=1), "assistant"), "message": ask},
+                           line(t + timedelta(minutes=5), text=pick), line(t + timedelta(minutes=6), "assistant")])
+        sec = round(t.timestamp())
+        self.assertEqual([j["wrote"] for j in days.jobs_of(DAY)], [[sec, sec + 300]])  # typed, and an answer picked from a list
+
+    def test_a_day_kept_before_gets_when_a_person_wrote(self):
+        self.work("one", "/w/app", 9)
+        self.work("two", "/w/site", 13).unlink()
+        gone = {"key": "two", "name": "Gone", "active": 600}
+        old = [{k: v for k, v in j.items() if k != "wrote"} for j in days._read(DAY)] + [gone]
+        days.DAYS.write_text(json.dumps({DAY.isoformat(): old}), encoding="utf-8")
+        days._kept = None
+        days.keep_missing(pause=0)
+        got = json.loads(days.DAYS.read_text(encoding="utf-8"))[DAY.isoformat()]
+        self.assertEqual([j.pop("wrote") for j in got], [[round(self.at(9).timestamp())], None])
+        self.assertEqual(got, old)  # the rest stays, also of the job whose log is gone
+        read, days._read = days._read, lambda day: self.fail("read again")
+        self.addCleanup(setattr, days, "_read", read)
+        if datetime.now().timestamp() - days.midnight(date.today()).timestamp() >= days.SETTLED_SEC:
+            days.keep_missing(pause=0)
+
     def test_no_further_back_than_claude_code_keeps_logs(self):
         today = date.today()
         self.write("one", [line(self.at(9, day=today - timedelta(days=90))), line(self.at(9))])
