@@ -8,6 +8,8 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 - The last 30 days as bars: press the button beside "Today". A band shows what is usual, and under it are the day with the most work and how many days went over 8 hours. Click a bar to open that day
 - After 4 or more days of over 8 hours in the last 7, the character suggests stopping early, at most once in 7 days. Turning off "Suggest stopping" turns this off too. In the chat you can ask "Has it been too much lately?"
 - With the panels hidden, the page moves less: the rings, the pedestal, the snow and the other decorations stand still, and the lights and the working character go slower. A job that waits for you still calls as before
+- With the panels hidden, the counts and what the character says are larger, to read from further away. In a wide window the job names are larger too
+- "Today" says that its number of jobs is the jobs worked on today, so it no longer seems to disagree with the number of open jobs
 - While a job waits for you and others go on, the character stays orange longer: 30 seconds for the waiting job, then 10 for the others. It no longer looks asleep late at night while it calls you
 - Small buttons are easier to hit, and the ones for a job that waits show clearly where you are when you use the keyboard
 - The first screen says what tiny-pal does, and the guide names both colors of a working job: a blue character and a green light

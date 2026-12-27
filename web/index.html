@@ -371,7 +371,15 @@
   .calm .jobs .empty { font-size: 15px; }
   .calm .jobs .more.need { display: block; }
   .jobs .more button { font: inherit; font-size: 15px; line-height: 1.7; padding: 0; border: 0; background: none; color: var(--dim); cursor: pointer; } .jobs .more button:hover { color: var(--cyan); }
-  .calm .mid .win .bubble { font-size: 16px; }
+  .calm .mid .win .bubble { font-size: 20px; }
+  @media (min-width: 901px) { /* read from across the room */
+    .calm .top .status { gap: 34px; }
+    .calm .top .status .st b { font-size: 32px; gap: 10px; } .calm .top .status .st small { font-size: 16px; color: var(--text); }
+  }
+  @media (min-width: 1361px) { /* the names too, where a line still holds several */
+    .calm .jobs li { max-width: 380px; }
+    .calm .jobs li b { font-size: 24px; } .calm .jobs li small { font-size: 16px; } .calm .jobs li .task { font-size: 18px; }
+  }
   /* what only decorates stands still; the character, the lights (slower, tiny-pal.js) and the signs that a job waits keep moving */
   .calm :is(.rings .r1, .rings .r2, .pad .spin, .pad .sweep, .pad .rev, .flake) { animation: none; }
   .calm .body svg { opacity: .92 !important; } /* no flicker: this wins over the animation, whose other half moves the character */
@@ -466,7 +474,7 @@ let viewing = "", pastDay = null; // the day in view: "" is today, else its date
 const dayInView = () => viewing ? pastDay : lastDay;
 let lastDay = null; // the latest answer from /api/today; until the first one, the panels say it is still being read instead of showing an empty day
 const COMES_LATER = tr("จะขึ้นเมื่ออ่านเสร็จ", "Shows up when the logs are read");
-const STATS = [tr("งาน", "jobs"), tr("ขั้นตอน", "steps"), tr("โปรเจค", "projects")];
+const STATS = [tr("งานที่ทำวันนี้", "jobs today"), tr("ขั้นตอน", "steps"), tr("โปรเจค", "projects")];
 function drawWaiting() {
   document.documentElement.classList.add("now-reading");
   $("stats").innerHTML = STATS.map(w => `<div><b>–</b><span>${w}</span></div>`).join("");
@@ -683,7 +691,7 @@ function drawDay(d) {
     <text x="60" y="59" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="24" fill="#fff">${hours.toFixed(1)}</text>
     <text x="60" y="79" text-anchor="middle" font-family="Anuphan" font-size="16" fill="#7FA8BF">${tr("ชั่วโมง", "hours")}</text>`;
   const stat = (label, n) => `<div><b>${n}</b><span>${label}</span></div>`;
-  $("stats").innerHTML = stat(tr("งาน", d.sessions.length === 1 ? "job" : "jobs"), d.sessions.length) + stat(tr("ขั้นตอน", d.tools === 1 ? "step" : "steps"), d.tools) + stat(tr("โปรเจค", d.places.length === 1 ? "project" : "projects"), d.places.length);
+  $("stats").innerHTML = stat(viewing ? tr("งานที่ทำวันนั้น", `${d.sessions.length === 1 ? "job" : "jobs"} that day`) : tr("งานที่ทำวันนี้", `${d.sessions.length === 1 ? "job" : "jobs"} today`), d.sessions.length) + stat(tr("ขั้นตอน", d.tools === 1 ? "step" : "steps"), d.tools) + stat(tr("โปรเจค", d.places.length === 1 ? "project" : "projects"), d.places.length);
   drawFeed();
 
   // timeline: a row for all work together, then one row per project (most time first), jobs as bars across 24 hours
