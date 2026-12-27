@@ -360,9 +360,23 @@ def typed_message(d, msg):
     return by_person(d, msg, ()) and not user_text(msg).lstrip().startswith((INTERRUPTED, "<bash-stdout"))
 
 
-def has_block(msg, kind):
-    content = msg.get("content")
-    return isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == kind for b in content)
+def blocks_of(msg, kind=None):
+    """the blocks of a message, all or of one kind; [] when its content is plain text"""
+    content = msg.get("content") if isinstance(msg, dict) else None
+    if not isinstance(content, list):
+        return []
+    return [b for b in content if isinstance(b, dict) and (kind is None or b.get("type") == kind)]
+
+
+def note_titles(titles, d):
+    for key in ("customTitle", "aiTitle", "agentName"):
+        if d.get(key):
+            titles[key] = d[key]
+
+
+def title_of(titles):
+    """the name a person gave comes first"""
+    return titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or ""
 
 
 # ---------- commands left running in the background ----------
@@ -422,76 +436,94 @@ def _read_session(path):
         return info
     with fh:
         for d in log_lines(fh):
-            for key in ("customTitle", "aiTitle", "agentName"):
-                if d.get(key):
-                    titles[key] = d[key]
             ts = parse_ts(d.get("timestamp"))
-            if ts:
-                info["last"] = ts
-            if d.get("cwd"):
-                info["cwd"] = d["cwd"]
-                info["home"] = info["home"] or d["cwd"]
-            info["entrypoint"] = info["entrypoint"] or d.get("entrypoint") or ""
-            info["mode"] = info["mode"] or d.get("permissionMode") or ""
-            if d.get("type") == "system" and d.get("subtype") == "compact_boundary":
-                info["tokens"] = _int(d.get("compactMetadata"), "postTokens")  # conversation was compacted
+            note_titles(titles, d)
+            note_session(info, d, ts)
             note_background(info["background_runs"], limits, d)
             msg = d.get("message")
             if not isinstance(msg, dict):
                 continue
-            if d.get("type") == "assistant" and isinstance(msg.get("usage"), dict) and msg.get("model") != "<synthetic>":
-                u = msg["usage"]
-                info["tokens"] = sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
-                info["model"] = msg.get("model") or info["model"]
-            # a close command ends the job until the person types again in the same thread
-            if d.get("type") == "user" and not d.get("isMeta"):
-                text = user_text(msg)
-                if text is not None and not text.lstrip().startswith(("<local-command", "<task-notification")):
-                    info["ended"] = any(t in text for t in CLOSE_TAGS)
-                    info["asking"], info["finished"] = False, None  # the person replied
-                    info["failed"], info["interrupted"] = "", text.lstrip().startswith(INTERRUPTED)
-                elif has_block(msg, "tool_result"):
-                    info["asking"] = False  # a choice was picked, or a tool finished
-            if d.get("type") == "user" and isinstance(msg.get("content"), list):
-                for b in msg["content"]:
-                    if isinstance(b, dict) and b.get("type") == "tool_result":
-                        pending.pop(b.get("tool_use_id"), None)
-            if d.get("type") != "assistant":
-                continue
-            info["failed"], info["interrupted"] = "", False
-            info["finished"] = ts if msg.get("stop_reason") == "end_turn" and not d.get("isApiErrorMessage") else None
-            if d.get("isApiErrorMessage"):
-                info["failed"] = d.get("error") if d.get("error") in FAILURES else "other"
-            content = msg.get("content")
-            if not isinstance(content, list):
-                continue
-            # waiting for a reply: the turn ends with a question, or a multiple-choice question is open
-            # (only true or false is kept, never the text)
-            if has_block(msg, "tool_use"):
-                info["asking"] = any(tool_name(b.get("name", "")) == "AskUserQuestion"
-                                     for b in content if isinstance(b, dict) and b.get("type") == "tool_use")
-            elif msg.get("stop_reason") == "end_turn":
-                text = "\n".join(b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text").strip()
-                if text:
-                    info["asking"] = bool(QUESTION.search(text.splitlines()[-1]))
-            for block in content:
-                if not isinstance(block, dict) or block.get("type") != "tool_use":
-                    continue
-                name = tool_name(block.get("name", ""))
-                inp = block.get("input") if isinstance(block.get("input"), dict) else {}
-                if block.get("id") and ts:
-                    pending[block["id"]] = (name, ts)
-                if name == "Skill" and str(inp.get("skill", "")).split(":")[-1] in CLOSE_COMMANDS:
-                    info["ended"] = True
-                info["label"] = label(name, inp)
-                if touched_path(inp):
-                    info["path"] = touched_path(inp)
-                    if name in EDIT_TOOLS and ts:
-                        info["edits"][str(Path(info["cwd"] or "/", info["path"]))] = ts  # relative paths are under cwd
-    info["title"] = titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or ""
+            if d.get("type") == "user":
+                note_reply(info, d, msg)
+                for b in blocks_of(msg, "tool_result"):
+                    pending.pop(b.get("tool_use_id"), None)
+            elif d.get("type") == "assistant":
+                note_tokens(info, msg)
+                note_turn(info, d, msg, ts)
+                note_tools(info, pending, msg, ts)
+    info["title"] = title_of(titles)
     if pending:
         info["pending"] = min(pending.values(), key=lambda v: v[1])  # the one waiting longest
     return info
+
+
+# each of these keeps `info` (see _read_session) up to date with one log line
+def note_session(info, d, ts):
+    """when and where the session is, how it was started, and a conversation that was compacted"""
+    if ts:
+        info["last"] = ts
+    if d.get("cwd"):
+        info["cwd"] = d["cwd"]
+        info["home"] = info["home"] or d["cwd"]
+    info["entrypoint"] = info["entrypoint"] or d.get("entrypoint") or ""
+    info["mode"] = info["mode"] or d.get("permissionMode") or ""
+    if d.get("type") == "system" and d.get("subtype") == "compact_boundary":
+        info["tokens"] = _int(d.get("compactMetadata"), "postTokens")
+
+
+def note_reply(info, d, msg):
+    """a user line: the person wrote, or a tool gave its result"""
+    if d.get("isMeta"):
+        return
+    text = user_text(msg)
+    if text is not None and not text.lstrip().startswith(("<local-command", "<task-notification")):
+        # a close command ends the job until the person types again in the same thread
+        info["ended"] = any(t in text for t in CLOSE_TAGS)
+        info["asking"], info["finished"] = False, None  # the person replied
+        info["failed"], info["interrupted"] = "", text.lstrip().startswith(INTERRUPTED)
+    elif blocks_of(msg, "tool_result"):
+        info["asking"] = False  # a choice was picked, or a tool finished
+
+
+def note_tokens(info, msg):
+    u = msg.get("usage")
+    if isinstance(u, dict) and msg.get("model") != "<synthetic>":
+        info["tokens"] = sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+        info["model"] = msg.get("model") or info["model"]
+
+
+def note_turn(info, d, msg, ts):
+    """did this line of Claude's end the turn, was it cut off by an error, and does it wait for a reply?"""
+    end_turn, error = msg.get("stop_reason") == "end_turn", d.get("isApiErrorMessage")
+    info["interrupted"] = False
+    info["finished"] = ts if end_turn and not error else None
+    info["failed"] = "" if not error else d.get("error") if d.get("error") in FAILURES else "other"
+    # waiting for a reply: the turn ends with a question, or a multiple-choice question is open
+    # (only true or false is kept, never the text)
+    calls = blocks_of(msg, "tool_use")
+    if calls:
+        info["asking"] = any(tool_name(b.get("name", "")) == "AskUserQuestion" for b in calls)
+    elif end_turn:
+        text = "\n".join(b.get("text", "") for b in blocks_of(msg, "text")).strip()
+        if text:
+            info["asking"] = bool(QUESTION.search(text.splitlines()[-1]))
+
+
+def note_tools(info, pending, msg, ts):
+    """the tools Claude called: the latest one, those with no result yet, and the files edited"""
+    for block in blocks_of(msg, "tool_use"):
+        name = tool_name(block.get("name", ""))
+        inp = block.get("input") if isinstance(block.get("input"), dict) else {}
+        if block.get("id") and ts:
+            pending[block["id"]] = (name, ts)
+        if name == "Skill" and str(inp.get("skill", "")).split(":")[-1] in CLOSE_COMMANDS:
+            info["ended"] = True
+        info["label"] = label(name, inp)
+        path = touched_path(inp)
+        if path:
+            info["path"] = path
+            if name in EDIT_TOOLS and ts:
+                info["edits"][str(Path(info["cwd"] or "/", path))] = ts  # relative paths are under cwd
 
 
 # ---------- which sessions are open ----------
@@ -659,6 +691,59 @@ def context_info(info):
             "compact_at": at, "compact_pct": min(100, round(t * 100 / at))}
 
 
+def open_logs(live, cutoff):
+    """the log of every session that may be open -> (file, its process or None, parked).
+    Parked: the app stopped the process, the session is still open"""
+    app_open = (t3_open_sessions() | desktop_open_sessions()) if live is not None else set()
+    for f in PROJECTS.glob("*/*.jsonl"):
+        if any(k in f.parent.name for k in SKIP_DIRS):
+            continue
+        if live is not None:
+            me = live.get(f.stem)
+            if me or f.stem in app_open:  # known to be open: read it however old, it may still wait for a reply
+                yield f, me, not me
+            continue  # otherwise the process has ended (or /clear gave it a new id)
+        try:
+            if f.stat().st_mtime < cutoff:
+                continue
+        except OSError:
+            continue
+        yield f, None, False
+
+
+def waiting_on(info, me):
+    """what a person has to do before work goes on: "question", "approval" or None"""
+    if info["asking"]:
+        return "question"
+    if me and me["dialog"]:
+        return "question" if me["dialog"] == "input needed" else "approval"
+    return None
+
+
+def state_of(info, me, parked, age, waiting_for, overnight):
+    if overnight:
+        return "sleeping"
+    if waiting_for:
+        return "waiting"
+    over = info["failed"] or info["interrupted"] or parked or (me and me["idle"])  # the turn is over, however fresh the log is
+    return "working" if age <= WORKING_SEC and not over else "sleeping"
+
+
+def helpers_at_work(f, now, cutoff):
+    """helpers (subagents) of this session that are working; they live in <project>/<session>/subagents/*.jsonl"""
+    subs = []
+    for sf in (f.parent / f.stem / "subagents").glob("*.jsonl"):
+        try:
+            if sf.stat().st_mtime < cutoff:
+                continue
+        except OSError:
+            continue
+        si = read_session(sf)
+        if si["last"] and (now - si["last"]).total_seconds() <= WORKING_SEC:
+            subs.append(si)
+    return subs
+
+
 def collect(now, since=None):
     """every open session -> (jobs, closed, conflicts)
     `since`: also keep jobs that have rested past midnight, when they did something after it
@@ -668,75 +753,42 @@ def collect(now, since=None):
     cutoff = min(now.timestamp() - LEAVE_SEC, midnight.timestamp())
     jobs, closed = [], []
     live = live_sessions()
-    app_open = (t3_open_sessions() | desktop_open_sessions()) if live is not None else set()
-    for f in PROJECTS.glob("*/*.jsonl"):
-        if any(k in f.parent.name for k in SKIP_DIRS):
-            continue
-        me = live.get(f.stem) if live is not None else None
-        parked = live is not None and not me and f.stem in app_open  # the app stopped the process, the session is still open
-        if live is not None and not me and not parked:
-            continue  # the process has ended (or /clear gave it a new id)
-        try:
-            if live is None and f.stat().st_mtime < cutoff:
-                continue  # known to be open: read it however old, it may still wait for a reply
-        except OSError:
-            continue
+    for f, me, parked in open_logs(live, cutoff):
         info = read_session(f)
         if not info["last"]:
             continue
         age = (now - info["last"]).total_seconds()
         if me and me["busy"] and not info["asking"]:
             age = min(age, WORKING_SEC)  # the turn is still running (a long command, say) though the log is quiet
-        asking = info["asking"]
-        waiting_for = "question" if asking else None
-        if me and me["dialog"] and not asking:
-            asking = True  # a dialog is open: someone has to answer before work goes on
-            waiting_for = "question" if me["dialog"] == "input needed" else "approval"
+        waiting_for = waiting_on(info, me)
         # an unanswered question waits until someone replies or the session closes, also past midnight.
         # Without the sessions folder there is no telling whether it is open, so the time limit stays
         # a turn cut off by an error is unfinished work, so it is kept the same way
-        held = (asking or info["failed"]) and live is not None and not info["ended"]
-        stopped = info["failed"] or info["interrupted"]  # the turn is over, however fresh the log is
+        held = (waiting_for or info["failed"]) and live is not None and not info["ended"]
         overnight = age > LEAVE_SEC and not held
         if overnight and info["last"] < midnight:
             continue
-        if asking and not overnight:
-            state = "waiting"
-        elif not overnight and age <= WORKING_SEC and not ((me and me["idle"]) or parked or stopped):
-            state = "working"
-        else:
-            state = "sleeping"
+        state = state_of(info, me, parked, age, waiting_for, overnight)
+        name = (me and me["name"]) or info["title"] or f.stem[:8]
         aside = marked("not_counted_dirs", info["home"] and folder_of(info["home"]))  # no light, no alerts, like background work
         if info["ended"] and state != "working":
-            if aside:
-                continue
-            closed.append({"key": f.stem, "name": (me and me["name"]) or info["title"] or f.stem[:8]})
+            if not aside:
+                closed.append({"key": f.stem, "name": name})
             continue
         # the turn has ended but a background command has not: Claude wakes up when it does, so the job is not resting
         in_background = bool(state == "sleeping" and me and not overnight and not info["failed"]
                              and background_running(info, now, me.get("started") or 0))
-        if in_background:
+        subs = helpers_at_work(f, now, cutoff)
+        if state != "working" and (in_background or subs):  # waiting on its command or helpers: still working
             state, age = "working", min(age, WORKING_SEC)
-        # helpers (subagents) live in <project>/<session>/subagents/*.jsonl
-        subs = []
-        for sf in (f.parent / f.stem / "subagents").glob("*.jsonl"):
-            try:
-                if sf.stat().st_mtime < cutoff:
-                    continue
-            except OSError:
-                continue
-            si = read_session(sf)
-            if si["last"] and (now - si["last"]).total_seconds() <= WORKING_SEC:
-                subs.append(si)
-        if subs and state != "working":
-            state, age = "working", min(age, WORKING_SEC)  # waiting on its helpers: still working
-        job = {**info, "key": f.stem, "name": (me and me["name"]) or info["title"] or f.stem[:8],
+        project = project_of(info["home"])
+        job = {**info, "key": f.stem, "name": name,
                "app": me["app"] if me else "", "age": age, "state": state, "overnight": overnight,
                "waiting_for": waiting_for if state == "waiting" else None,
                "in_background": in_background and not subs,
                "failed": info["failed"] if state == "sleeping" and not overnight else "",
-               "project": project_of(info["home"]), "subs": len(subs),
-               "background": background_of(info["home"], info["entrypoint"], info["mode"]) or (project_of(info["home"]) if aside else "")}
+               "project": project, "subs": len(subs),
+               "background": background_of(info["home"], info["entrypoint"], info["mode"]) or (project if aside else "")}
         job["stuck"] = stuck_of({**job, "subs": subs}, now)
         job.update(context_info(info), model=info["model"])
         for s in subs:
@@ -783,86 +835,106 @@ def read_day(path, since, until=None):
     hit = None if until else _day_cache.get(path)  # a past day is read once and kept elsewhere: today's reading stays here
     if hit and hit[0] == stamp:
         return hit[1]
-    events, cwd, titles, entry, mode, ends, usage, billed = [], "", {}, "", "", [], [], set()
-    before = None  # the last line before `since`: tells work that ran on past midnight
-    person, asked = [], set()  # when a person wrote or answered, the day before `since` included; ids of the AI's questions
-    wrote = []  # the messages a person wrote that day, as keys
-    earlier = []  # lines of the day before `since`: work since the last long rest can begin there
-    asks, waits, edits = {}, [], []  # questions the AI asked, how long each waited for the answer, files edited
-    turn = {"start": None, "tools": 0, "ended": set()}  # the turn in progress: when the person wrote, tools used since
+    got = {"events": [], "ends": [], "usage": [],
+           "before": None,  # the last line before `since`: tells work that ran on past midnight
+           "earlier": [],  # lines of the day before `since`: work since the last long rest can begin there
+           "person": [],  # when a person wrote or answered, the day before `since` included
+           "wrote": [],  # the messages a person wrote that day, as keys
+           "waits": [], "edits": []}  # how long each question of the AI waited for its answer, files edited
+    memo = {"asked": set(),  # ids of the AI's questions, the day before `since` included
+            "open": {},  # that day's questions with no answer yet: id -> when it was asked
+            "billed": set(), "ended": set(),  # ids of messages whose tokens, or whose finished work, are counted
+            "start": None, "tools": 0}  # the turn in progress: when the person wrote, tools used since
+    titles, cwd, entry, mode = {}, "", "", ""
     try:
         fh = open(path, encoding="utf-8", errors="replace")
     except OSError:
         return None
     with fh:
         for d in log_lines(fh):
-            for k in ("customTitle", "aiTitle", "agentName"):
-                if d.get(k):
-                    titles[k] = d[k]
+            note_titles(titles, d)
             cwd = cwd or d.get("cwd") or ""  # the folder it was opened in: a later cd elsewhere does not move the job
             entry = entry or d.get("entrypoint") or ""
             mode = mode or d.get("permissionMode") or ""
             ts = parse_ts(d.get("timestamp"))
-            if not ts or d.get("type") not in ("user", "assistant"):
+            if not ts or d.get("type") not in ("user", "assistant") or (until and ts >= until):
                 continue
-            msg = d.get("message")
-            if (since - ts).total_seconds() <= 86400 and not (until and ts >= until):
-                if isinstance(msg, dict) and isinstance(msg.get("content"), list):
-                    asked.update(b.get("id") for b in msg["content"] if isinstance(b, dict) and b.get("name") == "AskUserQuestion")
-                if by_person(d, msg, asked):
-                    person.append(ts)
+            if (since - ts).total_seconds() <= 86400:
+                note_person(got, memo, d, ts)
             if ts < since:
-                before = ts
+                got["before"] = ts
                 if (since - ts).total_seconds() <= 86400:
-                    earlier.append(ts)
+                    got["earlier"].append(ts)
                 continue
-            if until and ts >= until:
-                continue  # a later day
-            body = msg.get("id") or str(msg.get("content"))[:300] if isinstance(msg, dict) else ""
-            key = (d.get("timestamp"), d.get("type"), body)
-            if typed_message(d, msg):
-                wrote.append(key)
-            used = 0
-            if d.get("type") == "user" and not d.get("isMeta") and isinstance(msg, dict) and user_text(msg) is not None:
-                turn["start"], turn["tools"] = ts, 0  # a person wrote: a new turn begins
-            if d.get("type") == "assistant" and isinstance(msg, dict) and isinstance(msg.get("content"), list):
-                used = sum(1 for b in msg["content"] if isinstance(b, dict) and b.get("type") == "tool_use")
-                turn["tools"] += used
-                # a finished piece of work: the turn used tools and ran 2 minutes or more (a quick chat reply is not counted)
-                # one message can be logged on several lines, so count each message id once
-                if (msg.get("stop_reason") == "end_turn" and msg.get("id") not in turn["ended"] and turn["tools"]
-                        and turn["start"] and (ts - turn["start"]).total_seconds() >= 120):
-                    turn["ended"].add(msg.get("id"))
-                    ends.append((key, ts))
-                # tokens of each message once (one message can be logged on several lines):
-                # [key, model, fresh input, input read from or written to the cache, output]
-                u = msg.get("usage")
-                if isinstance(u, dict) and msg.get("model") not in (None, "<synthetic>") and msg.get("id") not in billed:
-                    billed.add(msg.get("id"))
-                    n = lambda k: u.get(k) or 0
-                    usage.append((key, msg["model"], n("input_tokens"),
-                                  n("cache_read_input_tokens") + n("cache_creation_input_tokens"), n("output_tokens")))
-            if isinstance(msg, dict) and isinstance(msg.get("content"), list):
-                for b in msg["content"]:
-                    if not isinstance(b, dict):
-                        continue
-                    if b.get("type") == "tool_use" and b.get("name") == "AskUserQuestion":
-                        asks[b.get("id")] = ts
-                    elif b.get("type") == "tool_use" and b.get("name") in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
-                        fp = (b.get("input") or {}).get("file_path") or (b.get("input") or {}).get("notebook_path")
-                        if fp:
-                            edits.append((key, ts, fp))
-                    elif b.get("type") == "tool_result" and b.get("tool_use_id") in asks:
-                        waits.append((key, (ts - asks.pop(b["tool_use_id"])).total_seconds()))
-            events.append((key, ts, used))
+            note_day_line(got, memo, d, ts)
     out = None
-    if events:
-        out = {"title": titles.get("customTitle") or titles.get("aiTitle") or titles.get("agentName") or "",
-               "cwd": cwd, "background": background_of(cwd, entry, mode), "events": events, "ends": ends, "usage": usage,
-               "before": before, "earlier": earlier, "person": person, "wrote": wrote, "waits": waits, "edits": edits, "born": getattr(st, "st_birthtime", st.st_mtime), **shape(events)}
+    if got["events"]:
+        out = {"title": title_of(titles), "cwd": cwd, "background": background_of(cwd, entry, mode), **got,
+               "born": getattr(st, "st_birthtime", st.st_mtime), **shape(got["events"])}
     if not until:
         _day_cache[path] = (stamp, out)
     return out
+
+
+# these add one log line to `got`, what one log did in a day; `memo` is what they remember between lines (see read_day)
+def note_person(got, memo, d, ts):
+    msg = d.get("message")
+    memo["asked"].update(b.get("id") for b in blocks_of(msg) if b.get("name") == "AskUserQuestion")
+    if by_person(d, msg, memo["asked"]):
+        got["person"].append(ts)
+
+
+def note_day_line(got, memo, d, ts):
+    msg = d.get("message")
+    body = msg.get("id") or str(msg.get("content"))[:300] if isinstance(msg, dict) else ""
+    key = (d.get("timestamp"), d.get("type"), body)
+    used = 0
+    if typed_message(d, msg):
+        got["wrote"].append(key)
+    if d.get("type") == "user" and not d.get("isMeta") and isinstance(msg, dict) and user_text(msg) is not None:
+        memo["start"], memo["tools"] = ts, 0  # a person wrote: a new turn begins
+    if d.get("type") == "assistant" and isinstance(msg, dict) and isinstance(msg.get("content"), list):
+        used = len(blocks_of(msg, "tool_use"))
+        memo["tools"] += used
+        note_finished(got, memo, msg, key, ts)
+        note_usage(got, memo, msg, key)
+    note_questions_and_edits(got, memo, msg, key, ts)
+    got["events"].append((key, ts, used))
+
+
+def note_finished(got, memo, msg, key, ts):
+    """a finished piece of work: the turn used tools and ran 2 minutes or more (a quick chat reply is not counted).
+    One message can be logged on several lines, so count each message id once"""
+    if msg.get("stop_reason") != "end_turn" or msg.get("id") in memo["ended"] or not memo["tools"]:
+        return
+    if memo["start"] and (ts - memo["start"]).total_seconds() >= 120:
+        memo["ended"].add(msg.get("id"))
+        got["ends"].append((key, ts))
+
+
+def note_usage(got, memo, msg, key):
+    """tokens of each message once (one message can be logged on several lines):
+    (key, model, fresh input, input read from or written to the cache, output)"""
+    u = msg.get("usage")
+    if not isinstance(u, dict) or msg.get("model") in (None, "<synthetic>") or msg.get("id") in memo["billed"]:
+        return
+    memo["billed"].add(msg.get("id"))
+    n = lambda k: u.get(k) or 0
+    got["usage"].append((key, msg["model"], n("input_tokens"),
+                         n("cache_read_input_tokens") + n("cache_creation_input_tokens"), n("output_tokens")))
+
+
+def note_questions_and_edits(got, memo, msg, key, ts):
+    for b in blocks_of(msg):
+        if b.get("type") == "tool_use" and b.get("name") == "AskUserQuestion":
+            memo["open"][b.get("id")] = ts
+        elif b.get("type") == "tool_use" and b.get("name") in EDIT_TOOLS:
+            inp = b.get("input") or {}
+            fp = inp.get("file_path") or inp.get("notebook_path")
+            if fp:
+                got["edits"].append((key, ts, fp))
+        elif b.get("type") == "tool_result" and b.get("tool_use_id") in memo["open"]:
+            got["waits"].append((key, (ts - memo["open"].pop(b["tool_use_id"])).total_seconds()))
 
 
 def shape(events):
@@ -972,79 +1044,96 @@ def logs_to_read(since):
     return n
 
 
-def _today_summary(now, since, until):
-    since = since or now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
-    found, eve, typed = [], [], []  # eve: lines of the day before, for the break counter; typed: when a person wrote
+def read_counted(path, since, until):
+    """read_day, telling the page how far the first reading is"""
+    day = read_day(path, since, until)
     if reading:
-        reading["of"] = logs_to_read(since)
+        reading["read"] += 1
+    return day
 
-    def read_one(path, a, b):
-        day = read_day(path, a, b)
-        if reading:
-            reading["read"] += 1
-        return day
 
+def logs_of_day(since, until):
+    """what every log did that day -> (found, eve, typed)
+    found: [(file, its day)] · eve: work of the evening before in logs with nothing since · typed: when a person wrote then"""
+    found, eve, typed = [], [], []
     for f in PROJECTS.glob("*/*.jsonl"):
         if any(k in f.parent.name for k in SKIP_DIRS):
             continue
         try:
             st = f.stat()
-            if st.st_mtime < since.timestamp():
-                # nothing today, but it may have worked last evening (the file no longer changes, so this is read once)
-                if not until and st.st_mtime >= since.timestamp() - 86400:
-                    old = read_one(f, since - timedelta(days=1), since)
-                    if old and not old["background"] and not marked("not_counted_dirs", old["cwd"] and folder_of(old["cwd"])):
-                        eve += [e[1] for e in old["events"]]
-                        typed += old["person"]
-                continue
-            # a log begun after that day holds no new work of it (a fork's copied lines are counted in the original)
-            # a copied or restored log can be born later than its last line (Windows), so the earlier of the two counts
-            if until and (min(st.st_birthtime, st.st_mtime) if hasattr(st, "st_birthtime") else began(f) or 0) > until.timestamp():
-                continue
         except OSError:
             continue
-        day = read_one(f, since, until)
+        if st.st_mtime < since.timestamp():
+            # nothing today, but it may have worked last evening (the file no longer changes, so this is read once)
+            if not until and st.st_mtime >= since.timestamp() - 86400:
+                old = read_counted(f, since - timedelta(days=1), since)
+                if old and not old["background"] and not marked("not_counted_dirs", old["cwd"] and folder_of(old["cwd"])):
+                    eve += [e[1] for e in old["events"]]
+                    typed += old["person"]
+            continue
+        # a log begun after that day holds no new work of it (a fork's copied lines are counted in the original)
+        # a copied or restored log can be born later than its last line (Windows), so the earlier of the two counts
+        if until and (min(st.st_birthtime, st.st_mtime) if hasattr(st, "st_birthtime") else began(f) or 0) > until.timestamp():
+            continue
+        day = read_counted(f, since, until)
         if day:
             found.append((f, day))
-    # a fork or resume copies the earlier log's lines into a new file: read logs oldest file first
-    # and drop lines already seen, so copied work is not counted twice
+    return found, eve, typed
+
+
+def day_rows(found, since, until):
+    """one row per job. A fork or resume copies the earlier log's lines into a new file: read logs oldest file first
+    and drop lines already seen, so copied work is not counted twice"""
     seen, rows = set(), []
     for f, day in sorted(found, key=lambda x: (x[1]["born"], x[0].stem)):
         events = [e for e in day["events"] if e[0] not in seen]
         seen.update(e[0] for e in day["events"])
         if not events:
             continue  # nothing new since the copy
-        own = {e[0] for e in events}
-        subs = [read_one(sf, since, until) for sf in (f.parent / f.stem / "subagents").glob("*.jsonl")]
-        got = shape(events)
-        rows.append({**day, **got, "events": events, "key": f.stem, "place": project_of(day["cwd"]),
-                     "folder": str(folder_of(day["cwd"])) if day["cwd"] else "", "typed": len(own.intersection(day["wrote"])),
-                     "ends": [t for k, t in day["ends"] if k in own],
-                     "waits": [w for k, w in day["waits"] if k in own], "edits": [(t, fp) for k, t, fp in day["edits"] if k in own],
-                     "usage": [u for u in day["usage"] if u[0] in own] + [u for s in subs if s for u in s["usage"]],
-                     "tools": got["tools"] + sum(s["tools"] for s in subs if s)})
-    for r in rows:  # no long rest since its last line yesterday: its first line today is a carry-on, not a start
-        r["carried"] = bool(r["before"] and (r["first"] - r["before"]).total_seconds() < REST_SEC)
+        subs = [read_counted(sf, since, until) for sf in (f.parent / f.stem / "subagents").glob("*.jsonl")]
+        rows.append(day_row(f, day, events, [s for s in subs if s]))
     tell_apart(rows)
     rows.sort(key=lambda r: -r["active"])
+    return rows
+
+
+def day_row(f, day, events, subs):
+    """one job's day, from its own lines (`events`, without those copied from another log) and its helpers'"""
+    own, got = {e[0] for e in events}, shape(events)
+    folder = str(folder_of(day["cwd"])) if day["cwd"] else ""
+    return {**day, **got, "events": events, "key": f.stem, "place": project_of(day["cwd"]),
+            "folder": folder, "typed": len(own.intersection(day["wrote"])),
+            "ends": [t for k, t in day["ends"] if k in own],
+            "waits": [w for k, w in day["waits"] if k in own], "edits": [(t, fp) for k, t, fp in day["edits"] if k in own],
+            "usage": [u for u in day["usage"] if u[0] in own] + [u for s in subs for u in s["usage"]],
+            "tools": got["tools"] + sum(s["tools"] for s in subs),
+            # no long rest since its last line yesterday: its first line today is a carry-on, not a start
+            "carried": bool(day["before"] and (got["first"] - day["before"]).total_seconds() < REST_SEC),
+            "aside": not day["background"] and marked("not_counted_dirs", folder)}
+
+
+def group(rows, key):
+    """jobs added up by project (or by who ran them), most time first"""
+    out = {}
     for r in rows:
-        r["aside"] = not r["background"] and marked("not_counted_dirs", r["folder"])
+        g = out.setdefault(r[key], {key: r[key], "sessions": 0, "tools": 0, "rows": []})
+        g["sessions"] += 1
+        g["tools"] += r["tools"]
+        g["rows"].append(r)
+    for g in out.values():
+        g["active"] = clock_time(g.pop("rows"))  # sessions side by side in one place count once
+    return sorted(out.values(), key=lambda g: -g["active"])
+
+
+def _today_summary(now, since, until):
+    since = since or now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+    if reading:
+        reading["of"] = logs_to_read(since)
+    found, eve, typed = logs_of_day(since, until)
+    rows = day_rows(found, since, until)
     mine = [r for r in rows if not r["background"] and not r["aside"]]
     first = min((r["first"] for r in mine), default=None)
     evening = eve + [t for r in mine for t in r["earlier"]]  # work of the day before, in any job
-    rest = since_rest(evening + [e[1] for r in mine for e in r["events"]], now)
-
-    def group(rs, key):
-        out = {}
-        for r in rs:
-            g = out.setdefault(r[key], {key: r[key], "sessions": 0, "tools": 0, "rows": []})
-            g["sessions"] += 1
-            g["tools"] += r["tools"]
-            g["rows"].append(r)
-        for g in out.values():
-            g["active"] = clock_time(g.pop("rows"))  # sessions side by side in one place count once
-        return sorted(out.values(), key=lambda g: -g["active"])
-
     places = group(mine, "place")
     out_of_sight = {r["place"] for r in mine if marked("hidden_dirs", r["folder"])}
     for p in places:
@@ -1054,7 +1143,8 @@ def _today_summary(now, since, until):
             "not_counted": group([r for r in rows if r["aside"]], "place"), "typed": sum(r["typed"] for r in mine),
             "background": group([r for r in rows if r["background"]], "background"),
             "active": sum(r["active"] for r in mine), "tools": sum(r["tools"] for r in mine),
-            "since_rest": rest, "sitting": sitting(typed + [t for r in mine for t in r["person"]], now),
+            "since_rest": since_rest(evening + [e[1] for r in mine for e in r["events"]], now),
+            "sitting": sitting(typed + [t for r in mine for t in r["person"]], now),
             "wall": clock_time(mine),  # clock time with at least one job at work; "active" adds jobs up
             "first": first,
             # the first work today goes on from last night: no long rest in between, in this job or another
