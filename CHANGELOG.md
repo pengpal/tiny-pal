@@ -16,6 +16,7 @@ Changes people will notice, newest first. Versions follow [Semantic Versioning](
 - A job that has waited for you over 30 minutes is no longer called stuck. The character says that it still waits and for how long, and looks impatient instead of worried
 - Plainer words in both languages, on every page and in the chat: "All quiet now" instead of "No jobs left" while jobs only rest, "Running a command for 15 min" instead of a tool's name, and a skipped update says what to do next
 - If your system asks for less motion, the glints around the character stand still too
+- A pinned job stays in the list on later days too, as long as it is open. The pin goes by itself when you close the job with your closing command or archive it in T3 Code or the Claude app. If the app only stopped the job by itself, the pin stays
 
 ## 0.1.9 (2026-12-26)
 

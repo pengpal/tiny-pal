@@ -623,6 +623,38 @@ def desktop_open_sessions():
     return out
 
 
+def ended_sessions(keys):
+    """those of `keys` whose log ends with a close command, also when the session is no longer open"""
+    return {f.stem for f in PROJECTS.glob("*/*.jsonl") if f.stem in keys and read_session(f)["ended"]}
+
+
+def archived_sessions():
+    """Claude session ids a person put away in their app: archived or deleted in T3 Code, archived in the Claude
+    desktop app. One that is open somewhere else, or still running, is left out. A settled T3 thread is not here:
+    it may be taken up again"""
+    out = set()
+    if T3_DB.is_file():
+        try:
+            db = sqlite3.connect(f"file:{T3_DB}?mode=ro", uri=True, timeout=2)
+            rows = db.execute(
+                "select json_extract(p.payload_json, '$.nativeThreadRef.nativeId')"
+                " from orchestration_v2_projection_threads t"
+                " join orchestration_v2_projection_provider_threads p on p.thread_id = t.thread_id"
+                " where t.archived_at is not null or t.deleted_at is not null").fetchall()
+            db.close()
+            out |= {r[0] for r in rows if r[0]}
+        except sqlite3.Error:
+            pass
+    for f in (DESKTOP / "claude-code-sessions").glob("*/*/local_*.json"):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict) and d.get("isArchived") is True and isinstance(d.get("cliSessionId"), str):
+            out.add(d["cliSessionId"])
+    return out - t3_open_sessions() - desktop_open_sessions() - set(live_sessions() or {})
+
+
 def ago(sec):
     if sec < 60:
         return f"{int(sec)} s"
@@ -744,9 +776,10 @@ def helpers_at_work(f, now, cutoff):
     return subs
 
 
-def collect(now, since=None):
+def collect(now, since=None, pinned=()):
     """every open session -> (jobs, closed, conflicts)
     `since`: also keep jobs that have rested past midnight, when they did something after it
+    `pinned`: keys of jobs that stay however long they rest, while their session is open
     job state: working · waiting (a person has to reply or allow) · sleeping"""
     midnight = now.astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
     midnight = min(midnight, since or midnight)
@@ -766,7 +799,7 @@ def collect(now, since=None):
         # a turn cut off by an error is unfinished work, so it is kept the same way
         held = (waiting_for or info["failed"]) and live is not None and not info["ended"]
         overnight = age > LEAVE_SEC and not held
-        if overnight and info["last"] < midnight:
+        if overnight and info["last"] < midnight and not (live is not None and f.stem in pinned):
             continue
         state = state_of(info, me, parked, age, waiting_for, overnight)
         name = (me and me["name"]) or info["title"] or f.stem[:8]

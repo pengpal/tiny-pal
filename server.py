@@ -47,7 +47,9 @@ DESKTOP_ID = re.compile(r"^local_[A-Za-z0-9-]{1,64}$")  # the form the app's cla
 def status_json():
     """every open job, jobs closed with a close command, and files two jobs edited"""
     now = datetime.now(timezone.utc)
-    jobs, closed, clashes = agent_log.collect(now)
+    pins = {k for k in pal_json().get("pins") or [] if isinstance(k, str)}
+    jobs, closed, clashes = agent_log.collect(now, pinned=pins)
+    unpin_closed(pins, {j["key"] for j in jobs})
     warn = agent_log.CONFIG["context_warn"]
     return {
         "now": now.isoformat(),
@@ -296,6 +298,17 @@ def pal_save(data):
             tmp.write_text(json.dumps(merged, ensure_ascii=False), encoding="utf-8")
             tmp.replace(PAL)
         return merged
+
+
+def unpin_closed(pins, listed):
+    """a pin goes when a person closes the job: with a close command, or by archiving it in its app. A job that is
+    only gone from the list keeps its pin, because an app may have stopped it by itself"""
+    away = pins - listed
+    if not away:
+        return
+    gone = away & (agent_log.ended_sessions(away) | agent_log.archived_sessions())
+    if gone:
+        pal_save({"pins": {k: False for k in gone}})
 
 
 # ---------- one pop-up for one event, however many pages are open ----------

@@ -226,14 +226,14 @@
         <dt>ประกายเล็ก</dt><dd>ตัวช่วย (subagent) ของงานนั้น หนึ่งประกายต่อหนึ่งตัว</dd>
         <dt>งานที่พัก</dt><dd>ลูกเล็กสีหม่นลอยอยู่วงนอก กดเปิดการ์ดได้เหมือนกัน</dd>
         <dt>ในการ์ด</dt><dd>บอกว่าทำอะไรอยู่ ใช้ความจำไปเท่าไร และมีปุ่มไปที่งาน</dd>
-        <dt>ปักหมุด</dt><dd>งานขึ้นก่อนในรายการเสมอแม้ตอนพัก และมีพลุตอนเสร็จ ถ้าไม่ได้ดูหน้าหลักอยู่ พลุรอได้ 5 นาที กด "เลิกปัก" ในการ์ดเดิมเพื่อเอาออก</dd>
+        <dt>ปักหมุด</dt><dd>งานขึ้นก่อนในรายการเสมอแม้ตอนพัก และมีพลุตอนเสร็จ ถ้าไม่ได้ดูหน้าหลักอยู่ พลุรอได้ 5 นาที งานที่ปักไว้ขึ้นอยู่แม้ข้ามวัน ตราบใดที่ยังเปิดอยู่ หมุดจะหายเองเมื่อปิดงานด้วยคำสั่งปิดงานหรือ archive ในแอป หรือกด "เลิกปัก" ในการ์ดเดิม</dd>
       </dl></div>
       <div lang="en"><dl class="t">
         <dt>Finding a light</dt><dd>Point at a job's name in a list or on the timeline and its light gets a ring. Point at a light and the job's name lights up</dd>
         <dt>Small sparks</dt><dd>The job's helpers (subagents), one spark for each</dd>
         <dt>Resting jobs</dt><dd>Small, dim lights on an outer ring. They open a card too</dd>
         <dt>On the card</dt><dd>What the job is doing, how much context it has used, and a button that goes to it</dd>
-        <dt>Pin</dt><dd>The job comes first in the lists, even while it rests, with fireworks when it is done. If you are not looking, they wait up to 5 minutes. Press "Unpin" on the same card to remove it</dd>
+        <dt>Pin</dt><dd>The job comes first in the lists, even while it rests, with fireworks when it is done. If you are not looking, they wait up to 5 minutes. It stays listed on later days too, while it is open. The pin goes when you close the job with your closing command or archive it in its app, or press "Unpin" on the same card</dd>
       </dl></div>
       </div>
     </details>
@@ -554,7 +554,7 @@
         <dt>รอคุณตอบ</dt><dd>ข้อความสุดท้ายจบด้วยคำถาม หรือมีคำถามแบบเลือกตอบ (AskUserQuestion) ค้างอยู่ รอข้ามวันได้ Claude Code รุ่นเก่าที่ไม่มีไฟล์สถานะรอได้ 2 ชั่วโมง</dd>
         <dt>รอคุณอนุญาต</dt><dd>ไฟล์สถานะบอกว่า waiting ด้วยเหตุผลอื่นที่ไม่ใช่ input needed ปุ่มเปลี่ยนเป็น "ไปอนุญาต"</dd>
         <dt>เพิ่งเสร็จ</dt><dd>เคยกำลังทำแล้วกลายเป็นว่าง โดยไม่ได้หยุดเพราะ error คนกดหยุด หรือรอคุณก่อน ตัวละครพูดถึง 90 วินาที ลูกแสงเหลืองอยู่ 5 นาที</dd>
-        <dt>พัก</dt><dd>ไฟล์สถานะบอกว่า idle รุ่นเก่าดูจาก log ที่เงียบเกิน 2 นาที ว่างเกิน 2 ชั่วโมงและไม่ขยับตั้งแต่เที่ยงคืนจะไม่แสดง</dd>
+        <dt>พัก</dt><dd>ไฟล์สถานะบอกว่า idle รุ่นเก่าดูจาก log ที่เงียบเกิน 2 นาที ว่างเกิน 2 ชั่วโมงและไม่ขยับตั้งแต่เที่ยงคืนจะไม่แสดง ยกเว้นงานที่ปักหมุดไว้</dd>
       </dl>
       <h3>มีหลายงานพร้อมกัน</h3>
       <p>ตัวละครพูดถึงงานเดียว เรียงจาก รอคุณ เพิ่งเสร็จ อาจมีปัญหา กำลังทำ แล้วจึงพัก</p>
@@ -573,7 +573,7 @@
         <dt>Needs a reply</dt><dd>The last message ends with a question, or a multiple-choice question (AskUserQuestion) is open. It can wait for days; older Claude Code without the status file waits 2 hours</dd>
         <dt>Needs permission</dt><dd>The status file says waiting, for a reason other than "input needed". The button becomes "Open to allow"</dd>
         <dt>Just finished</dt><dd>It was working and became idle, without an error, a person stopping it, or a wait for someone first. The character talks about it for 90 seconds, and its light stays yellow for 5 minutes</dd>
-        <dt>Resting</dt><dd>The status file says idle. With older versions, the log has been quiet for 2 minutes. Jobs idle for over 2 hours that have not moved since midnight are not shown</dd>
+        <dt>Resting</dt><dd>The status file says idle. With older versions, the log has been quiet for 2 minutes. Jobs idle for over 2 hours that have not moved since midnight are not shown, unless pinned</dd>
       </dl>
       <h3>Several jobs at once</h3>
       <p>The character talks about one, in this order: waiting, just finished, needs a look, working, resting.</p>
