@@ -2,7 +2,7 @@
 
 Changes people will notice, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.1.10 (2027-01-01)
 
 - See whether a day is more or less than usual: the line under the ring compares today with your other days at the same time of day, and a past day with whole days. It starts after 7 days with work
 - The last 30 days as bars: press the button beside "Today". A band shows what is usual, and under it are the day with the most work and how many days went over 8 hours. Click a bar to open that day
